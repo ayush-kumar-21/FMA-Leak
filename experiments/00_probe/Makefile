@@ -1,6 +1,9 @@
 # Day-0 premise verification. `make -C experiments/00_probe` reproduces docs/00-day0-findings.md
-GCC ?= /opt/homebrew/opt/gcc/bin/gcc-16
-CF  := -O2
+GCC  ?= /opt/homebrew/opt/gcc/bin/gcc-16
+# ARCH: e.g. ARCH=-march=x86-64-v3 to enable FMA on x86-64 (baseline has none)
+ARCH ?=
+FMA  := 'v?fn?m(add|sub)[a-z0-9.]*|fm(add|sub)|mulsd|addsd|vmulsd|vaddsd|fmul|fadd'
+CF  := -O2 $(ARCH)
 OFF := -ffp-contract=off
 
 all: f1 f2 f3
@@ -8,8 +11,8 @@ all: f1 f2 f3
 f1:  ## contraction emitted at plain -O2?
 	@echo "== F1: assembly =="
 	@$(GCC) $(CF) -S snap.c -o /tmp/d.s && $(GCC) $(CF) $(OFF) -S snap.c -o /tmp/o.s
-	@echo "default:"; grep -oE 'fmadd|fmul|fadd' /tmp/d.s | tr '\n' ' '; echo
-	@echo "off    :"; grep -oE 'fmadd|fmul|fadd' /tmp/o.s | tr '\n' ' '; echo
+	@echo "default:"; grep -oiE $(FMA) /tmp/d.s | tr '\n' ' '; echo
+	@echo "off    :"; grep -oiE $(FMA) /tmp/o.s | tr '\n' ' '; echo
 
 f2:  ## pre-snap divergence rate
 	@echo "== F2: pre-snap divergence =="
