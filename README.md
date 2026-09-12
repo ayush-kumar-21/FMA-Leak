@@ -9,14 +9,17 @@ Compiler Design project. Proposal: `docs/proposal/Review-1_FMA-Leak.docx`.
 
 ## The claim
 
-GCC, by default and with no unsafe flag requested, fuses the multiply-add at
-the heart of the differential-privacy **snapping mechanism** into a single FMA
-instruction — replacing two IEEE roundings with one, in exactly the low-order
-bits the mechanism's privacy proof reasons about.
+**Differential privacy needs a *signed* error criterion, and every existing
+floating-point analysis tool is unsigned.**
 
-The snapping mechanism (Mironov, CCS 2012) is the field's standard defence
-against floating-point attacks on differential privacy. It is deployed in
-SmartNoise, Google's DP library, and Harvard's PSI.
+> A floating-point transformation preserves an ε-DP proof of Mironov's form
+> **iff it does not increase the per-operation rounding error of any step the
+> proof bounds.**
+
+Accuracy tooling (BMOA, FLiT, Verificarlo, VERROU) measures `|error|`. For
+privacy the sign decides everything: error-*decreasing* transformations are
+safe, error-*increasing* ones are not. Privacy researchers never ask what the
+toolchain delivers; numerics researchers never sign the error.
 
 ## Status
 
@@ -27,31 +30,46 @@ Phase 0 complete — premise verified, on this machine, today:
 | `fmadd` emitted at plain `-O2`, no unsafe flags | **confirmed** |
 | Pre-snap arithmetic perturbed between builds | **15.02% of draws** |
 | Snapped outputs differing over 4M samples | **0** |
+| Fused result worse than unfused (200k draws) | **0 — never** |
 
-The third row is the interesting one. The perturbation is real and pervasive,
-but the privacy-relevant event has probability ~10⁻¹⁶ per draw — which means
-**the experiment the proposal describes returns a false negative**, and so
-would every statistical or grey-box DP audit in the literature.
+The proposal's headline hypothesis — *"a compiler optimization breaks the
+snapping mechanism's proof"* — **is false, and we refuted it on day 0.** FMA
+removes a rounding, landing strictly inside the error envelope Mironov's Lemma 1
+allows. A proof bounded by `error ≤ X` is not broken by delivering `error < X`.
 
-Full argument: `docs/00-day0-findings.md`.
+Two further corrections: no C/C++ snapping implementation exists (Google's
+library does not implement snapping), and the differential-compilation method
+was published six weeks ago as BMOA (arXiv:2607.27270).
+
+Full record: `docs/12-refutation-and-pivot.md`.
 
 ## What the project therefore is
 
-Not "sample two binaries and compare." That was tried on day 0 and it fails.
+The refutation contains the contribution. FMA-safety is not a failed hypothesis —
+it is the worked example that *establishes* the signed-error criterion, proved
+rather than hoped for. The criterion then predicts what **is** unsafe: double
+rounding, x87 excess precision, reassociation, non-correctly-rounded libm.
 
-Instead: build the first **exact, binary-level decision procedure** for a DP
-mechanism's output distribution — exploiting monotonicity of the uniform draw
-to binary-search exact atom boundaries — and use it to decide, rather than
-estimate, whether contraction moves a privacy boundary.
+On its first outing it flags two unreported defects in shipping DP libraries:
 
-The method is not incidental machinery. It is forced by the problem, and that
-is what carries the contribution.
+- **smartnoise-core** reports ε computed with η = 2⁻¹¹⁸ while the executed
+  addition delivers η = 2⁻⁵³, and double-rounds MPFR→f64;
+- **diffprivlib** silently falls back from `crlibm.log_rn` to `np.log`, which is
+  not correctly rounded — violating the proof's sole libm assumption.
+
+Method: an exact post-compilation **oracle** computing a mechanism's *realized*
+ε from the arithmetic that actually executes — monotone boundary search over
+exact rationals, no sampling. Day 0 proved sampling cannot work here: the
+privacy-relevant event has probability ~10⁻¹⁶ per draw, unreachable by every
+statistical or grey-box DP audit in the literature.
 
 ## Layout
 
 ```
 PLAN.md              44-day phased plan; the todo list and source of truth
-docs/00-day0-findings.md   why the method is what it is  <- read first
+docs/00-day0-findings.md   why sampling cannot work  <- read first
+docs/10-spec.md            Mironov's exact spec + the 9 rounding assumptions
+docs/12-refutation-and-pivot.md   what was refuted and what replaced it
 experiments/00_probe/      reproduces every day-0 number
 src/                 the mechanism implementation (Phase 1)
 tools/               oracle + progress tracking
@@ -61,7 +79,8 @@ results/             committed evidence, one dir per phase
 ## Reproduce
 
 ```sh
-make -C experiments/00_probe     # all three day-0 findings
+make -C experiments/00_probe               # contraction + divergence findings
+python3 experiments/00_probe/signed_error.py   # FMA-never-worse refutation
 ./tools/progress.sh              # how far along we are
 ```
 

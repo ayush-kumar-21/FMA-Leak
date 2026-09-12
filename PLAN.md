@@ -15,25 +15,46 @@ Rules: one commit per checked box, message starts with the box's phase tag
 
 ---
 
-## The thesis (revised after Phase 0)
+## The thesis (revised day 0, after the original was refuted)
 
-The original proposal's experiment — sample both binaries, compare output
-distributions — **was run on day 0 and returns a false negative.** The
-privacy-relevant divergence has probability ~1e-16 per draw and is unreachable
-by sampling.
+The proposal's headline — "a compiler optimization breaks the snapping
+mechanism's privacy proof" — **was tested on day 0 and is false.** FMA
+contraction removes a rounding, which lands strictly *inside* the error envelope
+Mironov's Lemma 1 allows. Measured: fused is never worse than unfused (0/200,000).
+Full record and evidence: `docs/12-refutation-and-pivot.md`.
 
-The project therefore becomes a stronger claim than proposed:
+What survives is sharper, and it is what the project now pursues:
 
-> A compiler optimization enabled by default perturbs 15% of the arithmetic
-> inside a deployed DP mechanism, and the resulting privacy violation is
-> **provably undetectable by every auditing method in the DP literature**,
-> all of which are statistical or source-level. We build the first exact,
-> binary-level decision procedure for DP mechanism soundness, and use it to
-> settle whether the perturbation crosses a privacy boundary.
+> **Differential privacy requires a *signed* error criterion, and every existing
+> floating-point analysis tool is unsigned.**
+>
+> **Criterion.** A floating-point transformation preserves an ε-DP proof of
+> Mironov's form **iff it does not increase the per-operation rounding error of
+> any step the proof bounds.**
 
-Contribution is now two things, not one: a **finding** and a **method that was
-necessary to obtain it**. That pairing is what lifts novelty — the method is not
-incidental machinery, it is forced by the problem.
+Accuracy tooling (BMOA, FLiT, Verificarlo, Varity, VERROU) measures `|error|` —
+BMOA's own outcome axis is *improving / degrading / neutral*. For privacy,
+improving is **safe** and degrading is **unsafe**, and no tool on either side
+makes that distinction. Privacy researchers never ask what the toolchain
+delivers; numerics researchers never sign the error.
+
+The criterion explains FMA-safety, predicts which transformations are *not* safe
+(double rounding, x87 excess precision, reassociation, vectorised reductions,
+non-correctly-rounded libm), is mechanically checkable, and on its first outing
+flags two unreported defects in shipping DP libraries — both verified against
+source in `docs/12-refutation-and-pivot.md`:
+
+- **smartnoise-core** computes its reported ε with η = 2⁻¹¹⁸ while the executed
+  addition delivers η = 2⁻⁵³, and double-rounds MPFR→f64;
+- **diffprivlib** silently falls back from `crlibm.log_rn` to `np.log`, which is
+  not correctly rounded, violating the proof's sole libm assumption.
+
+Contribution is four things: the **criterion**, an exact post-compilation
+**oracle** that computes a mechanism's *realized* ε from the arithmetic that
+actually executes, the **results** (FMA proved safe; deployed violations found),
+and a **checker** tool. FMA-safety is no longer a failed hypothesis — it is the
+worked example that establishes the criterion, and it is *proved* rather than
+hoped for.
 
 ---
 
@@ -46,112 +67,115 @@ incidental machinery, it is forced by the problem.
 - [x] Run the proposal's own experiment at 4M samples — **0 divergences**
 - [x] Derive why (~1e-16 per draw) and record the method consequence
 - [x] Write `docs/00-day0-findings.md`
+- [x] Test fused vs unfused against exact rational arithmetic — **FMA never worse (0/200,000)**
+- [x] Establish Theorem 1 is NOT broken by contraction; original hypothesis refuted
+- [x] Prior-art audit — original framing scores 6.5/10; BMOA (arXiv:2607.27270) pre-empts the method
+- [x] Extract Mironov's exact spec and its 9 proof-assumed rounding properties → `docs/10-spec.md`
+- [x] Establish no C/C++ snapping implementation exists (Google's library does not implement snapping)
+- [x] Verify smartnoise-core η mismatch and diffprivlib log fallback against source
+- [x] Derive the signed-error criterion; rewrite thesis → `docs/12-refutation-and-pivot.md`
 
-**Exit criterion met:** premise true, proposed method proven inadequate,
-replacement method identified.
-
----
-
-## Phase 1 — Faithful mechanism + contraction-sensitivity map (days 1–7)
-
-Goal: an implementation we can defend as faithful to Mironov CCS 2012, and a
-precise account of *which* arithmetic sites contraction can and cannot affect.
-
-- [ ] `P1:` Pull exact snapping spec from Mironov CCS 2012 (subagent report → `docs/10-spec.md`)
-- [ ] `P1:` Record the exact privacy theorem **including** its machine-epsilon correction terms
-- [ ] `P1:` List every arithmetic step the published proof reasons about, one line each
-- [ ] `P1:` Implement `src/snapping.c` faithful to spec (clamp, λ, Λ=2^⌈log2 λ⌉, sign, uniform draw)
-- [ ] `P1:` Implement the uniform draw exactly as the spec requires (full-precision double, not 53-bit mantissa shortcut, if spec demands)
-- [ ] `P1:` Self-check: `demo()` asserting known-answer vectors + support ⊆ multiples of Λ
-- [ ] `P1:` **Exactness lattice** — for each multiply-add site, classify the multiply as EXACT (power of 2, ±1, integer-valued) or INEXACT; only inexact sites are contraction-sensitive
-- [ ] `P1:` Cross-check the lattice against emitted assembly for GCC/Clang × -O0..-O3
-- [ ] `P1:` Quote the real expressions from Google DP (C++) / OpenDP (Rust) / PSI and mark each against the lattice
-- [ ] `P1:` Write `docs/11-sensitivity-map.md`
-
-**Exit criterion:** we can state, per site, whether contraction changes the value
-and why — and point to the corresponding line in deployed code.
+**Exit criterion met:** premise true, headline hypothesis refuted, replacement
+thesis derived and evidenced, scope corrected.
 
 ---
 
-## Phase 2 — The exact support oracle (days 8–20) ← novel core
+## Phase 1 — Reference C implementation + the rounding-assumption ledger (days 1–8)
 
-Goal: replace sampling with an exact decision procedure. This is the phase the
-project's novelty rests on; budget accordingly.
+No C/C++ snapping implementation exists. We build the first one, and we build it
+*instrumented* so every operation the proof bounds can be observed.
 
-The key structural fact: for fixed `f(D)` and sign `S`, the map
-`U ↦ output` is **monotone and piecewise-constant**. Each output atom's preimage
-is therefore a *contiguous run* of the discrete uniform draw space. Boundaries
-can be found by binary search — ~53 evaluations each, exact, no sampling error.
+- [ ] `P1:` Implement `src/snapping.c` to the spec in `docs/10-spec.md` (all 9 assumptions explicit)
+- [ ] `P1:` Implement ulp-proportional `U*` draw (geometric exponent + 52-bit significand) — not the 53-bit shortcut
+- [ ] `P1:` Wire a correctly-rounded `LN` (crlibm or MPFR at ≥118 bits) — assumption #2
+- [ ] `P1:` Exact snap via bit manipulation, ties → +∞; unit-test the tie direction against smartnoise's pinned vectors
+- [ ] `P1:` `demo()` self-check: support ⊆ multiples of Λ, Theorem 1 side conditions asserted at setup
+- [ ] `P1:` **Rounding-assumption ledger** — one row per arithmetic site: what the proof assumes, what the source says, what the binary does, signed verdict
+- [ ] `P1:` Populate the ledger for GCC/Clang × -O0..-O3 × contract on/off from emitted assembly
+- [ ] `P1:` Include the unmodelled ops (midpoint shift, divide-by-sensitivity, inverses) — absent from Mironov's proof entirely
+- [ ] `P1:` Write `docs/11-ledger.md`
 
-- [ ] `P2:` Prove (on paper, `docs/20-monotonicity.md`) that `U ↦ pre-snap` is monotone under BOTH builds, incl. the fused path — a monotonicity break is itself a finding
-- [ ] `P2:` Verify monotonicity empirically over a dense grid before relying on it
-- [ ] `P2:` Build `tools/oracle` — binary-search the exact boundary draw between adjacent output atoms
-- [ ] `P2:` Handle the clamped tails and the sign branch as separate monotone segments
-- [ ] `P2:` Emit exact atom probabilities as **rationals over 2^53**, not floats
-- [ ] `P2:` Validate oracle against brute force on a reduced parameter set (small λ, small B) where exhaustive enumeration is feasible
-- [ ] `P2:` Run oracle against `bin_default` and `bin_off` for the same (f, λ, B, Λ)
-- [ ] `P2:` Diff the two supports exactly — identical atom sets? identical boundaries?
-- [ ] `P2:` Quantify boundary shift in ulps of the uniform draw space
-- [ ] `P2:` Write `docs/21-oracle-results.md`
-
-**Exit criterion:** for a given parameter set we can state — not estimate —
-whether the two binaries induce the same output distribution, with the exact
-boundary draws as evidence.
-
-**Risk & fallback:** if monotonicity fails under the fused path, the binary
-search is invalid. Fallback: segment-wise exhaustive enumeration over the
-reduced parameter set, and report the monotonicity break as the finding.
+**Exit criterion:** for every FP operation in the mechanism we can state the
+proof's assumption, the delivered behaviour, and whether the delta is
+error-increasing (unsafe) or error-decreasing (safe).
 
 ---
 
-## Phase 3 — The privacy consequence (days 21–30)
+## Phase 2 — The exact realized-ε oracle (days 9–22) ← novel core
 
-Goal: turn the distribution difference into a statement about ε.
+Goal: compute a compiled mechanism's **realized** ε exactly — no sampling, no
+confidence intervals. Day 0 proved sampling cannot work here (~1e-16 events).
 
-- [ ] `P3:` For neighbouring datasets D, D′ (sensitivity 1), run the oracle on both
-- [ ] `P3:` Compute exact per-atom ratio `p_D(o) / p_D′(o)` for every atom in the support
-- [ ] `P3:` Compute `ε_effective = max_o |ln(p_D(o)/p_D′(o))|` exactly, per build
-- [ ] `P3:` Compare `ε_effective` against the ε the mechanism *claims* — per build
-- [ ] `P3:` **Hole test:** any atom with `p_D(o) > 0` and `p_D′(o) = 0`? This is Mironov's attack condition, now decided rather than sampled
-- [ ] `P3:` If a hole exists: construct the concrete distinguisher and measure its advantage
-- [ ] `P3:` If no hole: state the exact ε inflation, and whether it exceeds the proof's own machine-epsilon slack (this is the honest-null branch and is still a first)
-- [ ] `P3:` Sweep ε ∈ {0.01, 0.1, 1.0}, B ∈ {1, 100, 10⁶} — is there a parameter regime where it bites?
-- [ ] `P3:` Write `docs/30-privacy-consequence.md` — the headline result
+Structural basis, and it is the proof's own: the preimage of each output bucket
+is a **contiguous interval** of `U*`. So enumerate *bucket boundaries*, not the
+~2⁶² input space. Bucket count is `2B/Λ + 1`; `|ln U*| ≤ 1023·ln2 ≈ 709` caps it.
 
-**Exit criterion:** a decided answer with exact numbers, in either direction.
-Both directions are publishable (see proposal §4.5); neither is a failure.
+- [ ] `P2:` Prove and empirically verify `U* ↦ pre-snap` is monotone under every build (a break is itself a finding) → `docs/20-monotonicity.md`
+- [ ] `P2:` `tools/oracle` — binary-search the exact boundary draw between adjacent output atoms (~53 evals each)
+- [ ] `P2:` Handle clamped tails and the S=−1 half-open `(l,r]` tie asymmetry as separate monotone segments
+- [ ] `P2:` Emit atom probabilities as **exact rationals**, never floats
+- [ ] `P2:` Validate against brute force on reduced params (small λ, small B) where full enumeration is feasible
+- [ ] `P2:` Compute `ε_realized = max_o |ln(p_D(o)/p_D′(o))|` exactly, for neighbouring D, D′
+- [ ] `P2:` Cross-check `ε_realized ≤ ε_claimed` on the reference build — oracle must agree with Theorem 1 where the theorem holds
+- [ ] `P2:` Write `docs/21-oracle.md`
 
----
+**Exit criterion:** given a binary, we output its exact realized ε and the exact
+atom boundaries that produced it.
 
-## Phase 4 — Compilation matrix + generalization (days 31–38)
-
-Goal: scope the claim honestly. Which real build configurations are affected?
-
-- [ ] `P4:` Matrix: {GCC 16, Clang, AppleClang} × {-O0,-O1,-O2,-O3,-Ofast} × {contract on/off}
-- [ ] `P4:` arm64 native FMA (this machine) vs x86-64 via Docker, with and without `-mfma`
-- [ ] `P4:` Confirm the documented default split: GCC/AppleClang contract, Clang/MSVC do not
-- [ ] `P4:` Extend oracle to discrete Laplace with granularity rounding
-- [ ] `P4:` Extend oracle to discrete Gaussian sampling
-- [ ] `P4:` Check MPFR-based sampling paths for contraction-sensitive sites
-- [ ] `P4:` Audit deployed C/C++ DP code for sites matching the Phase 1 lattice; report counts, not vibes
-- [ ] `P4:` Write `docs/40-matrix.md`
-
-**Exit criterion:** a table a reader can use to decide if their build is affected.
+**Risk:** if monotonicity fails under fusion, binary search is invalid. Fallback:
+segment-wise exhaustive enumeration on reduced params; report the break.
 
 ---
 
-## Phase 5 — Mitigation, tooling, writeup (days 39–44)
+## Phase 3 — Validating the criterion (days 23–32)
 
-- [ ] `P5:` Evaluate `-ffp-contract=off` scoped to noise-generation TUs only
-- [ ] `P5:` Evaluate `#pragma STDC FP_CONTRACT OFF` for function-local control — verify it is actually honoured by GCC (it historically has not been)
-- [ ] `P5:` Measure the performance cost of each mitigation
-- [ ] `P5:` `tools/contraction-check` — flag inexact multiply-add sites in a marked privacy-critical region, and diff emitted FP ops against source-specified ops
-- [ ] `P5:` Reproducibility artifact: one `make reproduce` reruns every headline number
-- [ ] `P5:` Final report, `docs/50-report.md`
-- [ ] `P5:` Update proposal §3.2 to the exact method, with Phase 0 as the justification
-- [ ] `P5:` Rehearse the defence: the 1e-16 argument is the thing to lead with
+Goal: show the signed-error criterion predicts oracle results. This is where the
+criterion earns its status as a contribution rather than an observation.
 
-**Exit criterion:** someone else can rerun the headline number from a clean clone.
+- [ ] `P3:` Confirm with the oracle that contraction leaves `ε_realized` unchanged — the criterion's safe prediction, now measured exactly rather than argued
+- [ ] `P3:` Quantify the atom-boundary shift contraction *does* cause (distribution moves; ε does not)
+- [ ] `P3:` **Double rounding** — construct MPFR(p)→f64 exactly as smartnoise does; oracle the realized ε; predicted UNSAFE
+- [ ] `P3:` **Non-correctly-rounded libm** — substitute `np.log`-equivalent for crlibm; oracle it; predicted UNSAFE
+- [ ] `P3:` **x87 excess precision** — `-mfpmath=387` on 32-bit x86 via Docker; predicted UNSAFE
+- [ ] `P3:` **Reassociation / -ffast-math** — oracle it; predicted UNSAFE
+- [ ] `P3:` Build the prediction-vs-measurement table; every disagreement is either a criterion bug or a finding
+- [ ] `P3:` Quantify smartnoise's η gap: realized ε with η=2⁻⁵³ vs reported with η=2⁻¹¹⁸, swept over B up to the theorem's `B < 2⁴⁶λ` limit
+- [ ] `P3:` **Hole test** on every configuration — any atom with `p_D(o) > 0`, `p_D′(o) = 0`? Decided, not sampled
+- [ ] `P3:` Write `docs/30-criterion-validation.md` — the headline result
+
+**Exit criterion:** a table where the criterion's sign prediction matches the
+oracle's exact measurement on every transformation, or an explained exception.
+
+---
+
+## Phase 4 — Deployed-code audit and disclosure (days 33–39)
+
+- [ ] `P4:` Reproduce the smartnoise-core η mismatch end-to-end in a runnable harness
+- [ ] `P4:` Reproduce diffprivlib's silent `np.log` fallback and measure the realized ε gap with and without crlibm
+- [ ] `P4:` Check Covington/PSI's `struct.pack` mpfr→double repack before the snap (spec step #7)
+- [ ] `P4:` Audit the unmodelled shift/scale ops across all three implementations
+- [ ] `P4:` Apply the ledger to Google's granularity-based noise (different mechanism, same question)
+- [ ] `P4:` Severity assessment: at what `(ε, B, sensitivity)` does each defect become practically significant?
+- [ ] `P4:` Draft coordinated disclosure for anything practically significant; do not publish exploit detail first
+- [ ] `P4:` Write `docs/40-deployed-audit.md`
+
+**Exit criterion:** each defect is reproducible from a clean checkout with a
+severity bound, or explicitly downgraded to "structural but not exploitable."
+
+---
+
+## Phase 5 — Checker, matrix, writeup (days 40–44)
+
+- [ ] `P5:` `tools/dp-fp-check` — flag error-increasing transformations in a marked privacy-critical region (contraction OK, double rounding/excess precision/reassociation flagged)
+- [ ] `P5:` Compilation matrix: {GCC 16, Clang, AppleClang} × {-O0..-O3, -Ofast} × {arm64, x86-64, x87} — ledger verdict per cell
+- [ ] `P5:` Measure the cost of `-ffp-contract=off` scoped to noise TUs (note: day 0 shows it is not *needed* for soundness — report it as unnecessary)
+- [ ] `P5:` Verify whether GCC actually honours `#pragma STDC FP_CONTRACT` (historically it has not)
+- [ ] `P5:` `make reproduce` reruns every headline number from clean
+- [ ] `P5:` Final report `docs/50-report.md`
+- [ ] `P5:` Rewrite proposal §3.2/§4 to the revised thesis, with day-0 evidence as justification
+- [ ] `P5:` Related-work positioning: BMOA as method precedent; Geimer & Maurice distinguished (predicate-over-traces vs ratio-over-measures)
+
+**Exit criterion:** someone else reruns the headline number from a clean clone.
 
 ---
 
@@ -159,13 +183,15 @@ Goal: scope the claim honestly. Which real build configurations are affected?
 
 | Risk | Trigger | Response |
 |---|---|---|
-| Monotonicity fails under fusion | Phase 2 check | Report as finding; fall back to exhaustive enumeration on reduced params |
-| No hole, negligible ε inflation | Phase 3 | Pivot to the honest-null result — first evidence the compiler can be excluded from the DP TCB. Still a first. Do NOT bury this |
-| Prior art overlaps | Subagent audit (pending) | Reframe per audit recommendations before Phase 2 commits |
-| Rust/Python scoping objection | Any review | Already scoped in proposal §4.5 — C/C++ under GCC only. Hold that line |
-| Oracle too slow at realistic B | Phase 2 | Reduce B, report scaling; exactness matters more than realism here |
+| Criterion mispredicts a transformation | Phase 3 table | That IS the finding — refine the criterion, report the exception |
+| Monotonicity fails under fusion | Phase 2 check | Report as finding; exhaustive enumeration on reduced params |
+| Deployed defects prove unexploitable | Phase 4 severity | Report as structural-only; the criterion still stands on Phase 3 |
+| Reviewer: "this is Geimer & Maurice for DP" | Any review | Predicate-over-traces vs signed-ratio-over-measures. Lead with the asymmetry |
+| Reviewer: "BMOA already did this" | Any review | BMOA is unsigned and accuracy-framed. Cite it as method precedent, claim the sign |
+| Oracle too slow at realistic B | Phase 2 | Reduce B, report scaling. Exactness beats realism here |
 
 ## Things deliberately NOT in scope
 
-Formal verification of the compiler. A GCC patch. Rust/Python DP libraries.
-Timing side channels. Any mechanism without a floating-point multiply-add.
+Formal verification of the compiler. A GCC patch. Timing side channels.
+Mechanisms with no floating-point arithmetic (discrete/SampCert-style).
+Proving the criterion in a theorem prover — we state and test it, not mechanise it.
