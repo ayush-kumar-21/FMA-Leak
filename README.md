@@ -28,8 +28,8 @@ Phase 0 complete — premise verified, on this machine, today:
 | Finding | Result |
 |---|---|
 | `fmadd` emitted at plain `-O2`, no unsafe flags | **confirmed** |
-| Pre-snap arithmetic perturbed between builds | **15.02% of draws** |
-| Snapped outputs differing over 4M samples | **0** |
+| Pre-snap arithmetic perturbed between builds | **14.99% of draws** |
+| Snapped outputs differing over 4M samples | **0** (from 473,223 perturbed inputs) |
 | Fused result worse than unfused (200k draws) | **0 — never** |
 
 The proposal's headline hypothesis — *"a compiler optimization breaks the

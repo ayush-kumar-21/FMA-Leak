@@ -25,7 +25,7 @@ over 1,000,000 uniform draws:
 | | |
 |---|---|
 | pre-snap values compared | 1,000,000 |
-| values differing between builds | **150,159 (15.02%)** |
+| values differing between builds | **149,894 (14.99%)** |
 | magnitude of each difference | 1 ulp |
 
 The arithmetic the proof reasons about is demonstrably not the arithmetic that
@@ -41,10 +41,16 @@ We ran exactly that. Result:
 | | |
 |---|---|
 | snapped outputs compared (2 datasets × 2M draws) | 4,000,000 |
+| **pre-snap values differing between builds** | **473,223 (11.8%)** |
 | outputs differing between builds | **0** |
 | distinct outputs in support, either build | 16 (identical sets) |
 | boundary-targeted adversarial probes | 20,434 |
 | divergent probes | **0** |
+
+The pre-snap row is the guard: it proves the two binaries really do compute
+different intermediate values, so the zero in the row below is absorption and
+not an artefact. `make f3` fails if that row is ever 0 — see the correction
+note at the end of this document for why that guard exists.
 
 **Sampling returns a null result, and the null result is wrong.** Not because
 the mechanism is robust — because the event is unreachable by sampling.
@@ -81,18 +87,46 @@ A sampling-based version of this project would have produced "no effect found"
 in week 3 and stopped. That would have been a false negative published as a
 safety result.
 
-## Secondary finding — contraction sensitivity depends on expression shape
+## Secondary finding — an emitted `fmadd` does not mean a perturbed result
 
-The sign multiply `S · noise` with `S = ±1` is **exact** in floating point, so
-fusing it is numerically a no-op. The scale multiply `λ · ln(U)` is **inexact**,
-so fusing it is not. Whether a given implementation is affected therefore
-depends on which multiply GCC chooses to fuse — a source-level association
-detail invisible at the algorithm level, and not mentioned in any DP
-implementation guidance.
+Contraction only changes a value when the fused multiply is **inexact**. Two
+distinct ways the snapping mechanism can emit an `fmadd` that is numerically a
+no-op:
 
-Three source spellings of the same mathematical mechanism were tested; all three
-emitted `fmadd`, but establishing *which* multiply was fused required isolating
-the arithmetic. This becomes Phase 1's "contraction-sensitivity map".
+| shape | why inert |
+|---|---|
+| `cf + S*noise`, `S = ±1` | multiplying by ±1 is exact (sign-bit flip) |
+| `cf + sl*ln(U)`, `cf == 0` | adding zero is exact, so one rounding either way |
+
+Only `cf + sl·ln(U)` with `cf ≠ 0` and `sl` inexact actually perturbs anything.
+Whether an implementation is affected therefore depends on source-level
+association and on the *data*, neither visible at the algorithm level, and
+neither mentioned in any DP implementation guidance. This becomes Phase 1's
+contraction-sensitivity map.
+
+## Correction — F3 was vacuous as first written
+
+The first version of this experiment measured nothing, and the zero it reported
+was not evidence of anything.
+
+`snap.c` originally computed `noise = λ·ln(U)` into its own variable and then
+`cf + S*noise`. GCC fused the `S*noise` multiply — but `S = ±1` is exact, so the
+fusion was a no-op and **the two binaries were bit-identical**. F3's "0
+divergences" was therefore guaranteed by construction. It would have reported 0
+even if the mechanism were maximally fragile.
+
+Compounding it, the neighbouring datasets were `f(D)=0, f(D′)=1`, and the
+`f(D)=0` half is inert for the second reason above.
+
+Both are fixed: the sign is folded into the scale (`sl = S·λ`, then
+`cf + sl·ln(U)`) exactly as every deployed implementation does — smartnoise's
+`sign * lambda`, Covington's `sign * 1/ε′`, diffprivlib's `scale * (-1)**bit` —
+and the datasets are now `1` and `2`. F3 additionally asserts that the pre-snap
+values differ between builds, and **fails** if they do not, so this class of
+silent vacuity cannot recur.
+
+The conclusion is unchanged and is now actually supported: 473,223 perturbed
+intermediate values produced 0 changed outputs.
 
 ---
 
