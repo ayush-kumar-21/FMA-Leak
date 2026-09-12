@@ -1,3 +1,4 @@
+SHELL := /bin/bash
 # Day-0 premise verification. `make -C experiments/00_probe` reproduces docs/00-day0-findings.md
 GCC  ?= /opt/homebrew/opt/gcc/bin/gcc-16
 # ARCH: e.g. ARCH=-march=x86-64-v3 to enable FMA on x86-64 (baseline has none)
@@ -25,7 +26,11 @@ f3:  ## the proposal's own experiment -- expect 0 divergences
 	@echo "== F3: snapped-output divergence (proposal method) =="
 	@$(GCC) $(CF) snap.c drive.c -o /tmp/bd -lm && $(GCC) $(CF) $(OFF) snap.c drive.c -o /tmp/bo -lm
 	@/tmp/bd > /tmp/bd.txt; /tmp/bo > /tmp/bo.txt
-	@N=$$(wc -l < /tmp/bd.txt); D=$$(diff /tmp/bd.txt /tmp/bo.txt | grep -c '^<'); \
-	 echo "differing: $$D / $$N   (0 expected -- this is the point)"
+	@N=$$(wc -l < /tmp/bd.txt); \
+	 P=$$(diff <(cut -d' ' -f4 /tmp/bd.txt) <(cut -d' ' -f4 /tmp/bo.txt) | grep -c '^<'); \
+	 D=$$(diff <(cut -d' ' -f3 /tmp/bd.txt) <(cut -d' ' -f3 /tmp/bo.txt) | grep -c '^<'); \
+	 echo "pre-snap differing : $$P / $$N   (GUARD: must be > 0, else F3 measures nothing)"; \
+	 echo "outputs  differing : $$D / $$N   (0 expected -- this is the point)"; \
+	 [ "$$P" -gt 0 ] || { echo "FAIL: contraction is inert; F3 is vacuous"; exit 1; }
 
 .PHONY: all f1 f2 f3
