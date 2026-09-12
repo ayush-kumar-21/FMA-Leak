@@ -1,0 +1,7 @@
+build/
+results/**/*.bin
+results/**/*.raw
+*.o
+*.s
+!docs/**/*.s
+.DS_Store
