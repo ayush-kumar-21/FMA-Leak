@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # The workflow pins third-party actions; these are the only external
+  # dependencies the repo currently has. Python deps (crlibm, mpmath, gmpy2)
+  # arrive with Phase 1's requirements.txt -- add a `pip` entry then.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies, ci]

@@ -1,0 +1,73 @@
+name: verify
+
+# This project's headline result is an empirical claim about compiler behaviour:
+# FMA contraction never increases rounding error, so it cannot break Mironov's
+# Theorem 1. CI is not hygiene here -- re-running that check on every push IS the
+# experiment, and it runs it on toolchains the author's machine does not have.
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'   # weekly: catch a libm/compiler update changing the result
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-error:
+    # HARD GATE. The central claim: fused is never worse than unfused.
+    # signed_error.py asserts unfused_better == 0. If this fails the thesis moves.
+    name: FMA never worse than unfused
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'   # math.fma landed in 3.13
+      - name: Compare fused vs unfused against exact rational arithmetic
+        run: python3 experiments/00_probe/signed_error.py
+
+  contraction:
+    # Informational matrix. Whether an FMA is emitted is arch- and flag-dependent
+    # (x86-64 baseline has no FMA unit; -march=x86-64-v3 does). Recorded, not gated
+    # -- the absence of contraction on baseline x86 is a Phase 5 result, not a failure.
+    name: contraction emission (${{ matrix.cc }}, ${{ matrix.arch_name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cc: gcc,   arch: '',                 arch_name: baseline }
+          - { cc: gcc,   arch: '-march=x86-64-v3', arch_name: x86-64-v3 }
+          - { cc: clang, arch: '',                 arch_name: baseline }
+          - { cc: clang, arch: '-march=x86-64-v3', arch_name: x86-64-v3 }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Emitted FP operations, default vs -ffp-contract=off
+        run: |
+          make -C experiments/00_probe f1 \
+            GCC='${{ matrix.cc }}' ARCH='${{ matrix.arch }}' | tee /tmp/f1.txt
+          {
+            echo "### ${{ matrix.cc }} / ${{ matrix.arch_name }}"
+            echo '```'
+            cat /tmp/f1.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  sampling-is-blind:
+    # Guards the other day-0 result: the proposal's own experiment finds nothing.
+    # 0 divergences is the EXPECTED outcome -- it is why the project needs an
+    # exact oracle. A nonzero result here would be a genuine surprise worth chasing.
+    name: sampling finds no divergence (expected)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: make -C experiments/00_probe f3 GCC=gcc ARCH=-march=x86-64-v3
