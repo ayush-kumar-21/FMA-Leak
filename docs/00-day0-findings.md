@@ -93,3 +93,57 @@ implementation guidance.
 Three source spellings of the same mathematical mechanism were tested; all three
 emitted `fmadd`, but establishing *which* multiply was fused required isolating
 the arithmetic. This becomes Phase 1's "contraction-sensitivity map".
+
+---
+
+## F4 — Contraction is arch-gated, and Clang contracts too (from CI, day 0)
+
+The CI matrix (`.github/workflows/verify.yml`, run 34694156348) compiled the
+same source on x86-64 and recorded the emitted FP operations:
+
+| compiler | `-march` | default | `-ffp-contract=off` | contracted? |
+|---|---|---|---|---|
+| gcc | baseline | `mulsd mulsd addsd mulsd` | `mulsd mulsd addsd mulsd` | **no** |
+| clang | baseline | `mulsd mulsd addsd mulsd` | `mulsd mulsd addsd mulsd` | **no** |
+| gcc | `x86-64-v3` | `vmulsd `**`vfmadd132sd`**` vmulsd` | `vmulsd vmulsd vaddsd vmulsd` | **yes** |
+| clang | `x86-64-v3` | `vmulsd `**`vfmadd213sd`**` vmulsd` | `vmulsd vmulsd vaddsd vmulsd` | **yes** |
+
+Two corrections to the proposal's fact table (§3.1), both material.
+
+### F1 is wrong about Clang
+
+The proposal states: *"Clang and MSVC default to off because contraction is
+value-changing under IEEE 754; GCC and AppleClang contract by default."*
+
+**Clang contracts by default.** Its default is `-ffp-contract=on` — not `off` —
+which permits contraction within a statement, matching the C standard's default
+`FP_CONTRACT ON`. Clang changed this in version 14. Measured above: at
+`-march=x86-64-v3` Clang emits `vfmadd213sd` with no flag requested.
+
+The GCC-vs-Clang framing the proposal leans on does not survive measurement.
+GCC's `fast` differs from Clang's `on` in *scope* (across statements vs within
+one), not in whether contraction happens at all.
+
+### The hazard is gated on the hardware baseline, not just the compiler
+
+On **baseline x86-64 there is no contraction at all**, from either compiler,
+because the baseline ISA has no FMA unit. `-ffp-contract=off` changes nothing
+there — the flag is a no-op.
+
+So the proposal's consequence for F1 — *"A DP library built normally with GCC is
+already affected"* — is **false for the most common build target**. Distribution
+packages compiled for baseline x86-64 emit no FMA. The hazard requires:
+
+- `-march=` at x86-64-v3 or above (Haswell+), or `-mfma`, **or**
+- an architecture where FMA is baseline — notably **arm64**, which is why it
+  reproduced immediately on the Apple M4 Pro development machine.
+
+This narrows the scope claim considerably and should be stated up front rather
+than discovered by a reviewer. It also explains why this went unnoticed: the
+default build on the most-deployed target does not exhibit it.
+
+Combined with `docs/12-refutation-and-pivot.md` (contraction is safe anyway),
+the practical exposure from FMA specifically is now: **arm64 or `-march=v3`+
+builds, of a C/C++ snapping implementation that does not exist, and it would be
+sound even if it did.** The value of the FMA result is entirely as the worked
+example that establishes the signed-error criterion.
