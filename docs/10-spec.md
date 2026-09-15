@@ -74,7 +74,7 @@ Theorem 1's ε bound still holds under contraction.**
 Contraction therefore does *not* break the ε guarantee. What it breaks is
 bit-for-bit output distribution equality, and with it any exhaustive, interval,
 or enumeration argument written against the two-rounding model. See
-`docs/12-scope-correction.md`.
+`docs/12-refutation-and-pivot.md`.
 
 ## Deployed implementations — language and arithmetic
 
