@@ -74,6 +74,10 @@ hoped for.
 - [x] Establish no C/C++ snapping implementation exists (Google's library does not implement snapping)
 - [x] Verify smartnoise-core η mismatch and diffprivlib log fallback against source
 - [x] Derive the signed-error criterion; rewrite thesis → `docs/12-refutation-and-pivot.md`
+- [x] Line-by-line audit of the probe suite — F3 was vacuous (its fused multiply was exact); fixed and guarded
+- [x] Build the contraction-sensitivity map as F5 — A inert, B and C live; now a CI gate
+- [x] Make every cited figure reproducible from a clean checkout (`signed_error.py` worst-case errors)
+- [x] Design the Phase 2 oracle → `docs/20-oracle-design.md`
 
 **Exit criterion met:** premise true, headline hypothesis refuted, replacement
 thesis derived and evidenced, scope corrected.
@@ -110,10 +114,19 @@ Structural basis, and it is the proof's own: the preimage of each output bucket
 is a **contiguous interval** of `U*`. So enumerate *bucket boundaries*, not the
 ~2⁶² input space. Bucket count is `2B/Λ + 1`; `|ln U*| ≤ 1023·ln2 ≈ 709` caps it.
 
+Full design — the approach comparison, and the correctness argument for keeping
+the measurement out of the compiler's reach: **`docs/20-oracle-design.md`**.
+
+One identity does most of the work. Under the ulp-proportional draw `Pr[u] = ulp(u)`,
+so over a contiguous run of doubles the mass telescopes: `Pr[U* ∈ [a,b)] = b − a`,
+exactly, for representable `a, b`. Atom mass is therefore a single exact
+subtraction — no per-binade summation, no accumulation, no error term. Verified to
+discrepancy 0 across binade boundaries.
+
 - [ ] `P2:` Prove and empirically verify `U* ↦ pre-snap` is monotone under every build (a break is itself a finding) → `docs/20-monotonicity.md`
-- [ ] `P2:` `tools/oracle` — binary-search the exact boundary draw between adjacent output atoms (~53 evals each)
+- [ ] `P2:` `tools/oracle` — bisect the double ordering for the exact boundary draw between adjacent atoms (~62 evals each)
 - [ ] `P2:` Handle clamped tails and the S=−1 half-open `(l,r]` tie asymmetry as separate monotone segments
-- [ ] `P2:` Emit atom probabilities as **exact rationals**, never floats
+- [ ] `P2:` Emit atom probabilities as **exact rationals** via `b − a`, never floats; keep `measure.py` free of any compiled dependency
 - [ ] `P2:` Validate against brute force on reduced params (small λ, small B) where full enumeration is feasible
 - [ ] `P2:` Compute `ε_realized = max_o |ln(p_D(o)/p_D′(o))|` exactly, for neighbouring D, D′
 - [ ] `P2:` Cross-check `ε_realized ≤ ε_claimed` on the reference build — oracle must agree with Theorem 1 where the theorem holds
