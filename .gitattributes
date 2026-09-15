@@ -1,0 +1,16 @@
+# The build and probe scripts run on Linux CI and macOS as well as Windows.
+# CRLF in a Makefile or a shell script breaks both, and core.autocrlf=true on
+# Windows would otherwise introduce it on checkout. Pin everything executable
+# or parsed to LF; let Git decide for the rest.
+* text=auto eol=lf
+
+Makefile        text eol=lf
+*.mk            text eol=lf
+*.sh            text eol=lf
+*.c             text eol=lf
+*.h             text eol=lf
+*.py            text eol=lf
+*.yml           text eol=lf
+*.md            text eol=lf
+
+*.docx          binary

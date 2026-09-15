@@ -63,11 +63,29 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   sampling-is-blind:
-    # Guards the other day-0 result: the proposal's own experiment finds nothing.
-    # 0 divergences is the EXPECTED outcome -- it is why the project needs an
-    # exact oracle. A nonzero result here would be a genuine surprise worth chasing.
-    name: sampling finds no divergence (expected)
+    # HARD GATE, two ways. The proposal's own experiment finds nothing -- that is
+    # the EXPECTED outcome and the reason the project needs an exact oracle. But a
+    # null result is only evidence if the experiment could have produced a non-null
+    # one, so f3 asserts that contraction actually perturbs the pre-snap arithmetic
+    # before reporting that the snap absorbs it. Day 0's original F3 failed exactly
+    # this check: it fused S*noise, and S = +-1 is exact, so the two binaries were
+    # bit-identical and "0 divergences" was guaranteed by construction.
+    name: sampling finds no divergence (expected, and non-vacuously)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: make -C experiments/00_probe f3 GCC=gcc ARCH=-march=x86-64-v3
+      - name: F3 -- snapped-output divergence, with vacuity guard
+        run: make -C experiments/00_probe f3 GCC=gcc ARCH=-march=x86-64-v3
+
+  contraction-sensitivity:
+    # Whether contraction perturbs anything depends on WHICH multiply is fused --
+    # a source-level association detail, not a property of the mechanism. f5
+    # asserts the contrast holds: variant A (fusing the exact S*noise) must stay
+    # inert, variants B and C (fusing the inexact scale multiply) must not.
+    # This is the regression test for the day-0 F3 defect.
+    name: contraction sensitivity is a source-spelling property
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: F5 -- three source spellings, contracting vs non-contracting
+        run: make -C experiments/00_probe f5 GCC=gcc ARCH=-march=x86-64-v3

@@ -25,7 +25,7 @@ over 1,000,000 uniform draws:
 | | |
 |---|---|
 | pre-snap values compared | 1,000,000 |
-| values differing between builds | **150,159 (15.02%)** |
+| values differing between builds | **149,894 (14.99%)** |
 | magnitude of each difference | 1 ulp |
 
 The arithmetic the proof reasons about is demonstrably not the arithmetic that
@@ -41,10 +41,17 @@ We ran exactly that. Result:
 | | |
 |---|---|
 | snapped outputs compared (2 datasets × 2M draws) | 4,000,000 |
+| **pre-snap values differing between builds** | **473,223 (11.8%)** |
 | outputs differing between builds | **0** |
 | distinct outputs in support, either build | 16 (identical sets) |
-| boundary-targeted adversarial probes | 20,434 |
+| boundary-targeted adversarial probes (F5) | 20,434 |
+| of those, pre-snap perturbed by contraction | **318** |
 | divergent probes | **0** |
+
+The pre-snap row is the guard: it proves the two binaries really do compute
+different intermediate values, so the zero in the row below is absorption and
+not an artefact. `make f3` fails if that row is ever 0 — see the correction
+note at the end of this document for why that guard exists.
 
 **Sampling returns a null result, and the null result is wrong.** Not because
 the mechanism is robust — because the event is unreachable by sampling.
@@ -81,18 +88,46 @@ A sampling-based version of this project would have produced "no effect found"
 in week 3 and stopped. That would have been a false negative published as a
 safety result.
 
-## Secondary finding — contraction sensitivity depends on expression shape
+## Secondary finding — an emitted `fmadd` does not mean a perturbed result
 
-The sign multiply `S · noise` with `S = ±1` is **exact** in floating point, so
-fusing it is numerically a no-op. The scale multiply `λ · ln(U)` is **inexact**,
-so fusing it is not. Whether a given implementation is affected therefore
-depends on which multiply GCC chooses to fuse — a source-level association
-detail invisible at the algorithm level, and not mentioned in any DP
-implementation guidance.
+Contraction only changes a value when the fused multiply is **inexact**. Two
+distinct ways the snapping mechanism can emit an `fmadd` that is numerically a
+no-op:
 
-Three source spellings of the same mathematical mechanism were tested; all three
-emitted `fmadd`, but establishing *which* multiply was fused required isolating
-the arithmetic. This becomes Phase 1's "contraction-sensitivity map".
+| shape | why inert |
+|---|---|
+| `cf + S*noise`, `S = ±1` | multiplying by ±1 is exact (sign-bit flip) |
+| `cf + sl*ln(U)`, `cf == 0` | adding zero is exact, so one rounding either way |
+
+Only `cf + sl·ln(U)` with `cf ≠ 0` and `sl` inexact actually perturbs anything.
+Whether an implementation is affected therefore depends on source-level
+association and on the *data*, neither visible at the algorithm level, and
+neither mentioned in any DP implementation guidance. This is measured in F5
+below (`make f5`), which asserts the contrast rather than leaving it to prose.
+
+## Correction — F3 was vacuous as first written
+
+The first version of this experiment measured nothing, and the zero it reported
+was not evidence of anything.
+
+`snap.c` originally computed `noise = λ·ln(U)` into its own variable and then
+`cf + S*noise`. GCC fused the `S*noise` multiply — but `S = ±1` is exact, so the
+fusion was a no-op and **the two binaries were bit-identical**. F3's "0
+divergences" was therefore guaranteed by construction. It would have reported 0
+even if the mechanism were maximally fragile.
+
+Compounding it, the neighbouring datasets were `f(D)=0, f(D′)=1`, and the
+`f(D)=0` half is inert for the second reason above.
+
+Both are fixed: the sign is folded into the scale (`sl = S·λ`, then
+`cf + sl·ln(U)`) exactly as every deployed implementation does — smartnoise's
+`sign * lambda`, Covington's `sign * 1/ε′`, diffprivlib's `scale * (-1)**bit` —
+and the datasets are now `1` and `2`. F3 additionally asserts that the pre-snap
+values differ between builds, and **fails** if they do not, so this class of
+silent vacuity cannot recur.
+
+The conclusion is unchanged and is now actually supported: 473,223 perturbed
+intermediate values produced 0 changed outputs.
 
 ---
 
@@ -147,3 +182,38 @@ the practical exposure from FMA specifically is now: **arm64 or `-march=v3`+
 builds, of a C/C++ snapping implementation that does not exist, and it would be
 sound even if it did.** The value of the FMA result is entirely as the worked
 example that establishes the signed-error criterion.
+
+---
+
+## F5 — CONFIRMED. Contraction sensitivity is a property of the *source spelling*
+
+`make -C experiments/00_probe f5`. Three spellings of the same mathematical
+mechanism, compiled with and without contraction at `-march=x86-64-v3`, over
+20,434 inputs aimed at the snapping decision boundary:
+
+| variant | source shape | fused multiply | pre-snap differing | outputs differing |
+|---|---|---|---|---|
+| A | `noise = λ·ln(U)` then `cf + S*noise` | `S * noise` — **exact** | **0 / 20,434** | 0 / 20,434 |
+| B | `cf + S*λ*ln(U)` one expression | `(S·λ) * ln(U)` — inexact | **318 / 20,434** | 0 / 20,434 |
+| C | `sl = S·λ` then `cf + sl*ln(U)` | `sl * ln(U)` — inexact | **318 / 20,434** | 0 / 20,434 |
+
+All three emit an `fmadd`. Only two of them compute anything different.
+
+This is the experiment day-0's F3 needed and did not have. F3 was written in
+variant A's shape, so its two binaries were bit-identical and its headline zero
+was guaranteed by construction rather than measured — see the correction note
+above. F5 is now a CI gate (`contraction-sensitivity` in `verify.yml`): variant
+A must stay inert, B and C must not, or the build fails.
+
+Two consequences:
+
+1. **The absorption result is stronger than F3 alone shows.** 318 pre-snap
+   values perturbed by exactly the transformation under test, aimed deliberately
+   at the snapping boundary, produced zero changed outputs. Absorption survives
+   adversarial targeting, not just random sampling.
+2. **"Is this library affected?" is not answerable from the algorithm.** It
+   depends on which multiply the compiler fuses, which depends on source-level
+   association — `sign * lambda` hoisted into a variable or not — and on whether
+   `clamp(f(D))` happens to be zero. Both invisible at the algorithm level, and
+   neither mentioned in any DP implementation guidance. This is the
+   contraction-sensitivity map Phase 1 calls for, delivered early.
