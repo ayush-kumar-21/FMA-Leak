@@ -31,6 +31,7 @@ Phase 0 complete — premise verified, on this machine, today:
 | Pre-snap arithmetic perturbed between builds | **14.99% of draws** |
 | Snapped outputs differing over 4M samples | **0** (from 473,223 perturbed inputs) |
 | Fused result worse than unfused (200k draws) | **0 — never** |
+| Contraction sensitivity depends on source spelling | **confirmed** (F5) |
 
 The proposal's headline hypothesis — *"a compiler optimization breaks the
 snapping mechanism's proof"* — **is false, and we refuted it on day 0.** FMA
@@ -79,9 +80,18 @@ results/             committed evidence, one dir per phase
 ## Reproduce
 
 ```sh
-make -C experiments/00_probe               # contraction + divergence findings
-python3 experiments/00_probe/signed_error.py   # FMA-never-worse refutation
-./tools/progress.sh              # how far along we are
+# On x86-64, FMA needs an explicit -march: the baseline ISA has no FMA unit and
+# nothing contracts. On arm64 (Apple Silicon) FMA is baseline; drop ARCH.
+make -C experiments/00_probe ARCH=-march=x86-64-v3   # F1,F2,F3,F5
+python3 experiments/00_probe/signed_error.py         # FMA-never-worse refutation
+./tools/progress.sh                                  # how far along we are
 ```
 
-Requires real GCC (not AppleClang): `brew install gcc`.
+`make` asserts, it does not merely print: F3 fails if contraction turns out to be
+inert (day 0's original F3 was, and reported a meaningless zero), and F5 fails if
+the three source spellings stop disagreeing. On a target with no FMA unit both
+guards report "not applicable" and pass, rather than failing spuriously.
+
+Requires a compiler that contracts and `math.fma` (Python ≥ 3.13). GCC and Clang
+both work; on macOS use real GCC rather than AppleClang
+(`brew install gcc`, then `make GCC=/opt/homebrew/opt/gcc/bin/gcc-16`).
