@@ -123,14 +123,14 @@ exactly, for representable `a, b`. Atom mass is therefore a single exact
 subtraction — no per-binade summation, no accumulation, no error term. Verified to
 discrepancy 0 across binade boundaries.
 
-- [ ] `P2:` Prove and empirically verify `U* ↦ pre-snap` is monotone under every build (a break is itself a finding) → `docs/20-monotonicity.md`
-- [ ] `P2:` `tools/oracle` — bisect the double ordering for the exact boundary draw between adjacent atoms (~62 evals each)
-- [ ] `P2:` Handle clamped tails and the S=−1 half-open `(l,r]` tie asymmetry as separate monotone segments
-- [ ] `P2:` Emit atom probabilities as **exact rationals** via `b − a`, never floats; keep `measure.py` free of any compiled dependency
-- [ ] `P2:` Validate against brute force on reduced params (small λ, small B) where full enumeration is feasible
-- [ ] `P2:` Compute `ε_realized = max_o |ln(p_D(o)/p_D′(o))|` exactly, for neighbouring D, D′
-- [ ] `P2:` Cross-check `ε_realized ≤ ε_claimed` on the reference build — oracle must agree with Theorem 1 where the theorem holds
-- [ ] `P2:` Write `docs/21-oracle.md`
+- [x] `P2:` Prove and empirically verify `U* ↦ pre-snap` is monotone under every build (a break is itself a finding) → `docs/20-monotonicity.md`
+- [x] `P2:` `tools/oracle` — bisect the double ordering for the exact boundary draw between adjacent atoms (~62 evals each)
+- [x] `P2:` Handle clamped tails and the S=−1 half-open `(l,r]` tie asymmetry as separate monotone segments
+- [x] `P2:` Emit atom probabilities as **exact rationals** via `b − a`, never floats; keep `measure.py` free of any compiled dependency
+- [x] `P2:` Validate against brute force on reduced params (small λ, small B) where full enumeration is feasible
+- [x] `P2:` Compute `ε_realized = max_o |ln(p_D(o)/p_D′(o))|` exactly, for neighbouring D, D′
+- [x] `P2:` Cross-check `ε_realized ≤ ε_claimed` on the reference build — oracle must agree with Theorem 1 where the theorem holds
+- [x] `P2:` Write `docs/21-oracle.md`
 
 **Exit criterion:** given a binary, we output its exact realized ε and the exact
 atom boundaries that produced it.
@@ -145,7 +145,7 @@ segment-wise exhaustive enumeration on reduced params; report the break.
 Goal: show the signed-error criterion predicts oracle results. This is where the
 criterion earns its status as a contribution rather than an observation.
 
-- [ ] `P3:` Confirm with the oracle that contraction leaves `ε_realized` unchanged — the criterion's safe prediction, now measured exactly rather than argued
+- [x] `P3:` Confirm with the oracle that contraction leaves `ε_realized` unchanged — measured: 0 of 16 atom boundaries move, ε identical bit for bit, guarded by a 9.51% perturbation rate
 - [ ] `P3:` Quantify the atom-boundary shift contraction *does* cause (distribution moves; ε does not)
 - [ ] `P3:` **Double rounding** — construct MPFR(p)→f64 exactly as smartnoise does; oracle the realized ε; predicted UNSAFE
 - [ ] `P3:` **Non-correctly-rounded libm** — substitute `np.log`-equivalent for crlibm; oracle it; predicted UNSAFE

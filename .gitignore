@@ -6,3 +6,5 @@ results/**/*.raw
 *.s
 !docs/**/*.s
 .DS_Store
+__pycache__/
+*.pyc
