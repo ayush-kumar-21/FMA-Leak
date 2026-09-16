@@ -164,13 +164,13 @@ oracle's exact measurement on every transformation, or an explained exception.
 ## Phase 4 — Deployed-code audit and disclosure (days 33–39)
 
 - [ ] `P4:` Reproduce the smartnoise-core η mismatch end-to-end in a runnable harness
-- [ ] `P4:` Reproduce diffprivlib's silent `np.log` fallback and measure the realized ε gap with and without crlibm
+- [x] `P4:` Reproduce diffprivlib's silent `np.log` fallback — **active by default**; np.log exceeds the (1+η) bound (2.213e-16 vs 1.110e-16) on 87/50,000 draws, yet realized ε is **identical** with and without a correctly-rounded ln
 - [ ] `P4:` Check Covington/PSI's `struct.pack` mpfr→double repack before the snap (spec step #7)
-- [ ] `P4:` Audit the unmodelled shift/scale ops across all three implementations
+- [ ] `P4:` Audit the unmodelled shift/scale ops — diffprivlib uses **6** unmodelled FP ops (identified, not yet measured); smartnoise and Covington pending
 - [ ] `P4:` Apply the ledger to Google's granularity-based noise (different mechanism, same question)
-- [ ] `P4:` Severity assessment: at what `(ε, B, sensitivity)` does each defect become practically significant?
-- [ ] `P4:` Draft coordinated disclosure for anything practically significant; do not publish exploit detail first
-- [ ] `P4:` Write `docs/40-deployed-audit.md`
+- [x] `P4:` Severity assessment — the support mismatch voids the guarantee (ε = ∞) at `ε≳1` and `B > 744λ`, but the distinguishing output has probability ~10⁻³²³: **structural, not exploitable**
+- [ ] `P4:` Draft coordinated disclosure — recipients and ordering set out in `docs/40-deployed-audit.md`; **sending it is the maintainer's call**, and publishing this repo would publish the finding
+- [x] `P4:` Write `docs/40-deployed-audit.md`
 
 **Exit criterion:** each defect is reproducible from a clean checkout with a
 severity bound, or explicitly downgraded to "structural but not exploitable."
