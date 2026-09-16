@@ -146,15 +146,15 @@ Goal: show the signed-error criterion predicts oracle results. This is where the
 criterion earns its status as a contribution rather than an observation.
 
 - [x] `P3:` Confirm with the oracle that contraction leaves `ε_realized` unchanged — measured: 0 of 16 atom boundaries move, ε identical bit for bit, guarded by a 9.51% perturbation rate
-- [ ] `P3:` Quantify the atom-boundary shift contraction *does* cause (distribution moves; ε does not)
-- [ ] `P3:` **Double rounding** — construct MPFR(p)→f64 exactly as smartnoise does; oracle the realized ε; predicted UNSAFE
-- [ ] `P3:` **Non-correctly-rounded libm** — substitute `np.log`-equivalent for crlibm; oracle it; predicted UNSAFE
+- [x] `P3:` Quantify the atom-boundary shift — contraction moves **0 of 16** boundaries; the premise that the distribution moves is wrong for contraction, though libm moves 141/1490 at a denser grid
+- [x] `P3:` **Double rounding** — MPFR(118)→f64 as smartnoise does: structural violation, **numerically undetectable** (0/20,000, ~2⁻⁶⁵ per call); ε unchanged
+- [x] `P3:` **Non-correctly-rounded libm** — differs on 7/20,000 draws, moves 258 atom probabilities and 141 boundaries, yet ε is **unchanged**; criterion mispredicts
 - [ ] `P3:` **x87 excess precision** — `-mfpmath=387` on 32-bit x86 via Docker; predicted UNSAFE
-- [ ] `P3:` **Reassociation / -ffast-math** — oracle it; predicted UNSAFE
-- [ ] `P3:` Build the prediction-vs-measurement table; every disagreement is either a criterion bug or a finding
+- [ ] `P3:` **Reassociation / -ffast-math** — inert on this mechanism (0/40,000); needs a mechanism containing a summation to test at all
+- [x] `P3:` Build the prediction-vs-measurement table — 3 of 5 rows turn on their non-vacuity guard → `docs/30-criterion-validation.md`
 - [ ] `P3:` Quantify smartnoise's η gap: realized ε with η=2⁻⁵³ vs reported with η=2⁻¹¹⁸, swept over B up to the theorem's `B < 2⁴⁶λ` limit
-- [ ] `P3:` **Hole test** on every configuration — any atom with `p_D(o) > 0`, `p_D′(o) = 0`? Decided, not sampled
-- [ ] `P3:` Write `docs/30-criterion-validation.md` — the headline result
+- [x] `P3:` **Hole test** — found a support mismatch at `λ=1, B=800`, **inside** Theorem 1's stated conditions: ε = ∞, on an atom of probability 10⁻³²³
+- [x] `P3:` Write `docs/30-criterion-validation.md` — the headline result
 
 **Exit criterion:** a table where the criterion's sign prediction matches the
 oracle's exact measurement on every transformation, or an explained exception.

@@ -24,15 +24,45 @@ double ustar_assemble(int k, uint64_t significand52){
     return ldexp(1.0 + (double)significand52 * 0x1p-52, -k);
 }
 
+/* LN_MODE selects which log the build actually delivers. 0 is the spec's
+   correctly-rounded LN; 1 and 2 reproduce defects found in shipping DP
+   libraries, so Phase 3 can oracle them from this same source with nothing but
+   a -D. The function keeps the name ln_cr in every mode deliberately: that a
+   call site says "correctly rounded" tells you nothing about what links. */
+#ifndef LN_MODE
+#define LN_MODE 0
+#endif
+
 double ln_cr(double x){
+#if LN_MODE == 2
+    /* diffprivlib with crlibm absent:
+           try:    from crlibm import log_rn
+           except ModuleNotFoundError: log_rn = np.log
+       Not correctly rounded, so assumption #2's (1+eta) bound does not hold --
+       and it carries no monotonicity guarantee either, which the oracle's
+       bisection depends on separately. */
+    return log(x);
+
+#elif LN_MODE == 1
+    /* smartnoise-core: MPFR at >= 118 bits, then .to_f64().
+           value += (to_rug!(sign * lambda) * u_star_sample.ln()).to_f64();
+       Two roundings where the proof allows one (spec step #4). Structurally a
+       violation regardless of how small the resulting error turns out to be. */
+    mpfr_t t;
+    mpfr_init2(t, 118);
+    mpfr_set_d(t, x, MPFR_RNDN);
+    mpfr_log(t, t, MPFR_RNDN);              /* rounding 1: to 118 bits */
+    double r = mpfr_get_d(t, MPFR_RNDN);    /* rounding 2: to 53 bits  */
+    mpfr_clear(t);
+    return r;
+
+#else
     /* Ziv's strategy. Compute ln at precision p, then ask MPFR whether the
        result is provably far enough from a 53-bit rounding boundary that
        rounding it down to double is unambiguous. If not, double p and retry.
 
-       The can_round check is the whole point. `mpfr_log` at a fixed 118 bits
-       followed by `to_f64` is a DOUBLE ROUNDING -- p bits, then 53 -- which is
-       precisely what spec step #4 forbids and what smartnoise-core ships. One
-       rounding, or the assumption does not hold. */
+       The can_round check is the whole point, and is exactly what LN_MODE 1
+       omits: one rounding, or the assumption does not hold. */
     mpfr_t t;
     mpfr_init2(t, 120);
     for (mpfr_prec_t p = 120; ; p *= 2) {
@@ -45,6 +75,7 @@ double ln_cr(double x){
     double r = mpfr_get_d(t, MPFR_RNDN);
     mpfr_clear(t);
     return r;
+#endif
 }
 
 double snap_lambda_for(double lambda){

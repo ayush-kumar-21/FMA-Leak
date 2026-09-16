@@ -55,6 +55,14 @@ libpair: | $(OUT)  ## the same source, contracting and not -- the Phase 3 axis
 	@$(GCC) $(ORACLE_CF) -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_on$(SO) $(LIBS)
 	@$(GCC) $(ORACLE_CF) -ffp-contract=off -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_off$(SO) $(LIBS)
 
+# Phase 3: the same source under the transformations the criterion predicts are
+# unsafe. Each is a -D away, so the arithmetic under test changes while the
+# measurement code does not change at all.
+variants: | $(OUT)  ## LN variants: correctly rounded, double rounded, plain libm
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=0 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_cr$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=1 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_dround$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=2 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_libm$(SO) $(LIBS)
+
 oracle: lib libpair  ## Phase 2 oracle tests
 	@echo "== Phase 2: exact realized-epsilon oracle =="
 	@$(PY) -m unittest discover -s tests -p 'test_measure.py' -q 2>&1 | tail -3
@@ -69,4 +77,4 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: all test probe lib libpair oracle clean
+.PHONY: all test probe lib libpair variants oracle clean
