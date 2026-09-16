@@ -126,8 +126,13 @@ value += (to_rug!(sign * lambda) * u_star_sample.ln()).to_f64();
 The reported ε is computed with η = 2⁻¹¹⁸ while the arithmetic that executes
 delivers η = 2⁻⁵³. The `12·B·η/λ` correction term is understated by 2⁶⁵.
 Absolute impact is small at modest B but grows with B: at the theorem's own
-limit `B < 2⁴⁶λ`, the true term reaches `12·2⁴⁶·2⁻⁵³ ≈ 0.094` — a ~9% ε
-understatement that is reported as ~0. Separately, `.to_f64()` after a 118-bit
+limit `B < 2⁴⁶λ`, the true term reaches `12·2⁴⁶·2⁻⁵³ = 0.09375`, reported as ~0.
+
+**Quantified in Phase 3** (`docs/30-criterion-validation.md`): that term is
+**additive** and λ cancels out of it, so calling it "a ~9% understatement" is
+right only at `ε = 1`. At `ε = 0.1` the same 0.09375 is a **93.75%**
+overstatement — the provable ε is 0.19375 against 0.1 reported. Below
+`B/λ ≈ 10⁹` the gap is under 1e-9 and irrelevant. Separately, `.to_f64()` after a 118-bit
 MPFR rounding is a **double rounding**, structurally violating the
 "ONE correctly-rounded multiply" assumption (spec step #4).
 

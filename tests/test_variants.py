@@ -130,6 +130,29 @@ class SupportMismatchOutsideTheClampsReach(unittest.TestCase):
         self.assertEqual(oracle.realized_epsilon(variant("cr"), 1.0, 2.0, Bv, lam).ratio,
                          math.inf)
 
+    def test_the_mismatch_is_not_confined_to_small_lambda(self):
+        """Generalisation. Beyond the noise reach the clamp never binds, so a
+        hole opens whenever the two datasets' extreme pre-snap values straddle a
+        snap boundary -- which should happen for about sensitivity/Lambda of
+        parameter choices per tail, not never.
+
+        At Lambda=16, sensitivity 1, that predicts 2*(1/16) = 12.5%. Measured
+        over 16 values of lambda, all with Lambda=16: 2 of 16 = 12%.
+        """
+        m = variant("cr")
+        with_holes = 0
+        lams = [8.0 + i * 0.5 for i in range(16)]
+        for lam in lams:
+            Bv = 800.0 * lam                  # comfortably past 744.44*lam
+            if oracle.realized_epsilon(m, 1.0, 2.0, Bv, lam).holes:
+                with_holes += 1
+        self.assertGreater(with_holes, 0,
+                           "no parameter choice broke -- the sweep found nothing")
+        self.assertLess(with_holes, len(lams),
+                        "every choice broke -- suspicious, expected ~12.5%")
+        frac = with_holes / len(lams)
+        self.assertAlmostEqual(frac, 2 / 16.0, delta=0.10)
+
     def test_a_coarser_grid_absorbs_the_shift(self):
         """Lambda=16 at lambda=10 swallows the sensitivity-1 shift, so the
         extremes coincide and no hole opens even far beyond the reach."""

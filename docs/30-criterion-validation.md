@@ -113,6 +113,60 @@ why the standing parameters never showed it — the gap opens for `Λ ≤ 1`, i.
 This has nothing to do with compilers. It is a property of the mechanism at
 parameters the theorem permits.
 
+### It is not confined to small λ
+
+The `Λ = 16` row above is not evidence of safety, only of a grid coarse enough
+to swallow the shift *at that λ*. Beyond the reach, a hole opens whenever the two
+datasets' extreme pre-snap values straddle a snap boundary — which should happen
+for about `sensitivity/Λ` of parameter choices per tail.
+
+Swept over 16 values of λ from 8.0 to 15.5, all with `Λ = 16`, all at
+`B = 800λ`:
+
+| λ | extreme atoms D / D′ | holes |
+|---|---|---|
+| 12.5 | **−9312 / −9296** | **1** |
+| 14 | **10416 / 10432** | **1** |
+| the other 14 values | coincide | 0 |
+
+**2 of 16 = 12%**, against `2·(1/16) = 12.5%` predicted. So the failure is not a
+`λ ≤ 1` curiosity: once `B` exceeds the noise reach, roughly one parameter choice
+in eight gives a mechanism that is not ε-DP for any finite ε, at *any* λ.
+
+## smartnoise-core's η gap, quantified
+
+`redefine_epsilon` inverts the bound with `η = 2⁻¹¹⁸`, while the addition that
+executes is a plain f64 add delivering `η = 2⁻⁵³`. The epsilon the arithmetic can
+actually **prove** is therefore larger than the one reported.
+
+| `B/λ` | provable ε (asked 0.1) | overstatement | relative |
+|---|---|---|---|
+| 2⁴ | 0.1 | 5.6e-15 | 0.00% |
+| 2²⁰ | 0.100000001 | 1.4e-9 | 0.00% |
+| 2³⁰ | 0.1000014 | 1.4e-6 | 0.00% |
+| 2⁴⁰ | 0.1014648 | 1.5e-3 | 1.46% |
+| **2⁴⁶** (the ceiling) | **0.19375** | **0.09375** | **93.75%** |
+
+At the ceiling the term `12·B·η/λ` collapses to `12·2⁴⁶·2⁻⁵³ = 0.09375` with λ
+cancelling — an **additive** 0.09375, reported as ~0 because `12·B·2⁻¹¹⁸ ≈ 1e-21`.
+
+**Correction to this project's earlier wording.** `docs/12-refutation-and-pivot.md`
+calls this "a ~9% ε understatement". That is right only at `ε = 1`. The gap is
+additive, so its severity scales inversely with the requested budget: at
+`ε = 0.1` — a far more typical choice — the same 0.09375 is a **93.75%**
+overstatement, nearly doubling the true bound.
+
+Two things temper it, and both should be said. For realistic `B/λ` below ~10⁹ the
+gap is under 1e-9 and irrelevant. And the realized ε, which the oracle measures
+directly, tracks `1/λ` rather than the bound — so this is a defect in what can be
+*proved*, not evidence the mechanism leaks more. The same distinction the libm
+result forced.
+
+But the regime where the η gap bites — `B/λ` near `2⁴⁶` — is ~10¹¹ times past the
+noise reach, which is deep inside the territory where the support mismatch above
+appears. A library willing to operate at `B = 2⁴⁶λ` has a worse problem than its
+η constant.
+
 ### And no sampling method could ever have found it
 
 The atom carrying the mismatch has probability
