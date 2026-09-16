@@ -89,15 +89,15 @@ thesis derived and evidenced, scope corrected.
 No C/C++ snapping implementation exists. We build the first one, and we build it
 *instrumented* so every operation the proof bounds can be observed.
 
-- [ ] `P1:` Implement `src/snapping.c` to the spec in `docs/10-spec.md` (all 9 assumptions explicit)
-- [ ] `P1:` Implement ulp-proportional `U*` draw (geometric exponent + 52-bit significand) — not the 53-bit shortcut
-- [ ] `P1:` Wire a correctly-rounded `LN` (crlibm or MPFR at ≥118 bits) — assumption #2
+- [x] `P1:` Implement `src/snapping.c` to the spec in `docs/10-spec.md` (all 9 assumptions explicit)
+- [x] `P1:` Implement ulp-proportional `U*` draw (geometric exponent + 52-bit significand) — not the 53-bit shortcut
+- [x] `P1:` Wire a correctly-rounded `LN` (MPFR + Ziv loop; crlibm is not packaged anywhere) — assumption #2
 - [ ] `P1:` Exact snap via bit manipulation, ties → +∞; unit-test the tie direction against smartnoise's pinned vectors
-- [ ] `P1:` `demo()` self-check: support ⊆ multiples of Λ, Theorem 1 side conditions asserted at setup
-- [ ] `P1:` **Rounding-assumption ledger** — one row per arithmetic site: what the proof assumes, what the source says, what the binary does, signed verdict
-- [ ] `P1:` Populate the ledger for GCC/Clang × -O0..-O3 × contract on/off from emitted assembly
-- [ ] `P1:` Include the unmodelled ops (midpoint shift, divide-by-sensitivity, inverses) — absent from Mironov's proof entirely
-- [ ] `P1:` Write `docs/11-ledger.md`
+- [x] `P1:` Self-check: support ⊆ multiples of Λ **∪ {−B, +B}** (the clamp leaves the grid unless Λ|B), Theorem 1 side conditions asserted at setup via `snap_check_params`
+- [x] `P1:` **Rounding-assumption ledger** — one row per arithmetic site: what the proof assumes, what the source says, what the binary does, signed verdict
+- [ ] `P1:` Populate the ledger for **Clang** × -O0..-O3 × contract on/off (GCC done; Clang not installed locally)
+- [x] `P1:` Include the unmodelled ops (midpoint shift, divide-by-sensitivity, inverses) — absent from Mironov's proof entirely
+- [x] `P1:` Write `docs/11-ledger.md`
 
 **Exit criterion:** for every FP operation in the mechanism we can state the
 proof's assumption, the delivered behaviour, and whether the delta is

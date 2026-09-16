@@ -32,12 +32,23 @@ the preimage of each output atom is a **contiguous interval** of `U*`. Enumerate
 
 | quantity | size |
 |---|---|
-| output atoms | `2B/Λ + 1` (13 at B=100, Λ=16) |
+| grid atoms | `2·floor(B/Λ) + 1` (13 at B=100, Λ=16) |
+| clamp atoms | 2, at exactly `−B` and `+B` |
 | bisection steps per boundary | ~62 over the double ordering |
-| evaluations per (dataset, sign) | ~800 |
-| total for one ε | ~3,200 calls |
+| evaluations per (dataset, sign) | ~900 |
+| total for one ε | ~3,600 calls |
 
 The cost is independent of how rare the event is. That is the whole point.
+
+**Correction, from Phase 1.** An earlier draft of this document gave the atom
+count as `2B/Λ + 1`, which silently assumes `Λ | B`. Mironov requires only
+`λ < B < 2⁴⁶λ`, never divisibility, and at the project's standing parameters
+`B/Λ = 100/16 = 6.25` — the formula does not even return an integer. The outer
+clamp of spec step #8 emits exactly `±B`, so those are two further atoms sitting
+off the grid, and the support is `(multiples of Λ) ∪ {−B, +B}`. A Phase 1 unit test
+asserted the pure-grid property and failed, which is how this surfaced; see
+`docs/11-ledger.md`. The clamped-tail handling below already covers these atoms —
+only the count was wrong.
 
 ## The probability identity — atom mass is a subtraction
 

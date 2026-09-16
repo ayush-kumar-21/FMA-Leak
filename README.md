@@ -70,6 +70,7 @@ statistical or grey-box DP audit in the literature.
 PLAN.md              44-day phased plan; the todo list and source of truth
 docs/00-day0-findings.md   why sampling cannot work  <- read first
 docs/10-spec.md            Mironov's exact spec + the 9 rounding assumptions
+docs/11-ledger.md          rounding-assumption ledger, one row per arithmetic site
 docs/12-refutation-and-pivot.md   what was refuted and what replaced it
 docs/20-oracle-design.md   design for the exact realized-ε oracle  <- the novel core
 experiments/00_probe/      reproduces every day-0 number
