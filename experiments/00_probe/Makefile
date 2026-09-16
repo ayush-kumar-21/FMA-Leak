@@ -13,8 +13,11 @@ FMA   := 'v?fn?m(add|sub)[a-z0-9.]*|fm(add|sub)|mulsd|addsd|vmulsd|vaddsd|fmul|f
 # correct answer rather than a failure.
 FUSED := 'v?fn?m(add|sub)[a-z0-9.]*|fm(add|sub)'
 # Windows will not execute an extension-less file, so binaries need .exe there.
-# MSYS2/MinGW make sets OS=Windows_NT; POSIX make leaves it empty.
+# $(OS) is not reliably inherited by MSYS2 make, so fall back to uname, whose
+# Windows variants (MINGW64_NT-..., MSYS_NT-..., CYGWIN_NT-...) all carry _NT.
 ifeq ($(OS),Windows_NT)
+EXE := .exe
+else ifneq ($(findstring _NT,$(shell uname -s)),)
 EXE := .exe
 else
 EXE :=
