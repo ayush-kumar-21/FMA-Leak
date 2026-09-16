@@ -143,3 +143,23 @@ jobs:
       - run: python3 -m unittest discover -s tests -p 'test_variants.py' -v
       - name: Theorem 1 bound arithmetic (no compiler needed)
         run: python3 -m unittest discover -s tests -p 'test_bounds.py' -v
+
+  deployed-audit:
+    # Phase 4. Pins findings about shipping third-party code so an upstream fix
+    # shows up here as a failure rather than going unnoticed. diffprivlib's
+    # package __init__ needs an older sklearn, so the tests stub the models
+    # subpackage; they skip entirely if the library is absent.
+    name: deployed-code audit (diffprivlib)
+    runs-on: ubuntu-latest
+    continue-on-error: true   # third-party install, not a gate on this repo
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install MPFR and diffprivlib
+        run: |
+          sudo apt-get update && sudo apt-get install -y libmpfr-dev
+          python3 -m pip install diffprivlib
+      - run: make lib GCC=gcc
+      - run: python3 -m unittest discover -s tests -p 'test_deployed.py' -v

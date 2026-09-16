@@ -84,6 +84,7 @@ docs/12-refutation-and-pivot.md   what was refuted and what replaced it
 docs/20-monotonicity.md    bisection's precondition, argued and measured
 docs/21-oracle.md          what the oracle measures
 docs/30-criterion-validation.md  criterion vs oracle  <- the headline result
+docs/40-deployed-audit.md  the oracle applied to shipping code
 docs/20-oracle-design.md   design for the exact realized-ε oracle  <- the novel core
 experiments/00_probe/      reproduces every day-0 number
 src/                 the mechanism implementation (Phase 1)
