@@ -103,3 +103,24 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libmpfr-dev
       - name: Unit tests
         run: make test GCC=gcc
+
+  oracle:
+    # HARD GATE, and the project's headline result. The oracle computes the
+    # mechanism's realized epsilon exactly from the compiled binary, then checks
+    # that FMA contraction does not change it. That check is gated on its own
+    # non-vacuity guard: it must first prove the two builds compute different
+    # pre-snap values, or the invariance claim is worthless -- the trap day-0's
+    # F3 fell into.
+    name: exact realized epsilon, and contraction invariance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install MPFR
+        run: sudo apt-get update && sudo apt-get install -y libmpfr-dev
+      - name: Build contracting and non-contracting libraries
+        run: make libpair GCC=gcc
+      - name: Oracle test suite
+        run: make oracle GCC=gcc PY=python3

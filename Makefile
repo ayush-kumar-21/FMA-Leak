@@ -6,6 +6,7 @@
 #   macOS          brew install mpfr
 #   MSYS2          pacman -S mingw-w64-x86_64-mpfr
 GCC ?= gcc
+PY  ?= python3
 OUT ?= .build
 
 # Windows will not execute an extension-less file. $(OS) is not reliably
@@ -19,10 +20,25 @@ else
 EXE :=
 endif
 
+# Shared-library suffix, for the Phase 2 oracle's ctypes bridge.
+UNAME_S := $(shell uname -s)
+ifneq ($(findstring _NT,$(UNAME_S)),)
+SO := .dll
+else ifeq ($(UNAME_S),Darwin)
+SO := .dylib
+else
+SO := .so
+endif
+
 CF   := -O2 -Wall -Wextra -Isrc -Itests
 LIBS := -lmpfr -lgmp -lm
 
-all: test probe
+# ORACLE_CF: the configuration under test. The whole point of the oracle is that
+# this varies -- contraction on/off, -march, -O level, x87, fast-math -- while
+# the measurement code does not change at all.
+ORACLE_CF ?= -O2 -march=x86-64-v3
+
+all: test probe oracle
 
 $(OUT):
 	@mkdir -p $(OUT)
@@ -32,6 +48,20 @@ test: | $(OUT)  ## Phase 1 reference implementation unit tests
 	@$(GCC) $(CF) tests/test_snapping.c src/snapping.c -o $(OUT)/test_snapping$(EXE) $(LIBS)
 	@$(OUT)/test_snapping$(EXE)
 
+lib: | $(OUT)  ## build the mechanism as a shared library for the oracle
+	@$(GCC) $(ORACLE_CF) -Wall -Wextra -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap$(SO) $(LIBS)
+
+libpair: | $(OUT)  ## the same source, contracting and not -- the Phase 3 axis
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_on$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -ffp-contract=off -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_off$(SO) $(LIBS)
+
+oracle: lib libpair  ## Phase 2 oracle tests
+	@echo "== Phase 2: exact realized-epsilon oracle =="
+	@$(PY) -m unittest discover -s tests -p 'test_measure.py' -q 2>&1 | tail -3
+	@$(PY) -m unittest discover -s tests -p 'test_probe.py'   -q 2>&1 | tail -3
+	@$(PY) -m unittest discover -s tests -p 'test_search.py'  -q 2>&1 | tail -3
+	@$(PY) -m unittest discover -s tests -p 'test_oracle.py'  -q 2>&1 | tail -3
+
 probe:  ## day-0 findings F1, F2, F3, F5
 	@$(MAKE) -C experiments/00_probe all GCC=$(GCC)
 
@@ -39,4 +69,4 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: all test probe clean
+.PHONY: all test probe lib libpair oracle clean
