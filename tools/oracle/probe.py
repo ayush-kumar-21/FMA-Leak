@@ -56,6 +56,8 @@ class Mechanism:
         self._lib.snap_mechanism.argtypes = [d, d, d, d, i, d]
         self._lib.snap_lambda_for.restype = d
         self._lib.snap_lambda_for.argtypes = [d]
+        self._lib.ln_cr.restype = d
+        self._lib.ln_cr.argtypes = [d]
         self.path = path
 
     @classmethod
@@ -71,6 +73,12 @@ class Mechanism:
 
     def lambda_for(self, lam):
         return self._lib.snap_lambda_for(lam)
+
+    def ln(self, u):
+        """The build's natural log. Named ln_cr in the source, but what it
+        actually delivers is the configuration's business -- Phase 3 builds
+        variants where it is deliberately not correctly rounded."""
+        return self._lib.ln_cr(u)
 
     def __repr__(self):
         return "Mechanism(%s)" % self.path

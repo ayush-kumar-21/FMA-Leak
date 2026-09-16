@@ -124,3 +124,20 @@ jobs:
         run: make libpair GCC=gcc
       - name: Oracle test suite
         run: make oracle GCC=gcc PY=python3
+
+  criterion-validation:
+    # Phase 3. The criterion predicts signs; the oracle measures magnitudes.
+    # Two predictions did not survive that confrontation, and the tests record
+    # what was measured rather than what was expected. Includes the support
+    # mismatch found INSIDE Theorem 1's stated side conditions.
+    name: criterion predictions vs oracle measurements
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install MPFR
+        run: sudo apt-get update && sudo apt-get install -y libmpfr-dev
+      - run: make variants GCC=gcc
+      - run: python3 -m unittest discover -s tests -p 'test_variants.py' -v

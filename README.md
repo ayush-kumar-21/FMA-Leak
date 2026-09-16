@@ -32,6 +32,9 @@ Phase 0 complete — premise verified, on this machine, today:
 | Snapped outputs differing over 4M samples | **0** (from 473,223 perturbed inputs) |
 | Fused result worse than unfused (200k draws) | **0 — never** |
 | Contraction sensitivity depends on source spelling | **confirmed** (F5) |
+| Exact realized ε from a compiled binary | **0.10000000000000146** |
+| Contraction changes realized ε | **no** — 0 of 16 atom boundaries move |
+| Mechanism is ε-DP everywhere Theorem 1 permits | **no** — support mismatch at λ=1, B=800 |
 
 The proposal's headline hypothesis — *"a compiler optimization breaks the
 snapping mechanism's proof"* — **is false, and we refuted it on day 0.** FMA
@@ -50,6 +53,12 @@ The refutation contains the contribution. FMA-safety is not a failed hypothesis 
 it is the worked example that *establishes* the signed-error criterion, proved
 rather than hoped for. The criterion then predicts what **is** unsafe: double
 rounding, x87 excess precision, reassociation, non-correctly-rounded libm.
+
+**Refined by Phase 3:** the criterion identifies where a *proof's assumptions*
+break, which is not the same as where a *mechanism leaks*. Both a
+non-correctly-rounded libm and smartnoise's double rounding violate the
+assumptions and leave realized ε untouched — the snap absorbs them. See
+`docs/30-criterion-validation.md`.
 
 On its first outing it flags two unreported defects in shipping DP libraries:
 
@@ -73,7 +82,8 @@ docs/10-spec.md            Mironov's exact spec + the 9 rounding assumptions
 docs/11-ledger.md          rounding-assumption ledger, one row per arithmetic site
 docs/12-refutation-and-pivot.md   what was refuted and what replaced it
 docs/20-monotonicity.md    bisection's precondition, argued and measured
-docs/21-oracle.md          what the oracle measures  <- the headline result
+docs/21-oracle.md          what the oracle measures
+docs/30-criterion-validation.md  criterion vs oracle  <- the headline result
 docs/20-oracle-design.md   design for the exact realized-ε oracle  <- the novel core
 experiments/00_probe/      reproduces every day-0 number
 src/                 the mechanism implementation (Phase 1)

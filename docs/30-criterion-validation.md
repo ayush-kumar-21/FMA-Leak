@@ -1,0 +1,142 @@
+# Validating the Signed-Error Criterion
+
+The criterion predicts signs. The oracle measures magnitudes. This document is
+the confrontation between them, and two of the predictions did not survive it.
+
+> **Criterion.** A floating-point transformation preserves an ε-DP proof of
+> Mironov's form **iff it does not increase the per-operation rounding error of
+> any step the proof bounds.**
+
+All measurements at `f(D)=1`, `f(D′)=2` (sensitivity 1), `gcc -O2
+-march=x86-64-v3`, via `tools/oracle`. Reproduce with `make variants && make
+oracle`.
+
+## The table
+
+| transformation | criterion predicts | perturbs values? | ε_realized | verdict |
+|---|---|---|---|---|
+| FMA contraction | safe | **yes**, 9.51% of draws | **unchanged** | **predicted correctly** |
+| double rounding MPFR(118)→f64 | unsafe | **no**, 0 / 20,000 | unchanged | **structural only** |
+| non-correctly-rounded libm | unsafe | **yes**, 7 / 20,000 | **unchanged** | **mispredicted** |
+| reassociation (`-ffast-math`) | unsafe | **no**, 0 / 40,000 | unchanged | **not testable here** |
+| x87 excess precision | unsafe | — | — | not run: no 32-bit toolchain |
+
+Every row carries a non-vacuity guard. Three of the five rows turn on it, which
+is the point of having one.
+
+## What held
+
+**Contraction is safe, and now proved rather than argued.** It perturbs 9.51% of
+pre-snap values, perturbs values within ±64 ulps of an atom boundary, and moves
+**zero** of 16 boundaries. ε is identical as an exact rational — bit for bit, not
+within tolerance. Full record: `docs/21-oracle.md`.
+
+## What did not
+
+### Double rounding is a real violation with no measurable effect
+
+smartnoise-core computes `MPFR(≥118) → to_f64()`: two roundings where spec step
+#4 allows one. Structurally this violates the assumption. Numerically it is
+**undetectable** — the chance a 118-bit intermediate rounding changes the final
+53-bit result is ~`2⁻⁶⁵` per call, and 20,000 samples across the full geometric
+draw found **zero** differences.
+
+Both halves matter. The defect is real and worth reporting; the induced error is
+~`2⁻⁶⁵`, far beneath the `2⁻⁵³` the proof already tolerates. This is the
+"structural but not exploitable" outcome, reached by measurement rather than
+assumed.
+
+### A non-correctly-rounded libm breaks the assumption without moving ε
+
+This platform's `log` disagrees with the correctly-rounded value on **7 of
+20,000** draws. So assumption #2 does not hold for any build that links it —
+which is precisely diffprivlib's state when `crlibm` is absent.
+
+And yet ε does not move. At `λ=1, B=700` (1401 atoms), **258 atom probabilities
+change** and the maximum likelihood ratio is **identical**. Mass redistributes
+among atoms; the extremal ratio — which is what ε *is* — does not.
+
+At a denser grid the perturbation does reach the boundaries: at `λ=1, B=750`,
+**141 of 1490 atom boundaries move**. Still no change in ε.
+
+### The refinement this forces
+
+The criterion identifies where the **proof's assumptions** break. It does not
+follow that the **mechanism leaks more**. Those are different claims and this
+project had been eliding them:
+
+| | |
+|---|---|
+| proof assumption violated | Theorem 1 no longer *applies* to that build |
+| realized ε increased | the mechanism actually leaks more |
+
+The first does not imply the second. The snapping mechanism's absorption is
+strong enough that a 1-ulp perturbation almost never changes which side of a
+snap boundary a value falls on — the same absorption that makes contraction safe
+protects it from libm error too.
+
+The criterion remains useful and remains correct as a statement about proofs. It
+is not a predictor of realized ε, and should not be sold as one.
+
+## The finding that was not predicted at all
+
+**Mironov's Theorem 1 side conditions permit parameters at which the mechanism is
+not ε-DP for any finite ε.**
+
+The noise is `λ·LN(U*)`, and `U*` cannot be smaller than `2⁻¹⁰⁷⁴`, so the noise
+cannot reach further than
+
+```
+λ · |ln(2⁻¹⁰⁷⁴)|  =  744.44 · λ
+```
+
+Beyond that, the outer clamp never binds, and the extreme atom is fixed by the
+noise reach — which **shifts with `f(D)`**. If the snap grid `Λ` does not absorb
+the sensitivity-1 shift, the two datasets have different supports:
+
+| λ | Λ | B | min atom under D | under D′ | holes |
+|---|---|---|---|---|---|
+| 1 | 1 | 700 | −699 | −699 | **0** |
+| 1 | 1 | 800 | **−743** | **−742** | **2** |
+| 0.5 | 0.5 | 400 | **−371** | **−370** | **4** |
+| 10 | 16 | 20000 | −7440 | −7440 | 0 |
+
+`λ=1, B=800` satisfies Theorem 1's stated conditions exactly — `λ < B < 2⁴⁶λ`,
+i.e. `1 < 800 < 7.04×10¹³` — and the mechanism has a support mismatch. An output
+reachable under `D` is impossible under `D′`. **ε = ∞.**
+
+The stated ceiling `B < 2⁴⁶λ` sits about **10¹¹ times** beyond where the support
+actually breaks. `Λ = 16` at `λ = 10` absorbs the shift and stays safe, which is
+why the standing parameters never showed it — the gap opens for `Λ ≤ 1`, i.e.
+`λ ≤ 1`, i.e. **ε′ ≥ 1**: the high-ε regime, which is deployed.
+
+This has nothing to do with compilers. It is a property of the mechanism at
+parameters the theorem permits.
+
+### And no sampling method could ever have found it
+
+The atom carrying the mismatch has probability
+
+```
+p  ≈  10⁻³²³·³
+```
+
+`1/p` **overflows a double**. Observing it once would take `10³²³` draws; at 10⁶
+draws per second that is `10³¹⁰` years, against a universe age of ~`10¹⁰`. No
+statistical, grey-box, or sampling-based DP audit reaches it, at any budget, ever.
+
+The oracle finds it by *decision*, in milliseconds, because it enumerates atom
+boundaries rather than sampling draws. This is the clearest demonstration so far
+of why the exact method was necessary rather than merely tidy.
+
+## Status of the remaining predictions
+
+- **x87 excess precision** — not run. Needs a 32-bit toolchain (`-m32
+  -mfpmath=387`); MSYS2's mingw64 provides none. Docker per `PLAN.md`.
+- **Reassociation** — `-ffast-math` is **inert** on this mechanism: `ln_cr` is an
+  opaque call and `cf + sl·ln(U)` has no reassociable structure, so 0 of 40,000
+  values differ. The guard flags the comparison as vacuous, so no verdict is
+  claimed. Testing reassociation needs a mechanism with a summation in it.
+
+Two rows of the table are therefore still open, and are recorded as open rather
+than quietly dropped.
