@@ -35,6 +35,13 @@ C `DBL_EPSILON`. Inverted for implementations (users specify ε, not λ):
 
 Side conditions used inside the proof: `Bη/λ < 2⁻⁷` and `1 ≤ Λ/λ < 2`.
 
+The first of those is not an extra requirement. With `η = 2⁻⁵³`,
+`Bη/λ < 2⁻⁷` rearranges to `B < λ·2⁴⁶` — algebraically **the same bound** as
+Theorem 1's stated range. Listed separately above because Mironov states them
+separately; `snap_check_params` keeps a flag for each and the Phase 1 unit
+tests assert the equivalence over a 60-octave sweep rather than leave it to
+the reader.
+
 ## The nine proof-assumed rounding properties  ← the core of this project
 
 Lemma 1 carries the decisive sentence:
