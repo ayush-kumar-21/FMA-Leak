@@ -169,7 +169,7 @@ oracle's exact measurement on every transformation, or an explained exception.
 - [x] `P4:` Audit the unmodelled shift/scale ops — diffprivlib's 6 unmodelled FP ops lose up to **2048 ulps** of f(D) and push post-shift sensitivity **above 1**; the **only** defect audited that measurably raises realized ε (+2.41e-15). smartnoise and Covington pending
 - [x] `P4:` Apply the ledger to Google's granularity noise — **the ledger is nearly empty**: integer geometric sample × power-of-two granularity, no log, no rounding in the noise path. It avoids the problem class rather than bounding it
 - [x] `P4:` Severity assessment — the support mismatch voids the guarantee (ε = ∞) at `ε≳1` and `B > 744λ`, but the distinguishing output has probability ~10⁻³²³: **structural, not exploitable**
-- [ ] `P4:` Draft coordinated disclosure — recipients and ordering set out in `docs/40-deployed-audit.md`; **sending it is the maintainer's call**, and publishing this repo would publish the finding
+- [x] `P4:` Draft coordinated disclosure → `docs/41-disclosure-draft.md` — three findings, two recipients, send-ready. **UNSENT.** Sending, and publishing this repo, are the same decision and the owner's to make
 - [x] `P4:` Write `docs/40-deployed-audit.md`
 
 **Exit criterion:** each defect is reproducible from a clean checkout with a
