@@ -1,0 +1,101 @@
+"""Phase 5: the checker.
+
+Two independent checks, because the project found two independent classes of
+defect:
+
+  parameters -- does the mechanism's configuration void the guarantee outright?
+                (B beyond the noise reach => support mismatch => epsilon = inf)
+  build      -- does the compiled artifact apply an error-INCREASING
+                transformation to a privacy-critical region?
+
+The parameter check is the one that catches a real epsilon = infinity, so it
+runs first and its findings outrank anything the build check reports.
+"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+from oracle import check  # noqa: E402
+
+
+class ParameterCheck(unittest.TestCase):
+    def test_accepts_a_sound_configuration(self):
+        f = check.check_parameters(epsilon=0.1, sensitivity=1.0, lower=-100, upper=100)
+        self.assertEqual([x.code for x in f], [])
+
+    def test_flags_bounds_beyond_the_noise_reach(self):
+        """Snapping(epsilon=1.0, bounds=[-800,800]) -- diffprivlib accepts this
+        and the mechanism is not epsilon-DP for any finite epsilon."""
+        f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-800, upper=800)
+        self.assertIn("SUPPORT_MISMATCH", [x.code for x in f])
+
+    def test_does_not_flag_just_inside_the_reach(self):
+        f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-700, upper=700)
+        self.assertNotIn("SUPPORT_MISMATCH", [x.code for x in f])
+
+    def test_flags_the_epsilon_2_case_too(self):
+        f = check.check_parameters(epsilon=2.0, sensitivity=1.0, lower=-500, upper=500)
+        self.assertIn("SUPPORT_MISMATCH", [x.code for x in f])
+
+    def test_support_mismatch_is_reported_as_fatal(self):
+        f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-800, upper=800)
+        self.assertTrue(any(x.fatal for x in f if x.code == "SUPPORT_MISMATCH"))
+
+    def test_flags_lambda_at_or_above_B(self):
+        """Theorem 1 needs lambda < B."""
+        f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-0.5, upper=0.5)
+        self.assertIn("LAMBDA_GE_B", [x.code for x in f])
+
+    def test_finding_carries_the_numbers_that_justify_it(self):
+        f = [x for x in check.check_parameters(epsilon=1.0, sensitivity=1.0,
+                                               lower=-800, upper=800)
+             if x.code == "SUPPORT_MISMATCH"][0]
+        self.assertIn("744", f.detail)
+        self.assertIn("800", f.detail)
+
+
+class BuildCheck(unittest.TestCase):
+    """Reads emitted assembly. Contraction is SAFE -- it removes a rounding --
+    so a checker that flags every deviation is useless here. Only
+    error-increasing transformations are reported."""
+
+    FUSED = "\tvfmadd132sd\t%xmm2, %xmm8, %xmm4\n"
+    PLAIN = "\tvmulsd\t%xmm7, %xmm0, %xmm2\n\tvaddsd\t%xmm1, %xmm2, %xmm3\n"
+
+    def test_contraction_is_not_flagged(self):
+        f = check.check_build_asm(self.FUSED)
+        self.assertEqual([x.code for x in f if x.fatal], [])
+
+    def test_contraction_is_reported_as_informational(self):
+        codes = [x.code for x in check.check_build_asm(self.FUSED)]
+        self.assertIn("CONTRACTION", codes)
+
+    def test_plain_arithmetic_reports_nothing(self):
+        self.assertEqual(check.check_build_asm(self.PLAIN), [])
+
+    def test_x87_excess_precision_is_flagged(self):
+        f = check.check_build_asm("\tfldl\t-8(%ebp)\n\tfmull\t-16(%ebp)\n")
+        self.assertIn("X87_EXCESS_PRECISION", [x.code for x in f])
+        self.assertTrue(any(x.fatal for x in f))
+
+    def test_fast_math_flag_is_flagged(self):
+        f = check.check_flags(["-O2", "-ffast-math"])
+        self.assertIn("FAST_MATH", [x.code for x in f])
+        self.assertTrue(any(x.fatal for x in f))
+
+    def test_contract_off_is_not_required(self):
+        """Day 0 and Phase 2 both show contraction is safe, so demanding
+        -ffp-contract=off would be cargo cult. The checker must not."""
+        self.assertEqual(check.check_flags(["-O2", "-march=x86-64-v3"]), [])
+
+    def test_pragma_cannot_be_relied_on_for_scoping(self):
+        """GCC 16.2.0 ignores #pragma STDC FP_CONTRACT outright
+        (-Wunknown-pragmas), so a source-scoped opt-out does not exist."""
+        f = check.check_source("#pragma STDC FP_CONTRACT OFF\n")
+        self.assertIn("PRAGMA_IGNORED", [x.code for x in f])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

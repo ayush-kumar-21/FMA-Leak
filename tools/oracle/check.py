@@ -1,0 +1,121 @@
+"""dp-fp-check -- flag configurations and builds that void an ε-DP proof.
+
+Two independent checks, because this project found two independent classes of
+defect, and they are not equally dangerous:
+
+  check_parameters  does the mechanism's CONFIGURATION void the guarantee?
+                    B beyond the noise reach => support mismatch => epsilon = inf
+  check_build_asm   does the compiled artifact apply an error-INCREASING
+                    transformation to the privacy-critical arithmetic?
+
+The parameter check comes first and outranks the build check. That ordering is
+the project's main lesson: it set out hunting compiler defects and found that
+the mechanism's own parameter space was the more dangerous place. No compiler
+flag produces an infinite epsilon; a pair of ordinary constructor arguments
+does.
+
+The build check deliberately does NOT demand `-ffp-contract=off`. Contraction
+removes a rounding, lands inside Mironov's envelope, and was measured not to
+move a single atom boundary (docs/21-oracle.md). Flagging it would be cargo
+cult -- and a checker that flags safe things gets switched off.
+"""
+import math
+import re
+from collections import namedtuple
+
+Finding = namedtuple("Finding", "code fatal detail")
+
+#: |ln(smallest positive double)| = 744.44. The noise is lambda*LN(U*) and U*
+#: cannot be below 2^-1074, so the noise can never reach past lambda times this.
+NOISE_REACH = abs(math.log(5e-324))
+
+#: Fused multiply-add mnemonics across x86-64 and arm64.
+_FUSED = re.compile(r"\b(v?fn?m(?:add|sub)[a-z0-9]*)\b", re.I)
+
+#: x87 stack ops. Word-anchored so `vfmadd132sd` and `vaddsd` do not match.
+_X87 = re.compile(r"\bf(?:ld|st|stp|mul|add|sub|div|ild|istp?)[lsqt]?\b", re.I)
+
+_UNSAFE_FLAGS = {
+    "-ffast-math": ("FAST_MATH", "reassociation and finite-math assumptions"),
+    "-Ofast": ("FAST_MATH", "implies -ffast-math"),
+    "-funsafe-math-optimizations": ("FAST_MATH", "permits reassociation"),
+    "-mfpmath=387": ("X87_EXCESS_PRECISION", "x87 evaluates at 80-bit and spills at 64"),
+}
+
+
+def check_parameters(epsilon, sensitivity, lower, upper):
+    """Findings about the mechanism's configuration alone -- no build involved.
+
+    `lower`/`upper` are the data bounds; `B` is the symmetric bound after
+    scaling to sensitivity 1, matching diffprivlib's `_scale_bound`.
+    """
+    findings = []
+    lam = 1.0 / epsilon
+    B = (upper - lower) / (2.0 * sensitivity)
+    reach = lam * NOISE_REACH
+
+    if not lam < B:
+        findings.append(Finding(
+            "LAMBDA_GE_B", True,
+            "Theorem 1 requires lambda < B; got lambda=%g, B=%g" % (lam, B)))
+
+    if B > reach:
+        findings.append(Finding(
+            "SUPPORT_MISMATCH", True,
+            "B=%g exceeds the noise reach lambda*744.44=%g, so the clamp can "
+            "never bind. The extreme output atom is then fixed by the noise and "
+            "shifts with f(D): an output reachable under one dataset can be "
+            "impossible under its neighbour, making epsilon INFINITE. "
+            "Theorem 1's stated conditions (lambda < B < 2^46*lambda) do not "
+            "exclude this. Reduce B below %g, or clamp the noise to B."
+            % (B, reach, reach)))
+
+    return findings
+
+
+def check_build_asm(asm):
+    """Findings about emitted assembly for a privacy-critical region."""
+    findings = []
+    if _X87.search(asm):
+        findings.append(Finding(
+            "X87_EXCESS_PRECISION", True,
+            "x87 stack arithmetic evaluates at 80-bit precision and rounds "
+            "again on spill. That is a double rounding, which INCREASES "
+            "per-operation error -- the unsafe direction."))
+    if _FUSED.search(asm):
+        findings.append(Finding(
+            "CONTRACTION", False,
+            "fused multiply-add present. This is SAFE: it removes a rounding, "
+            "landing inside Mironov's (1+eta)^2 envelope. Measured to move 0 of "
+            "16 atom boundaries. Reported for the record, not as a defect."))
+    return findings
+
+
+def check_flags(flags):
+    """Findings about the compiler flags a build was made with."""
+    findings = []
+    seen = set()
+    for flag in flags:
+        hit = _UNSAFE_FLAGS.get(flag)
+        if hit and hit[0] not in seen:
+            code, why = hit
+            seen.add(code)
+            findings.append(Finding(
+                code, True,
+                "%s: %s. This permits error-INCREASING rewrites of the "
+                "privacy-critical arithmetic." % (flag, why)))
+    return findings
+
+
+def check_source(src):
+    """Findings about the source text itself."""
+    findings = []
+    if "#pragma STDC FP_CONTRACT" in src:
+        findings.append(Finding(
+            "PRAGMA_IGNORED", False,
+            "GCC 16.2.0 ignores '#pragma STDC FP_CONTRACT' outright "
+            "(-Wunknown-pragmas), so contraction cannot be scoped to a region "
+            "in source. Control it per translation unit with a flag instead. "
+            "Note contraction is safe anyway -- this matters only if you were "
+            "relying on the pragma for something else."))
+    return findings

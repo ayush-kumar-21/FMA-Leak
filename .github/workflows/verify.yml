@@ -163,3 +163,29 @@ jobs:
           python3 -m pip install diffprivlib
       - run: make lib GCC=gcc
       - run: python3 -m unittest discover -s tests -p 'test_deployed.py' -v
+
+  checker:
+    # Phase 5. dp-fp-check must catch the epsilon = infinity configuration and
+    # must NOT flag contraction -- a checker that reports safe things gets
+    # switched off, and contraction was measured safe in docs/21-oracle.md.
+    name: dp-fp-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python3 -m unittest discover -s tests -p 'test_check.py' -v
+      - name: The epsilon = infinity configuration must be rejected
+        run: |
+          if python3 tools/dp-fp-check --epsilon 1.0 --sensitivity 1 \
+                --lower -800 --upper 800; then
+            echo "FAIL: checker accepted a configuration with epsilon = infinity"
+            exit 1
+          fi
+      - name: A safe configuration and a contracting build must be accepted
+        run: |
+          python3 tools/dp-fp-check --epsilon 0.1 --sensitivity 1 --lower -100 --upper 100
+          python3 tools/dp-fp-check --flags "-O2 -march=x86-64-v3"
+      - name: Compilation matrix
+        run: sh tools/matrix.sh gcc .build

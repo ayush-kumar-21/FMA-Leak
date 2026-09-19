@@ -73,8 +73,27 @@ oracle: lib libpair  ## Phase 2 oracle tests
 probe:  ## day-0 findings F1, F2, F3, F5
 	@$(MAKE) -C experiments/00_probe all GCC=$(GCC)
 
+check: | $(OUT)  ## dp-fp-check against this repo's own build and parameters
+	@echo "== dp-fp-check =="
+	@$(GCC) $(ORACLE_CF) -Isrc -S src/snapping.c -o $(OUT)/check.s
+	@$(PY) tools/dp-fp-check --asm $(OUT)/check.s --source src/snapping.c 	    --flags "$(ORACLE_CF)" --epsilon 0.1 --sensitivity 1 --lower -100 --upper 100
+
+matrix: | $(OUT)  ## emitted FP ops per (arch, -O level)
+	@sh tools/matrix.sh "$(GCC)" "$(OUT)"
+
+# Every headline number in docs/, from clean. This is the target a reviewer runs.
+reproduce: clean
+	@$(MAKE) test
+	@$(MAKE) probe ARCH=-march=x86-64-v3
+	@$(MAKE) matrix
+	@$(MAKE) variants libpair
+	@$(PY) -m unittest discover -s tests -p 'test_*.py' -v
+	@$(MAKE) check
+	@echo
+	@echo "== reproduce: all headline numbers regenerated from clean =="
+
 clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: all test probe lib libpair variants oracle clean
+.PHONY: all test probe lib libpair variants oracle check matrix reproduce clean

@@ -179,12 +179,12 @@ severity bound, or explicitly downgraded to "structural but not exploitable."
 
 ## Phase 5 — Checker, matrix, writeup (days 40–44)
 
-- [ ] `P5:` `tools/dp-fp-check` — flag error-increasing transformations in a marked privacy-critical region (contraction OK, double rounding/excess precision/reassociation flagged)
-- [ ] `P5:` Compilation matrix: {GCC 16, Clang, AppleClang} × {-O0..-O3, -Ofast} × {arm64, x86-64, x87} — ledger verdict per cell
-- [ ] `P5:` Measure the cost of `-ffp-contract=off` scoped to noise TUs (note: day 0 shows it is not *needed* for soundness — report it as unnecessary)
-- [ ] `P5:` Verify whether GCC actually honours `#pragma STDC FP_CONTRACT` (historically it has not)
-- [ ] `P5:` `make reproduce` reruns every headline number from clean
-- [ ] `P5:` Final report `docs/50-report.md`
+- [x] `P5:` `tools/dp-fp-check` — contraction reported as a *note*, not a defect; x87/fast-math fatal; **plus a parameter check that catches the ε=∞ configuration** (the finding no compiler flag produces)
+- [x] `P5:` Compilation matrix (`make matrix`) — GCC × {-O0..-Ofast} × {baseline, x86-64-v3}: contraction needs **-O2 or above AND an FMA unit**. Clang from CI; arm64/x87 still open
+- [x] `P5:` `-ffp-contract=off` reported as **unnecessary for soundness**; it cannot be scoped to a region anyway (see next box)
+- [x] `P5:` **GCC 16.2.0 ignores `#pragma STDC FP_CONTRACT`** — confirmed by `-Wunknown-pragmas` *and* the emitted `vfmadd231sd`. Contraction cannot be scoped in source
+- [x] `P5:` `make reproduce` reruns every headline number from clean
+- [x] `P5:` Final report `docs/50-report.md`
 - [ ] `P5:` Rewrite proposal §3.2/§4 to the revised thesis, with day-0 evidence as justification
 - [ ] `P5:` Related-work positioning: BMOA as method precedent; Geimer & Maurice distinguished (predicate-over-traces vs ratio-over-measures)
 
