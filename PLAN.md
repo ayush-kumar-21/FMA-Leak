@@ -92,7 +92,7 @@ No C/C++ snapping implementation exists. We build the first one, and we build it
 - [x] `P1:` Implement `src/snapping.c` to the spec in `docs/10-spec.md` (all 9 assumptions explicit)
 - [x] `P1:` Implement ulp-proportional `U*` draw (geometric exponent + 52-bit significand) — not the 53-bit shortcut
 - [x] `P1:` Wire a correctly-rounded `LN` (MPFR + Ziv loop; crlibm is not packaged anywhere) — assumption #2
-- [ ] `P1:` Exact snap via bit manipulation, ties → +∞; unit-test the tie direction against smartnoise's pinned vectors
+- [x] `P1:` Exact snap via bit manipulation, ties → +∞; tie direction tested against smartnoise's pinned vectors — **their vectors never exercise a tie** (0.51, 0.26), and their rule is round-half-**away-from-zero**, differing from the spec on every negative tie
 - [x] `P1:` Self-check: support ⊆ multiples of Λ **∪ {−B, +B}** (the clamp leaves the grid unless Λ|B), Theorem 1 side conditions asserted at setup via `snap_check_params`
 - [x] `P1:` **Rounding-assumption ledger** — one row per arithmetic site: what the proof assumes, what the source says, what the binary does, signed verdict
 - [x] `P1:` Populate the ledger for **Clang** × -O0..-Ofast × contract on/off — **Clang contracts at `-O0`** where GCC needs `-O2`; every day-0 number and the oracle's ε reproduce bit-identically across the two compilers
@@ -163,7 +163,7 @@ oracle's exact measurement on every transformation, or an explained exception.
 
 ## Phase 4 — Deployed-code audit and disclosure (days 33–39)
 
-- [ ] `P4:` Reproduce the smartnoise-core η mismatch end-to-end in a runnable harness
+- [x] `P4:` Reproduce the smartnoise-core η mismatch — `tools/oracle/smartnoise.py` ports their arithmetic (validated against all 65 of their own pinned vectors) and reproduces both the η gap and a **second, unreported** deviation: ties round away from zero, misassigning 5.08e-17 of mass at 7/16 atom boundaries
 - [x] `P4:` Reproduce diffprivlib's silent `np.log` fallback — **active by default**; np.log exceeds the (1+η) bound (2.213e-16 vs 1.110e-16) on 87/50,000 draws, yet realized ε is **identical** with and without a correctly-rounded ln
 - [ ] `P4:` Check Covington/PSI's `struct.pack` mpfr→double repack before the snap (spec step #7)
 - [x] `P4:` Audit the unmodelled shift/scale ops — diffprivlib's 6 unmodelled FP ops lose up to **2048 ulps** of f(D) and push post-shift sensitivity **above 1**; the **only** defect audited that measurably raises realized ε (+2.41e-15). smartnoise and Covington pending

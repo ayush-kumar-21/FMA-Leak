@@ -191,6 +191,74 @@ public writeup, and this repository is private. Before publishing:
 
 Making this repository public would publish all of the above.
 
+## OpenDP smartnoise-core
+
+Source fetched from `opendp/smartnoise-core @ develop`. Rust, so it is **ported**
+rather than linked -- and the port is validated against smartnoise's own pinned
+test vectors (all 65, from `mod test_get_closest_multiple_of_lambda`) before
+anything is concluded from it.
+
+### The eta mismatch, confirmed verbatim
+
+```rust
+pub fn compute_precision(epsilon: f64) -> Result<u32> {
+    Ok(118.max(get_smallest_greater_or_eq_power_of_two(epsilon)? + 2) as u32)
+}
+pub fn redefine_epsilon(epsilon: f64, b: f64, precision: u32) -> f64 {
+    let eta = (-(precision as f64)).exp2();          // eta = 2^-118
+    (epsilon - 2.0 * eta) / (1.0 + 12.0 * b * eta)
+}
+```
+```rust
+// runtime-rust/src/utilities/noise.rs, apply_snapping_noise
+value += (to_rug!(sign * lambda) * u_star_sample.ln()).to_f64();
+```
+
+Four roundings on that one line: MPFR `ln` at 118 bits, MPFR multiply at 118,
+`.to_f64()` narrowing 118 -> 53 (a **double rounding**, spec step #4 allows one),
+and a plain f64 `+=` delivering `eta = 2^-53` against the `2^-118` the reported
+epsilon was computed with. Quantified in `docs/30-criterion-validation.md`:
+negligible below `B/lambda ~ 1e9`, an additive **0.09375** at the theorem's
+ceiling.
+
+### A second deviation, not previously reported: the tie direction
+
+`get_closest_multiple_of_lambda` snaps by bit manipulation, as the spec requires.
+But it makes the rounding decision on the **decomposed magnitude**, with the sign
+carried separately -- so a tie rounds **away from zero**, where Mironov's step #7
+requires ties toward **+infinity**.
+
+| x | smartnoise | spec | |
+|---|---|---|---|
+| 8, 24, 40 | 16, 32, 48 | 16, 32, 48 | agree |
+| **-8** | **-16** | **0** | **differ** |
+| **-24** | **-32** | **-16** | **differ** |
+| **-40** | **-48** | **-32** | **differ** |
+
+Their own test suite does not catch this: its inputs are `0.51` and `0.26`, never
+an exact midpoint, so the tie direction is never exercised.
+
+**And it is reachable.** An atom boundary *is* the midpoint whenever the midpoint
+is representable -- the boundary draw is the first `U` whose pre-snap value rounds
+up. At `B=100, lambda=10`:
+
+| | |
+|---|---|
+| atom boundaries that are exact ties | **7 / 16**, all at negative pre-snap values |
+| probability mass assigned to a different atom | **5.083e-17** |
+| the proof's own slack, `12*B*eta/lambda` | 1.332e-14 |
+
+So the two rules disagree on about **0.4% of the proof's error budget** worth of
+probability. Real, reachable, and small -- and it means the partition smartnoise
+implements is not the partition Mironov's Lemma analyses. `docs/10-spec.md`
+records that the proof's `S = -1` branch picks up an extra `(1+2eta)` factor
+*because* ties resolve toward `+inf`; under round-half-away-from-zero that
+asymmetry argument does not apply as written.
+
+**Verdict: structural.** The mechanism remains a valid partition and the mass
+involved is far below the bound's slack, but it is not the mechanism the proof
+analyses, and the deviation is invisible to smartnoise's own tests.
+
 ## Not yet audited
 
 | target | status |
