@@ -185,8 +185,8 @@ severity bound, or explicitly downgraded to "structural but not exploitable."
 - [x] `P5:` **GCC 16.2.0 ignores `#pragma STDC FP_CONTRACT`** — confirmed by `-Wunknown-pragmas` *and* the emitted `vfmadd231sd`. Contraction cannot be scoped in source
 - [x] `P5:` `make reproduce` reruns every headline number from clean
 - [x] `P5:` Final report `docs/50-report.md`
-- [ ] `P5:` Rewrite proposal §3.2/§4 to the revised thesis, with day-0 evidence as justification
-- [ ] `P5:` Related-work positioning: BMOA as method precedent; Geimer & Maurice distinguished (predicate-over-traces vs ratio-over-measures)
+- [x] `P5:` Rewrite proposal §3.2/§4 → `docs/51-proposal-revision.md`. Note §4.5 **pre-declared this outcome**: "if clamping absorbs the perturbed bits… the project delivers the first evidence that the privacy TCB can safely exclude the compiler"
+- [x] `P5:` Related-work positioning → `docs/51-proposal-revision.md`: BMOA conceded as method precedent (claim the **sign**, not the apparatus); Geimer & Maurice distinguished predicate-over-traces vs ratio-over-measures
 
 **Exit criterion:** someone else reruns the headline number from a clean clone.
 

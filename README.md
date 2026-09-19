@@ -86,6 +86,7 @@ docs/21-oracle.md          what the oracle measures
 docs/30-criterion-validation.md  criterion vs oracle  <- the headline result
 docs/40-deployed-audit.md  the oracle applied to shipping code
 docs/50-report.md          final report  <- start here for the whole story
+docs/51-proposal-revision.md  corrected §3.2/§4 and related-work positioning
 tools/dp-fp-check          the checker
 docs/20-oracle-design.md   design for the exact realized-ε oracle  <- the novel core
 experiments/00_probe/      reproduces every day-0 number
