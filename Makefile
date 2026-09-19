@@ -67,6 +67,18 @@ sumpair: | $(OUT)  ## snap_sum with and without reassociation (-ffast-math)
 	@$(GCC) $(ORACLE_CF) -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_plain$(SO) $(LIBS)
 	@$(GCC) $(ORACLE_CF) -ffast-math -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_fast$(SO) $(LIBS)
 
+# x87 needs GCC (clang rejects -mfpmath=387) and -fexcess-precision=fast, or the
+# 80-bit intermediates are stored back to 64 bits and there is nothing to test.
+# Where GCC cannot link, compile with GCC and link with clang: X87_LD=clang.
+X87_CC ?= gcc
+X87_LD ?= $(GCC)
+x87pair: | $(OUT)  ## SSE2 against x87 at 80-bit, for the excess-precision test
+	@$(X87_CC) -O2 -mfpmath=sse -msse2 -Wall -Isrc -fPIC -c src/snapping.c -o $(OUT)/sse2.o
+	@$(X87_CC) -O2 -mfpmath=387 -fexcess-precision=fast -Wall -Isrc -fPIC 	    -c src/snapping.c -o $(OUT)/x87.o
+	@$(X87_CC) -O2 -fPIC -c tools/x87/pc.c -o $(OUT)/pc.o
+	@$(X87_LD) -shared $(OUT)/sse2.o -o $(OUT)/libsnap_sse2$(SO) $(LIBS)
+	@$(X87_LD) -shared $(OUT)/x87.o $(OUT)/pc.o -o $(OUT)/libsnap_x87$(SO) $(LIBS)
+
 oracle: lib libpair  ## Phase 2 oracle tests
 	@echo "== Phase 2: exact realized-epsilon oracle =="
 	@$(PY) -m unittest discover -s tests -p 'test_measure.py' -q 2>&1 | tail -3
@@ -91,6 +103,7 @@ reproduce: clean
 	@$(MAKE) probe ARCH=-march=x86-64-v3
 	@$(MAKE) matrix
 	@$(MAKE) variants libpair sumpair
+	-@$(MAKE) x87pair
 	@$(PY) -m unittest discover -s tests -p 'test_*.py' -v
 	@$(MAKE) check
 	@echo
@@ -100,4 +113,4 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: all test probe lib libpair variants sumpair oracle check matrix reproduce clean
+.PHONY: all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean

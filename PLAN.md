@@ -149,7 +149,7 @@ criterion earns its status as a contribution rather than an observation.
 - [x] `P3:` Quantify the atom-boundary shift — contraction moves **0 of 16** boundaries; the premise that the distribution moves is wrong for contraction, though libm moves 141/1490 at a denser grid
 - [x] `P3:` **Double rounding** — MPFR(118)→f64 as smartnoise does: structural violation, **numerically undetectable** (0/20,000, ~2⁻⁶⁵ per call); ε unchanged
 - [x] `P3:` **Non-correctly-rounded libm** — differs on 7/20,000 draws, moves 258 atom probabilities and 141 boundaries, yet ε is **unchanged**; criterion mispredicts
-- [ ] `P3:` **x87 excess precision** — `-mfpmath=387` on 32-bit x86 via Docker; predicted UNSAFE
+- [x] `P3:` **x87 excess precision** — no Docker needed (`-mfpmath=387` works on x86-64). **Mispredicted: it is SAFE**, never worse over 200,000 draws, because it removes the product's rounding rather than adding one. Also found CPython sets the x87 control word to 53-bit, silently suppressing the transformation under test
 - [x] `P3:` **Reassociation / -ffast-math** — tested via `snap_sum` (a summation is the only regroupable structure): sampling finds **0/118**, the oracle finds **2/16** boundaries moved (31/1402 at λ=1); ε unchanged. Criterion predicted correctly
 - [x] `P3:` Build the prediction-vs-measurement table — 3 of 5 rows turn on their non-vacuity guard → `docs/30-criterion-validation.md`
 - [x] `P3:` Quantify smartnoise's η gap — **additive 0.09375** at the ceiling (λ cancels): 9.4% relative at ε=1 but **93.75% at ε=0.1**; negligible below B/λ ~ 10⁹. Corrects this repo's own "~9%" wording
