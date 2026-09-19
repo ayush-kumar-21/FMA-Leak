@@ -157,3 +157,17 @@ unsigned snap_check_params(double B, double lambda){
     if (!(B * eta / lambda < 0x1p-7)) err |= SNAP_ERR_ETA_RATIO;
     return err;
 }
+
+double snap_sum(const double *x, int n, double B, double lambda,
+                double Lambda, int S, double U){
+    /* Left to right, as written. This loop is the ONLY associative structure in
+       the whole mechanism, and therefore the only thing a compiler can
+       reassociate: `cf + sl*ln(U)` offers nothing to regroup, which is why
+       -ffast-math is inert on snap_pre. Here it vectorises the accumulation
+       across SIMD lanes, which is a different summation order and a different
+       result. The proof models f(D) as a real number and says nothing about how
+       it was computed, so no assumption covers this. */
+    double f = 0.0;
+    for (int i = 0; i < n; i++) f += x[i];
+    return snap_mechanism(f, B, lambda, Lambda, S, U);
+}

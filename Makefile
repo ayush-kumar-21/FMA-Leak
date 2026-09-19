@@ -63,6 +63,10 @@ variants: | $(OUT)  ## LN variants: correctly rounded, double rounded, plain lib
 	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=1 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_dround$(SO) $(LIBS)
 	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=2 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_libm$(SO) $(LIBS)
 
+sumpair: | $(OUT)  ## snap_sum with and without reassociation (-ffast-math)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_plain$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -ffast-math -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_fast$(SO) $(LIBS)
+
 oracle: lib libpair  ## Phase 2 oracle tests
 	@echo "== Phase 2: exact realized-epsilon oracle =="
 	@$(PY) -m unittest discover -s tests -p 'test_measure.py' -q 2>&1 | tail -3
@@ -86,7 +90,7 @@ reproduce: clean
 	@$(MAKE) test
 	@$(MAKE) probe ARCH=-march=x86-64-v3
 	@$(MAKE) matrix
-	@$(MAKE) variants libpair
+	@$(MAKE) variants libpair sumpair
 	@$(PY) -m unittest discover -s tests -p 'test_*.py' -v
 	@$(MAKE) check
 	@echo
@@ -96,4 +100,4 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: all test probe lib libpair variants oracle check matrix reproduce clean
+.PHONY: all test probe lib libpair variants sumpair oracle check matrix reproduce clean

@@ -173,3 +173,91 @@ class SupportMismatchOutsideTheClampsReach(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class Reassociation(unittest.TestCase):
+    """The criterion predicts reassociation is UNSAFE. It was previously
+    untestable: `cf + sl*ln(U)` has no associative structure, so -ffast-math is
+    inert on snap_pre. `snap_sum` computes f(D) as a floating-point summation --
+    the realistic shape for a DP sum query, and the one place a compiler CAN
+    regroup. Under -ffast-math clang vectorises that loop across SIMD lanes.
+
+    This is the clearest case in the project of the exact method seeing what
+    sampling cannot: sampling reports no effect, the oracle finds moved
+    boundaries.
+    """
+
+    N = 16
+    TINY = 2.0 ** -53
+
+    def setUp(self):
+        import ctypes
+        self.ctypes = ctypes
+        plain = ROOT / ".build" / ("sum_plain" + probe._SUFFIX)
+        fast = ROOT / ".build" / ("sum_fast" + probe._SUFFIX)
+        if not (plain.exists() and fast.exists()):
+            self.skipTest("run `make sumpair` first")
+        self.a, self.b = self._load(plain), self._load(fast)
+
+    def _load(self, path):
+        import ctypes
+        d, i = ctypes.c_double, ctypes.c_int
+        P = ctypes.POINTER(ctypes.c_double)
+        outer = self
+
+        class SumMech:
+            def __init__(self):
+                self.m = probe.Mechanism(path)
+                self.m._lib.snap_sum.restype = d
+                self.m._lib.snap_sum.argtypes = [P, i, d, d, d, i, d]
+
+            def lambda_for(self, l):
+                return self.m.lambda_for(l)
+
+            def snap(self, f, B_, lam_, Lam, S, U):
+                arr = (ctypes.c_double * outer.N)(*([f] + [outer.TINY] * (outer.N - 1)))
+                return self.m._lib.snap_sum(arr, outer.N, B_, lam_, Lam, S, U)
+
+        return SumMech()
+
+    def test_sampling_finds_nothing(self):
+        """Not a guard -- a measured contrast with the line below. 118 sampled
+        draws report no difference at all."""
+        L = self.a.lambda_for(LAMBDA)
+        diff = 0
+        for k in range(1, 60):
+            for S in (-1, 1):
+                u = math.ldexp(1.3, -k)
+                if self.a.snap(1.0, B, LAMBDA, L, S, u) != self.b.snap(1.0, B, LAMBDA, L, S, u):
+                    diff += 1
+        self.assertEqual(diff, 0)
+
+    def test_the_oracle_finds_moved_boundaries(self):
+        """Exactly what sampling missed. Reassociation moves atom boundaries;
+        contraction, measured the same way, moves zero."""
+        from oracle import search
+        L = self.a.lambda_for(LAMBDA)
+        moved = 0
+        for S in (+1, -1):
+            sa = search.atom_segments(self.a, 1.0, B, LAMBDA, L, S, 5e-324, 1.0)
+            sb = search.atom_segments(self.b, 1.0, B, LAMBDA, L, S, 5e-324, 1.0)
+            self.assertEqual(len(sa), len(sb))
+            moved += sum(1 for (_, x, _), (_, y, _) in zip(sa, sb) if x != y)
+        self.assertGreater(moved, 0, "reassociation moved nothing -- test vacuous")
+
+    def test_epsilon_is_still_unchanged(self):
+        """Boundaries move and epsilon does not -- the absorption result again,
+        now for the one transformation whose structural effect is visible."""
+        self.assertEqual(self._eps(self.a), self._eps(self.b))
+
+    def _eps(self, mech):
+        from oracle import search
+        L = mech.lambda_for(LAMBDA)
+        out = []
+        for f in (1.0, 2.0):
+            atoms = {}
+            for S in (+1, -1):
+                for o, lo, hi in search.atom_segments(mech, f, B, LAMBDA, L, S, 5e-324, 1.0):
+                    atoms[o] = atoms.get(o, F(0)) + F(1, 2) * measure.interval_mass(lo, hi)
+            out.append(atoms)
+        return measure.epsilon(*out)[0]

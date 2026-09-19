@@ -18,7 +18,7 @@ oracle`.
 | FMA contraction | safe | **yes**, 9.51% of draws | **unchanged** | **predicted correctly** |
 | double rounding MPFR(118)→f64 | unsafe | **no**, 0 / 20,000 | unchanged | **structural only** |
 | non-correctly-rounded libm | unsafe | **yes**, 7 / 20,000 | **unchanged** | **mispredicted** |
-| reassociation (`-ffast-math`) | unsafe | **no**, 0 / 40,000 | unchanged | **not testable here** |
+| reassociation (`-ffast-math`) | unsafe | **yes**, in the summation | unchanged, but **boundaries move** | **predicted correctly** |
 | x87 excess precision | unsafe | — | — | not run: no 32-bit toolchain |
 
 Every row carries a non-vacuity guard. Three of the five rows turn on it, which
@@ -183,14 +183,51 @@ The oracle finds it by *decision*, in milliseconds, because it enumerates atom
 boundaries rather than sampling draws. This is the clearest demonstration so far
 of why the exact method was necessary rather than merely tidy.
 
-## Status of the remaining predictions
+## Reassociation — the clearest case for the exact method
+
+`-ffast-math` is inert on `snap_pre`: `ln_cr` is an opaque call and
+`cf + sl·ln(U)` has nothing to regroup, so 0 of 40,000 values differ. That is not
+a verdict on reassociation, only on this expression.
+
+`snap_sum` supplies the missing structure — it computes `f(D)` as a
+floating-point summation, the realistic shape for a DP sum query and the one
+place a compiler *can* regroup. Clang vectorises that loop across SIMD lanes
+under `-ffast-math` (`vaddpd` for `vaddsd`), which is a different summation
+order and a different `f(D)`.
+
+Dataset `[1.0] + [2⁻⁵³] × 15`: left-to-right absorbs every tiny term into 1.0,
+while a lane-wise accumulation adds the tiny terms to *each other* first, where
+they survive.
+
+| | |
+|---|---|
+| **sampled** snapped outputs differing | **0 / 118** |
+| **atom boundaries moved (exact)**, `λ=10, B=100` | **2 / 16** |
+| **atom boundaries moved (exact)**, `λ=1, B=700` | **31 / 1402**, shifts of 9–13 ulp |
+| ε_realized | **unchanged** |
+
+**Sampling reports no effect; the oracle finds moved boundaries.** This is the
+clearest demonstration in the project of the exact method seeing what sampling
+cannot — and unlike the support-mismatch result, it is on the *compiler* axis,
+which is where the project originally went looking.
+
+It also vindicates the criterion's *ranking*, even though ε is absorbed in both
+cases:
+
+| transformation | direction | boundaries moved |
+|---|---|---|
+| FMA contraction | error-**decreasing** | **0 / 16** |
+| reassociation | error-**increasing** | **2 / 16** |
+| non-correctly-rounded libm | error-**increasing** | 141 / 1490 |
+
+The error-decreasing transformation moves nothing. The error-increasing ones
+move boundaries. The criterion sorts them correctly on the structural metric;
+what it cannot predict is that ε survives all three.
+
+## Status of the remaining prediction
 
 - **x87 excess precision** — not run. Needs a 32-bit toolchain (`-m32
   -mfpmath=387`); MSYS2's mingw64 provides none. Docker per `PLAN.md`.
-- **Reassociation** — `-ffast-math` is **inert** on this mechanism: `ln_cr` is an
-  opaque call and `cf + sl·ln(U)` has no reassociable structure, so 0 of 40,000
-  values differ. The guard flags the comparison as vacuous, so no verdict is
-  claimed. Testing reassociation needs a mechanism with a summation in it.
 
-Two rows of the table are therefore still open, and are recorded as open rather
+One row of the table is therefore still open, and is recorded as open rather
 than quietly dropped.
