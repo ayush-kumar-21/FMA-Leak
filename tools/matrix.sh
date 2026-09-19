@@ -26,7 +26,28 @@ for arch in "" "-march=x86-64-v3"; do
     done
 done
 
+# The conclusion is compiler-dependent, so derive it from the data rather than
+# asserting it: GCC contracts only from -O2, Clang contracts even at -O0.
+lowest=""
+for opt in -O0 -O1 -O2 -O3; do
+    $GCC $opt -march=x86-64-v3 -Isrc -S src/snapping.c -o "$OUT/mx.s" 2>/dev/null || continue
+    if sed -n '/^snap_pre:/,/ret/p' "$OUT/mx.s" | grep -qiE "$FUSED"; then
+        lowest="$opt"; break
+    fi
+done
+
 echo
-echo "Contraction requires -O2 or above AND an arch with an FMA unit."
-echo "On baseline x86-64 it never happens, so -ffp-contract=off is a no-op there."
-echo "Clang and arm64 rows come from CI (.github/workflows/verify.yml)."
+if [ -n "$lowest" ]; then
+    echo "On an FMA-capable target this compiler contracts from $lowest upward."
+    if [ "$lowest" = "-O0" ]; then
+        echo "NOTE: it contracts even at -O0, so a debug build is NOT a contraction-free"
+        echo "build. That holds for Clang, whose -ffp-contract=on is applied in the"
+        echo "frontend during IR generation rather than as a backend optimisation."
+    else
+        echo "Unoptimised builds emit the unfused form."
+    fi
+else
+    echo "This compiler emitted no fused op at any level on an FMA-capable target."
+fi
+echo "On baseline x86-64 nothing contracts at all, so -ffp-contract=off is a no-op."
+echo "arm64 and x87 rows are not covered here."

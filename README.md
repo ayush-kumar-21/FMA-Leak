@@ -111,5 +111,7 @@ the three source spellings stop disagreeing. On a target with no FMA unit both
 guards report "not applicable" and pass, rather than failing spuriously.
 
 Requires a compiler that contracts and `math.fma` (Python ≥ 3.13). GCC and Clang
-both work; on macOS use real GCC rather than AppleClang
+both work, and every number in `docs/` reproduces bit-identically under either —
+pass `GCC=clang` to any target. Note the two differ on *when* they contract:
+GCC from `-O2`, Clang from `-O0`. on macOS use real GCC rather than AppleClang
 (`brew install gcc`, then `make GCC=/opt/homebrew/opt/gcc/bin/gcc-16`).
