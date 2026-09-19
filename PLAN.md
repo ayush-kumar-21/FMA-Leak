@@ -165,9 +165,9 @@ oracle's exact measurement on every transformation, or an explained exception.
 
 - [x] `P4:` Reproduce the smartnoise-core η mismatch — `tools/oracle/smartnoise.py` ports their arithmetic (validated against all 65 of their own pinned vectors) and reproduces both the η gap and a **second, unreported** deviation: ties round away from zero, misassigning 5.08e-17 of mass at 7/16 atom boundaries
 - [x] `P4:` Reproduce diffprivlib's silent `np.log` fallback — **active by default**; np.log exceeds the (1+η) bound (2.213e-16 vs 1.110e-16) on 87/50,000 draws, yet realized ε is **identical** with and without a correctly-rounded ln
-- [ ] `P4:` Check Covington/PSI's `struct.pack` mpfr→double repack before the snap (spec step #7)
+- [x] `P4:` Check Covington/PSI's `struct.pack` repack — real, but **error-decreasing and safe** (never worse over 200,000 draws). This project's own defect-3 claim is withdrawn
 - [x] `P4:` Audit the unmodelled shift/scale ops — diffprivlib's 6 unmodelled FP ops lose up to **2048 ulps** of f(D) and push post-shift sensitivity **above 1**; the **only** defect audited that measurably raises realized ε (+2.41e-15). smartnoise and Covington pending
-- [ ] `P4:` Apply the ledger to Google's granularity-based noise (different mechanism, same question)
+- [x] `P4:` Apply the ledger to Google's granularity noise — **the ledger is nearly empty**: integer geometric sample × power-of-two granularity, no log, no rounding in the noise path. It avoids the problem class rather than bounding it
 - [x] `P4:` Severity assessment — the support mismatch voids the guarantee (ε = ∞) at `ε≳1` and `B > 744λ`, but the distinguishing output has probability ~10⁻³²³: **structural, not exploitable**
 - [ ] `P4:` Draft coordinated disclosure — recipients and ordering set out in `docs/40-deployed-audit.md`; **sending it is the maintainer's call**, and publishing this repo would publish the finding
 - [x] `P4:` Write `docs/40-deployed-audit.md`

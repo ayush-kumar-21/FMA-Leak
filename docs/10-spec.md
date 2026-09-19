@@ -110,9 +110,13 @@ These are violations of the table above, in shipping code:
    except ModuleNotFoundError: log_rn = np.log`. Without crlibm installed it
    silently uses a log that is **not correctly rounded**. → violates #2.
 
-3. **Covington repack.** `_get_closest_multiple_of_Lambda` does
-   `struct.pack('!d', x)`, reintroducing an unmodelled mpfr→double rounding
-   before the snap. → violates #7.
+3. ~~**Covington repack.**~~ **Withdrawn — measured safe.** The repack is real:
+   `_get_closest_multiple_of_Lambda` calls `struct.pack('!d', x)` on an `mpfr`,
+   forcing a conversion to double. But Covington evaluates the whole of
+   `cf + λ·ln(U)` at ≥118 bits and narrows **once**, where the spec rounds
+   **twice** at 53 bits. One rounding of a 118-bit-accurate value is never
+   further from exact: 29,914 of 200,000 draws strictly closer, **0** worse. It
+   is error-*decreasing*, like FMA contraction. See `docs/40-deployed-audit.md`.
 
 4. **Unmodelled pre/post arithmetic — all three.** Shift by the interval
    midpoint, divide by sensitivity, and their inverses are floating-point
