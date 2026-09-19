@@ -104,6 +104,56 @@ This is a property of Mironov's mechanism at parameters **Theorem 1's stated sid
 conditions permit** (`λ < B < 2⁴⁶λ` allows `B/λ` up to `7×10¹³`). diffprivlib
 inherits it. It is not a diffprivlib coding error.
 
+### Defect 3 — the unmodelled shift inflates sensitivity above 1
+
+Mironov clamps symmetrically about zero at sensitivity 1 and models **no** shift
+or scale. diffprivlib does six floating-point operations the proof never bounds:
+
+```python
+value_scaled = value / self.sensitivity                       # forward
+return value_scaled - self._bound - (self.lower / self.sensitivity)
+return (value + self._bound) * self.sensitivity + self.lower  # reverse
+```
+
+They are not exact. A round trip through them loses up to **2048 ulps (11 bits)**
+of `f(D)` — worst for values near zero against a large bound, where subtracting
+`_bound` shifts the exponent and discards the low significand.
+
+That alone might be harmless: coarsening the input before adding noise does not
+leak more. The problem is what it does to **sensitivity**, which Theorem 1
+assumes is exactly 1 *after* scaling:
+
+| bounds | sensitivity | max post-shift `\|Δ\|` | exceeds 1? | of 40,000 pairs |
+|---|---|---|---|---|
+| `[-100, 100]` | 1 | `1.0000000000000142` | **yes** | 50 |
+| `[0, 200]` | 1 | `1.0000000000000142` | **yes** | 167 |
+| `[-100, 100]` | 3 | `1.0000000000000071` | **yes** | 1003 |
+| `[-100, 100]` | 0.1 | `1.0000000000002274` | **yes** | 866 |
+
+For neighbouring inputs exactly `sensitivity` apart, the shifted pair can end up
+**more than 1 apart**. The proof's central assumption is violated by an operation
+the proof does not model, so nothing in the bound accounts for it.
+
+**And it is the only defect audited that measurably increases realized ε.**
+Running the oracle on diffprivlib at `epsilon=0.1, bounds=[-100,100]`:
+
+| neighbouring pair | post-shift `\|Δ\|` | ε_realized | headroom |
+|---|---|---|---|
+| `f=1, f′=2` | `1` | `0.09999999999998752942` | `1.248e-14` |
+| `f=−28.219…, f′=−27.219…` | `1.0000000000000142` | `0.099999999999989944` | `1.007e-14` |
+
+The inflated pair consumes `2.41e-15` more of the budget. Contraction, the libm
+fallback and the double rounding all left ε **bit-identical**; this one moves it.
+The signed-error criterion flags exactly this — an error-*increasing* operation —
+and here the oracle agrees with it.
+
+It stays inside the bound. Where the inflation occurs it costs roughly **9–11%**
+of the `12Bη/λ` slack the proof already carries. At `B = 10⁴` and `10⁶` no
+inflated pair turned up in 30,000 samples, though the shift is still inexact
+there — finding one needs inputs whose low bits survive into the shifted
+exponent, which uniform sampling rarely produces. No claim is made that the
+fraction is constant in `B`; it was measured at two values, not derived.
+
 ## Severity
 
 | | |

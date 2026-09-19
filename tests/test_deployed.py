@@ -123,3 +123,55 @@ class DiffprivlibSupportMismatch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+@unittest.skipUnless(HAVE_DPL, "diffprivlib not installed")
+class UnmodelledShiftAndScale(unittest.TestCase):
+    """Mironov clamps symmetrically at sensitivity 1 and models NO shift or
+    scale. diffprivlib does six FP operations the proof never bounds, and they
+    are not exact -- which matters because one of the things they perturb is the
+    sensitivity the proof assumes is exactly 1."""
+
+    def mech(self, epsilon=0.1, sensitivity=1.0, lower=-100.0, upper=100.0):
+        return sn.Snapping(epsilon=epsilon, sensitivity=sensitivity,
+                           lower=lower, upper=upper)
+
+    def test_the_round_trip_is_not_the_identity(self):
+        """Shifting by _bound moves the exponent and discards low significand
+        bits; shifting back does not restore them."""
+        m = self.mech(lower=-10000.0, upper=10000.0)
+        x = -10000.0 + 0.1234567890123456789
+        rt = m._reverse_scale_and_offset_value(m._scale_and_offset_value(x))
+        self.assertNotEqual(rt, x)
+
+    def test_post_shift_sensitivity_can_exceed_one(self):
+        """The decisive one. Theorem 1 assumes sensitivity is exactly 1 AFTER
+        scaling. For some neighbouring pairs it is not."""
+        import random
+        from fractions import Fraction as Fr
+        m = self.mech()
+        rng = random.Random(7)
+        worst = Fr(0)
+        for _ in range(40000):
+            a = rng.uniform(-100.0, 99.0)
+            d = abs(Fr(m._scale_and_offset_value(a + 1.0))
+                    - Fr(m._scale_and_offset_value(a)))
+            worst = max(worst, d)
+        self.assertGreater(worst, 1,
+                           "no pair exceeded sensitivity 1 -- finding not reproduced")
+
+    def test_the_inflation_is_small_enough_to_stay_inside_the_bound(self):
+        """It is a real violation of an unmodelled assumption, not an exploit:
+        the inflation is ~1.4e-14 relative, against a 12*B*eta/lambda slack of
+        ~1.3e-14 per unit of 1/lambda."""
+        import random
+        from fractions import Fraction as Fr
+        m = self.mech()
+        rng = random.Random(7)
+        worst = Fr(0)
+        for _ in range(40000):
+            a = rng.uniform(-100.0, 99.0)
+            d = abs(Fr(m._scale_and_offset_value(a + 1.0))
+                    - Fr(m._scale_and_offset_value(a)))
+            worst = max(worst, d)
+        self.assertLess(worst - 1, Fr(1, 10 ** 12))
