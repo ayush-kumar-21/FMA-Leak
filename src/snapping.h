@@ -53,4 +53,13 @@ double ustar_draw(snap_rng *r);
 #define SNAP_ERR_LAMBDA_RANGE  8u
 unsigned snap_check_params(double B, double lambda);
 
+/* The mechanism over a dataset, with f(D) computed as a floating-point sum.
+
+   This is the realistic shape for a DP sum query, and it is the ONLY place in
+   the mechanism a compiler can REASSOCIATE: `cf + sl*ln(U)` has no associative
+   structure to exploit, which is why -ffast-math is inert on snap_pre. A
+   summation has one, and -ffast-math vectorises it across SIMD lanes. */
+double snap_sum(const double *x, int n, double B, double lambda,
+                double Lambda, int S, double U);
+
 #endif

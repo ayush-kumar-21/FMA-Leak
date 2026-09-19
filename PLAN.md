@@ -150,7 +150,7 @@ criterion earns its status as a contribution rather than an observation.
 - [x] `P3:` **Double rounding** — MPFR(118)→f64 as smartnoise does: structural violation, **numerically undetectable** (0/20,000, ~2⁻⁶⁵ per call); ε unchanged
 - [x] `P3:` **Non-correctly-rounded libm** — differs on 7/20,000 draws, moves 258 atom probabilities and 141 boundaries, yet ε is **unchanged**; criterion mispredicts
 - [ ] `P3:` **x87 excess precision** — `-mfpmath=387` on 32-bit x86 via Docker; predicted UNSAFE
-- [ ] `P3:` **Reassociation / -ffast-math** — inert on this mechanism (0/40,000); needs a mechanism containing a summation to test at all
+- [x] `P3:` **Reassociation / -ffast-math** — tested via `snap_sum` (a summation is the only regroupable structure): sampling finds **0/118**, the oracle finds **2/16** boundaries moved (31/1402 at λ=1); ε unchanged. Criterion predicted correctly
 - [x] `P3:` Build the prediction-vs-measurement table — 3 of 5 rows turn on their non-vacuity guard → `docs/30-criterion-validation.md`
 - [x] `P3:` Quantify smartnoise's η gap — **additive 0.09375** at the ceiling (λ cancels): 9.4% relative at ε=1 but **93.75% at ε=0.1**; negligible below B/λ ~ 10⁹. Corrects this repo's own "~9%" wording
 - [x] `P3:` **Hole test** — found a support mismatch at `λ=1, B=800`, **inside** Theorem 1's stated conditions: ε = ∞, on an atom of probability 10⁻³²³

@@ -222,6 +222,36 @@ static void test_theorem_1_side_conditions(void){
        disagreements == 0);
 }
 
+/* snap_sum must agree with snap_mechanism whenever the summation is exact,
+   so any later disagreement is attributable to the summation and nothing else. */
+static void test_snap_sum_matches_the_scalar_mechanism_when_the_sum_is_exact(void){
+    const double B = 100.0, lambda = 10.0;
+    const double L = snap_lambda_for(lambda);
+    const double U = ustar_assemble(3, 12345ULL << 30);
+    const double one[1] = {1.0};
+    const double halves[2] = {0.5, 0.5};          /* sums to 1.0 exactly */
+    const double quarters[4] = {0.25, 0.25, 0.25, 0.25};
+    for (int S = -1; S <= 1; S += 2) {
+        double want = snap_mechanism(1.0, B, lambda, L, S, U);
+        eq_d("snap_sum{1}      == snap_mechanism(1)", snap_sum(one, 1, B, lambda, L, S, U), want);
+        eq_d("snap_sum{.5,.5}  == snap_mechanism(1)", snap_sum(halves, 2, B, lambda, L, S, U), want);
+        eq_d("snap_sum{.25 x4} == snap_mechanism(1)", snap_sum(quarters, 4, B, lambda, L, S, U), want);
+    }
+}
+
+static void test_snap_sum_is_left_to_right_as_written(void){
+    /* 1 + 2^-53 + 2^-53 is 1 left-to-right (each tiny term is absorbed) but
+       1 + 2^-52 if the two tiny terms are added to each other first. Pinning
+       the as-written order is what makes reassociation detectable at all. */
+    const double x[3] = {1.0, 0x1p-53, 0x1p-53};
+    const double B = 100.0, lambda = 10.0;
+    const double L = snap_lambda_for(lambda);
+    const double U = ustar_assemble(2, 7777ULL << 32);
+    eq_d("sum is left-to-right, not regrouped",
+         snap_sum(x, 3, B, lambda, L, 1, U),
+         snap_mechanism(1.0, B, lambda, L, 1, U));
+}
+
 int main(void){
     test_snap_ties_toward_positive_infinity();
     test_snap_preimage_is_half_open();
@@ -235,6 +265,8 @@ int main(void){
     test_support_is_pure_grid_when_B_is_a_multiple_of_lambda();
     test_inner_clamp_is_exact();
     test_ustar_draw_is_in_unit_interval_and_geometric();
+    test_snap_sum_matches_the_scalar_mechanism_when_the_sum_is_exact();
+    test_snap_sum_is_left_to_right_as_written();
     test_theorem_1_side_conditions();
     printf("\n%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
