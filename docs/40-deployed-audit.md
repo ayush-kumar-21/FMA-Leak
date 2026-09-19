@@ -259,6 +259,97 @@ asymmetry argument does not apply as written.
 involved is far below the bound's slack, but it is not the mechanism the proof
 analyses, and the deviation is invisible to smartnoise's own tests.
 
+## Covington / PSI -- `cc_snap.py`
+
+Source: `ctcovington/floating_point @ master`,
+`snapping_mechanism/implementation/cc_snap.py`.
+
+The whole mechanism is one line:
+
+```python
+gmpy2.get_context().precision = self.precision            # >= 118
+inner_result = self._clamp(mechanism_input_scaled, self._B_scaled)              + (sign * 1/self.epsilon_prime * crlibm.log_rn(u_star_sample))
+inner_result_rounded = self._get_closest_multiple_of_Lambda(inner_result, self._m)
+```
+
+`sign` is an `mpfr`, so the whole expression evaluates at >= 118 bits. Then
+`_get_closest_multiple_of_Lambda` calls `_double_to_bin`, which is
+`struct.pack('!d', x)` -- and packing an `mpfr` as a `'d'` forces a conversion
+to double. **The repack this project alleged is real and confirmed.**
+
+### But the verdict on it was wrong
+
+`docs/10-spec.md` lists this as defect 3, "reintroducing an unmodelled
+mpfr->double rounding before the snap -> violates #7". Measured, it is the
+opposite:
+
+| | |
+|---|---|
+| results differing from the spec's two-rounding path | 29,914 / 200,000 (14.96%) |
+| **Covington strictly closer to exact** | **29,914** |
+| **spec's two 53-bit roundings strictly closer** | **0** |
+
+Covington evaluates the whole of `cf + lambda*ln(U)` at 118 bits and narrows
+**once**. The spec rounds twice at 53. One rounding of a 118-bit-accurate value
+is never further from exact than two roundings at 53, so the repack is
+**error-decreasing, hence safe** -- the same structure that makes FMA
+contraction and x87 excess precision safe.
+
+It also distinguishes Covington from smartnoise cleanly, which is worth stating
+because the two look superficially alike:
+
+| | where the narrowing happens | 53-bit roundings |
+|---|---|---|
+| spec | n/a | 2 |
+| **Covington** | after the add | **1** |
+| smartnoise | `.to_f64()` on the product, *then* a f64 `+=` | 2 |
+
+smartnoise narrows the product and then adds in double; Covington adds first and
+narrows the sum. Same ingredients, opposite verdicts.
+
+**Correction recorded.** `docs/10-spec.md` defect 3 is withdrawn. The snap itself
+is exact bit manipulation and satisfies step #7; the conversion before it belongs
+to the #4/#5 chain and improves it.
+
+## Google `differential-privacy` (C++)
+
+Source: `google/differential-privacy @ main`, `cc/algorithms/distributions.cc`.
+
+**It does not implement snapping.** The string appears once in the entire
+mechanisms header, in a comment. Applying the ledger to what it does use is
+instructive precisely because there is almost nothing to fill in:
+
+```cpp
+double LaplaceDistribution::Sample() {
+  sample = geometric_distro_->Sample();          // an INTEGER
+  sign = GetBoolean();
+  const int64_t signed_sample = sign ? sample : -sample;
+  return signed_sample * granularity_;           // int64 * power of two
+}
+```
+
+with `granularity_ = GetNextPowerOfTwo(diversity / 2^40)`.
+
+| assumption | Google |
+|---|---|
+| #1 ulp-proportional `U*` draw | **n/a** -- discrete geometric over integers |
+| #2 correctly rounded `LN` | **n/a** -- there is no logarithm |
+| #3, #4 sign and scale multiply | **exact** -- `int64 * power-of-two double` is exact for \|sample\| < 2^53 |
+| #7 snap | **n/a** -- the output is already on the granularity grid |
+| #9 `Lambda` a power of two | granularity **is** a power of two |
+
+The ledger is nearly empty because the noise never passes through a rounding.
+Google's design **avoids** the problem class rather than bounding it: generate
+the noise as an integer, scale by a power of two, and every intermediate is
+exactly representable. Their own comment says as much -- *"Rounding and adding
+the noise to result is a privacy-safe operation (for noise of moderate
+magnitude, i.e. < 2^53)"*.
+
+That is the strongest practical answer to this whole project's question. A
+mechanism with no floating-point noise path has no floating-point assumptions for
+a compiler to violate. The signed-error criterion has nothing to say about it,
+which is the correct outcome.
+
 ## Not yet audited
 
 | target | status |
