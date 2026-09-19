@@ -148,13 +148,24 @@ theorem's ceiling — 9.4% relative at `ε=1` but **93.75% at `ε=0.1`**. Below
 
 ## Compilation facts
 
-| arch | `-O0` | `-O1` | `-O2` | `-O3` | `-Ofast` |
-|---|---|---|---|---|---|
-| baseline x86-64 | no | no | no | no | no |
-| `-march=x86-64-v3` | no | no | **YES** | **YES** | **YES** |
+| compiler | arch | `-O0` | `-O1` | `-O2` | `-O3` | `-Ofast` |
+|---|---|---|---|---|---|---|
+| GCC 16.2.0 | baseline | no | no | no | no | no |
+| GCC 16.2.0 | `x86-64-v3` | no | no | **YES** | **YES** | **YES** |
+| Clang 22.1.8 | baseline | no | no | no | no | no |
+| Clang 22.1.8 | `x86-64-v3` | **YES** | **YES** | **YES** | **YES** | **YES** |
 
-Contraction needs `-O2` or above **and** an FMA unit. On baseline x86-64
-`-ffp-contract=off` is a no-op.
+Contraction needs an FMA unit; on baseline x86-64 `-ffp-contract=off` is a no-op.
+But the compilers differ on *when*: GCC contracts only from `-O2`, while **Clang
+contracts at `-O0`** — its `-ffp-contract=on` is applied in the frontend during
+IR generation rather than as a backend optimisation. **A debug build is not a
+contraction-free build under Clang.**
+
+**The two compilers agree on every measured number.** Built with Clang, the whole
+day-0 suite reproduces bit-identically (F2 `149,836/1,000,000`, F3 `473,223`
+pre-snap with `0` output divergence, F5 `0/318/318`), and the oracle returns the
+same exact rational for ε_realized. Contraction moves 0 of 16 atom boundaries
+under both.
 
 **GCC 16.2.0 ignores `#pragma STDC FP_CONTRACT`** outright
 (`-Wunknown-pragmas`), confirmed by both the warning and the emitted

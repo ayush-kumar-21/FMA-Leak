@@ -31,18 +31,38 @@ together — by fusing them into one operation.
 
 `snap_pre` compiled at each configuration, FP ops in the function body:
 
-| arch | `-O0` | `-O2` | `-O3` | `-O2 -ffp-contract=off` |
-|---|---|---|---|---|
-| baseline x86-64 | `mulsd mulsd addsd` | `mulsd mulsd addsd` | `mulsd mulsd addsd` | `mulsd mulsd addsd` |
-| `-march=x86-64-v3` | `vmulsd vmulsd vaddsd` | `vmulsd `**`vfmadd132sd`** | `vmulsd `**`vfmadd132sd`** | `vmulsd vmulsd vaddsd` |
+**GCC 16.2.0**
 
-Three facts, all measured:
+| arch | `-O0` | `-O1` | `-O2` | `-O3` | `-Ofast` |
+|---|---|---|---|---|---|
+| baseline x86-64 | `mulsd mulsd addsd` | same | same | same | same |
+| `-march=x86-64-v3` | `vmulsd vmulsd vaddsd` | same | `vmulsd `**`vfmadd132sd`** | fused | fused |
 
-1. **Baseline x86-64 never contracts**, at any optimisation level — the baseline
-   ISA has no FMA unit, so `-ffp-contract=off` is a no-op there.
-2. **Contraction needs `-O2`.** At `-O0` even a v3 target emits the unfused form.
+**Clang 22.1.8**
+
+| arch | `-O0` | `-O1` | `-O2` | `-O3` | `-Ofast` |
+|---|---|---|---|---|---|
+| baseline x86-64 | `mulsd mulsd addsd` | same | same | same | same |
+| `-march=x86-64-v3` | `vmulsd `**`vfmadd213sd`** | fused | fused | fused | fused |
+
+Four facts, all measured:
+
+1. **Baseline x86-64 never contracts**, at any optimisation level, under either
+   compiler — the baseline ISA has no FMA unit, so `-ffp-contract=off` is a no-op
+   there.
+2. **The two compilers differ on *when*.** GCC contracts only from `-O2`; **Clang
+   contracts at `-O0`**. Clang's `-ffp-contract=on` is applied in the frontend
+   during IR generation, not as a backend optimisation, so **a debug build is not
+   a contraction-free build under Clang.** Anyone reasoning "we reproduce this at
+   `-O0`, so contraction is not involved" is wrong on Clang and right on GCC.
 3. **The fused multiply is the inexact one.** The surviving `vmulsd` is `S * λ`
    (exact, assumption #3); the fma is `sl * ln(U) + cf`, collapsing #4 and #5.
+4. **The two compilers agree on every number.** Built with Clang, the whole
+   day-0 suite reproduces bit-identically — F2 `149,836/1,000,000`, F3 `473,223`
+   pre-snap with `0` output divergence, F5 `0 / 318 / 318` — and the oracle
+   returns `ε_realized = 0.10000000000000146`, the same exact rational GCC gives
+   (`docs/21-oracle.md`). Contraction moves **0 of 16** atom boundaries under
+   Clang as under GCC, on a guard of 9.14% perturbed intermediates.
 
 That third point is the one that matters and the one day-0's F3 got wrong. Its
 `snap.c` fused `S * noise` instead — an exact multiply — so contraction was a

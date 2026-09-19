@@ -95,7 +95,7 @@ No C/C++ snapping implementation exists. We build the first one, and we build it
 - [ ] `P1:` Exact snap via bit manipulation, ties → +∞; unit-test the tie direction against smartnoise's pinned vectors
 - [x] `P1:` Self-check: support ⊆ multiples of Λ **∪ {−B, +B}** (the clamp leaves the grid unless Λ|B), Theorem 1 side conditions asserted at setup via `snap_check_params`
 - [x] `P1:` **Rounding-assumption ledger** — one row per arithmetic site: what the proof assumes, what the source says, what the binary does, signed verdict
-- [ ] `P1:` Populate the ledger for **Clang** × -O0..-O3 × contract on/off (GCC done; Clang not installed locally)
+- [x] `P1:` Populate the ledger for **Clang** × -O0..-Ofast × contract on/off — **Clang contracts at `-O0`** where GCC needs `-O2`; every day-0 number and the oracle's ε reproduce bit-identically across the two compilers
 - [x] `P1:` Include the unmodelled ops (midpoint shift, divide-by-sensitivity, inverses) — absent from Mironov's proof entirely
 - [x] `P1:` Write `docs/11-ledger.md`
 
