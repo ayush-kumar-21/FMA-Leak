@@ -55,13 +55,27 @@ error-decreasing is safe, error-increasing is not. Neither literature signs it.
 Phase 3 put the criterion against the oracle, and **two of its predictions
 failed**:
 
-| transformation | criterion | perturbs values? | ε_realized | verdict |
-|---|---|---|---|---|
-| FMA contraction | safe | yes, 9.51% | unchanged | **correct** |
-| double rounding MPFR(118)→f64 | unsafe | no, 0/20,000 | unchanged | structural only |
-| non-correctly-rounded libm | unsafe | yes, 7/20,000 | unchanged | **mispredicted** |
-| reassociation `-ffast-math` | unsafe | no, 0/40,000 | unchanged | not testable here |
-| x87 excess precision | unsafe | — | — | not run |
+| transformation | criterion | perturbs values? | boundaries moved | ε | verdict |
+|---|---|---|---|---|---|
+| FMA contraction | safe | 9.51% | **0 / 16** | unchanged | **correct** |
+| x87 excess precision | unsafe | 9.14% | **0 / 16** | unchanged | **mispredicted — safe** |
+| reassociation `-ffast-math` | unsafe | in the summation | **2 / 16** | unchanged | **correct** |
+| non-correctly-rounded libm | unsafe | 7/20,000 | 141 / 1490 | unchanged | proof only |
+| double rounding MPFR(118)→f64 | unsafe | 0/20,000 | — | unchanged | structural only |
+| unmodelled shift/scale | unsafe | — | — | **+2.41e-15** | **correct** |
+
+Read down the *boundaries moved* column and the criterion sorts correctly by
+direction: the error-**decreasing** transformations move nothing, the
+error-**increasing** ones move boundaries. Read down the ε column and only one
+row moves at all — the unmodelled shift, which perturbs the input rather than
+the noise, and so is not absorbed by the snap.
+
+The x87 row is the instructive misprediction. "Excess precision" is unsafe where
+it *adds* a second rounding to one result, and safe where it *removes* an
+intermediate rounding from a multi-operation expression. In `cf + sl·ln(U)` it
+does the latter — structurally an FMA — so it is never worse: 29,628 draws of
+200,000 strictly closer to exact, **0** worse. The criterion must be applied to
+the expression as compiled, not to the transformation's name.
 
 The refinement, which is the honest form of the contribution:
 

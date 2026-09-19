@@ -19,7 +19,7 @@ oracle`.
 | double rounding MPFR(118)→f64 | unsafe | **no**, 0 / 20,000 | unchanged | **structural only** |
 | non-correctly-rounded libm | unsafe | **yes**, 7 / 20,000 | **unchanged** | **mispredicted** |
 | reassociation (`-ffast-math`) | unsafe | **yes**, in the summation | unchanged, but **boundaries move** | **predicted correctly** |
-| x87 excess precision | unsafe | — | — | not run: no 32-bit toolchain |
+| x87 excess precision | unsafe | **yes**, 9.14% | **unchanged**, 0/16 boundaries | **mispredicted — it is SAFE** |
 
 Every row carries a non-vacuity guard. Three of the five rows turn on it, which
 is the point of having one.
@@ -224,10 +224,78 @@ The error-decreasing transformation moves nothing. The error-increasing ones
 move boundaries. The criterion sorts them correctly on the structural metric;
 what it cannot predict is that ε survives all three.
 
-## Status of the remaining prediction
+## x87 excess precision — safe, and the criterion said otherwise
 
-- **x87 excess precision** — not run. Needs a 32-bit toolchain (`-m32
-  -mfpmath=387`); MSYS2's mingw64 provides none. Docker per `PLAN.md`.
+No 32-bit toolchain or Docker was needed after all: **GCC accepts `-mfpmath=387`
+on x86-64** and emits genuine x87 (`fldl fmull faddl fstpl`). Two things then had
+to be got right before any verdict was possible, and both defeated a first
+attempt.
 
-One row of the table is therefore still open, and is recorded as open rather
-than quietly dropped.
+**1. `-fexcess-precision=standard` throws the excess precision away.** It is the
+C99 default, and it stores back to 64 bits after every operation. The assembly
+shows it plainly — `fstpt`/`fldt` spilling to preserve the 80-bit value under
+`standard`, versus `fmull faddl fstpl` keeping it in-register under `fast`.
+Without `-fexcess-precision=fast` there is no excess precision to measure.
+
+**2. x87 rounding precision is a PROCESS-GLOBAL mode, and the oracle's host sets
+it.** This is the methodological finding, and it is a genuine limitation of the
+FFI design. The x87 control word's precision field decides whether intermediates
+keep a 64-bit significand or round to 53 — and it belongs to the *process*, not
+to the compiled artifact:
+
+| | precision control | x87 vs SSE2 |
+|---|---|---|
+| standalone C harness | 3 (64-bit extended) | diverges |
+| **inside CPython** | **2 (53-bit)** | **0 / 40,000** |
+
+CPython sets the x87 control word to 53-bit, which **silently suppresses the
+very transformation under test.** The first measurement returned a clean
+`0 / 40,000` and would have been reported as "x87 is inert" — a vacuous null of
+exactly the kind F3 taught this project to distrust, arriving through a route
+nobody had anticipated. `docs/20-oracle-design.md` argues the oracle must not be
+*perturbed by* the transformations it audits; x87 is the reverse case, where the
+oracle's host *perturbs the mechanism*. The fix is an exported hook that sets the
+control word explicitly rather than inheriting it.
+
+### With both corrected
+
+| | |
+|---|---|
+| `snap_pre` differing, x87(80-bit) vs SSE2 | **3,656 / 40,000 (9.14%)** |
+| atom boundaries moved, `λ=10, B=100` | **0 / 16** |
+| atom boundaries moved, `λ=1, B=700` | **0 / 1402** |
+| ε_realized | **unchanged** |
+
+And the direction, measured against a `long double` reference with 11 more bits
+than either result:
+
+| | |
+|---|---|
+| results differing | 29,628 / 200,000 (14.81%) |
+| **x87 strictly closer to exact** | **29,628 (14.81%)** |
+| **SSE2 strictly closer** | **0** |
+
+**x87 excess precision is never worse.** It is error-*decreasing*, and therefore
+**safe** — the opposite of the criterion's prediction.
+
+### Why the criterion was wrong, and the correction
+
+The classic x87 hazard is a *double rounding*: compute one result at 80 bits,
+store it to 64, and the two-step rounding can land further from exact than
+rounding once. That is error-increasing, and the criterion is right about it.
+
+But this expression is `cf + sl·ln(U)` — **two** operations. Keeping the
+intermediate at 80 bits does not add a rounding to a single result; it
+*eliminates* the intermediate rounding of the product, leaving one final
+rounding of the sum. That is structurally identical to an FMA, which is why the
+numbers match contraction's so closely (9.14% perturbed, 0 boundaries moved).
+
+> **Correction.** "Excess precision" is not error-increasing per se. It is
+> unsafe where it adds a second rounding to a single result, and **safe where it
+> removes an intermediate rounding from a multi-operation expression.** The
+> criterion must be applied to the expression *as compiled*, not to the
+> transformation's name.
+
+That is the same lesson F5 taught at the source level — whether a transformation
+does anything depends on the shape it is applied to — arriving now at the level
+of the criterion itself.

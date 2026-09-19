@@ -261,3 +261,72 @@ class Reassociation(unittest.TestCase):
                     atoms[o] = atoms.get(o, F(0)) + F(1, 2) * measure.interval_mass(lo, hi)
             out.append(atoms)
         return measure.epsilon(*out)[0]
+
+
+class X87ExcessPrecision(unittest.TestCase):
+    """The criterion predicted x87 excess precision is UNSAFE. It is not, and
+    the reason matters.
+
+    Two traps had to be cleared first, and both produced a clean, wrong zero:
+      - -fexcess-precision=standard (the C99 default) stores back to 64 bits
+        after every operation, so there is no excess precision to measure;
+      - the x87 precision field lives in the FPU control word, which belongs to
+        the PROCESS. CPython sets it to 53-bit, silently suppressing the very
+        transformation under test.
+    """
+
+    def setUp(self):
+        import ctypes
+        sse = ROOT / ".build" / ("libsnap_sse2" + probe._SUFFIX)
+        x87 = ROOT / ".build" / ("libsnap_x87" + probe._SUFFIX)
+        if not (sse.exists() and x87.exists()):
+            self.skipTest("run `make x87pair` first")
+        self.sse = probe.Mechanism(sse)
+        self.x87 = probe.Mechanism(x87)
+        try:
+            self.x87._lib.x87_get_pc.restype = ctypes.c_uint
+            self.x87._lib.x87_set_pc.argtypes = [ctypes.c_uint]
+        except AttributeError:
+            self.skipTest("library lacks the x87 control-word hook")
+
+    def _divergence(self):
+        diff = 0
+        for u in sample_us(4000, seed=7):
+            for S in (+1, -1):
+                if self.sse.pre(1.0, B, LAMBDA, S, u) != self.x87.pre(1.0, B, LAMBDA, S, u):
+                    diff += 1
+        return diff
+
+    def test_cpython_runs_at_53_bit_which_suppresses_the_effect(self):
+        """The methodological finding: the oracle's HOST decides what the
+        mechanism computes, because x87 precision is process-global."""
+        self.assertEqual(self.x87._lib.x87_get_pc(), 2)
+        self.assertEqual(self._divergence(), 0,
+                         "expected x87 to be suppressed at 53-bit precision")
+
+    def test_setting_64_bit_precision_makes_it_observable(self):
+        """GUARD for the verdict below."""
+        self.x87._lib.x87_set_pc(3)
+        self.assertEqual(self.x87._lib.x87_get_pc(), 3)
+        self.assertGreater(self._divergence(), 0,
+                           "x87 still inert at 64-bit -- verdict would be vacuous")
+
+    def test_excess_precision_moves_no_atom_boundary(self):
+        """Despite perturbing ~9% of intermediates. It removes the product's
+        rounding rather than adding one, so it behaves exactly like an FMA:
+        error-DECREASING, hence safe."""
+        from oracle import search
+        self.x87._lib.x87_set_pc(3)
+        L = self.sse.lambda_for(LAMBDA)
+        for S in (+1, -1):
+            a = search.atom_segments(self.sse, 1.0, B, LAMBDA, L, S, 5e-324, 1.0)
+            b = search.atom_segments(self.x87, 1.0, B, LAMBDA, L, S, 5e-324, 1.0)
+            self.assertEqual(len(a), len(b))
+            for (o, x, _), (_, y, _) in zip(a, b):
+                self.assertEqual(x, y, f"boundary of atom {o} moved at S={S}")
+
+    def test_epsilon_is_unchanged(self):
+        self.x87._lib.x87_set_pc(3)
+        ra = oracle.realized_epsilon(self.sse, 1.0, 2.0, B, LAMBDA)
+        rb = oracle.realized_epsilon(self.x87, 1.0, 2.0, B, LAMBDA)
+        self.assertEqual(ra.ratio, rb.ratio)
