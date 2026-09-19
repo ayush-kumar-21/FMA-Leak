@@ -178,8 +178,9 @@ bound — and it belongs upstream in the mechanism, not in any one library.
 
 ## Disclosure status
 
-**Not reported.** Per `PLAN.md` Phase 4, coordinated disclosure precedes any
-public writeup, and this repository is private. Before publishing:
+**Not reported.** Send-ready drafts are in `docs/41-disclosure-draft.md`.
+Coordinated disclosure precedes any public writeup, and this repository is
+private. Before publishing:
 
 1. Report defect 2 to IBM diffprivlib (it is the one that voids a guarantee),
    with the six-line reproduction above and the severity assessment.

@@ -85,6 +85,7 @@ docs/20-monotonicity.md    bisection's precondition, argued and measured
 docs/21-oracle.md          what the oracle measures
 docs/30-criterion-validation.md  criterion vs oracle  <- the headline result
 docs/40-deployed-audit.md  the oracle applied to shipping code
+docs/41-disclosure-draft.md  UNSENT drafts for the two affected libraries
 docs/50-report.md          final report  <- start here for the whole story
 docs/51-proposal-revision.md  corrected §3.2/§4 and related-work positioning
 tools/dp-fp-check          the checker
