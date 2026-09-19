@@ -1,0 +1,213 @@
+# FMA-Leak — Final Report
+
+What the project set out to show, what it actually found, and what survives
+review.
+
+> **Contains an unreported defect in IBM diffprivlib.** Coordinated disclosure
+> precedes publication; see `docs/40-deployed-audit.md`. Making this repository
+> public would publish it.
+
+## One paragraph
+
+The project began with the claim that a compiler optimization enabled by default
+breaks the privacy proof of the snapping mechanism. **That claim is false, and we
+refuted it on day 0.** What replaced it is a criterion for when a floating-point
+transformation preserves a DP proof, an exact method for measuring a compiled
+mechanism's realized ε, and — found by that method — a parameter regime in which
+Mironov's mechanism is **not ε-DP for any finite ε**, inside the side conditions
+his own theorem states, reproducible in a shipping IBM library.
+
+## What was refuted, and by whom
+
+The proposal's headline: *"a compiler optimization enabled by default breaks the
+privacy proof of the mechanism the DP community adopted specifically to fix
+floating-point vulnerabilities."*
+
+Mironov's Lemma 1 bounds each operation's relative error **above**, by `(1+η)`.
+FMA contraction removes a rounding, so it delivers *less* error — strictly inside
+the envelope. A proof bounded by `error ≤ X` is not broken by delivering
+`error < X`.
+
+Measured, 200,000 draws against exact rational arithmetic: fused was **never**
+worse. Worst relative error `1.110e-16` fused against `2.198e-12` unfused.
+
+Three further corrections to the original framing, all from measurement:
+
+| proposal claimed | measured |
+|---|---|
+| "Clang defaults to off" | Clang contracts by default since v14 (`-ffp-contract=on`) |
+| "a GCC build is already affected" | **baseline x86-64 never contracts at any `-O`**; needs `-march=x86-64-v3`+ or arm64 |
+| "snapping is deployed in Google's DP library" | it is not — Google uses granularity / discrete-geometric |
+
+And the method itself was not novel: BMOA (arXiv:2607.27270, six weeks prior)
+already does binary-level paired-ablation attribution.
+
+## The criterion, and the refinement measurement forced
+
+> **Criterion.** A floating-point transformation preserves an ε-DP proof of
+> Mironov's form **iff it does not increase the per-operation rounding error of
+> any step the proof bounds.**
+
+Accuracy tooling — BMOA, FLiT, Verificarlo, Varity, VERROU — measures `|error|`.
+For a proof of the form `error ≤ bound`, the *sign* decides everything:
+error-decreasing is safe, error-increasing is not. Neither literature signs it.
+
+Phase 3 put the criterion against the oracle, and **two of its predictions
+failed**:
+
+| transformation | criterion | perturbs values? | ε_realized | verdict |
+|---|---|---|---|---|
+| FMA contraction | safe | yes, 9.51% | unchanged | **correct** |
+| double rounding MPFR(118)→f64 | unsafe | no, 0/20,000 | unchanged | structural only |
+| non-correctly-rounded libm | unsafe | yes, 7/20,000 | unchanged | **mispredicted** |
+| reassociation `-ffast-math` | unsafe | no, 0/40,000 | unchanged | not testable here |
+| x87 excess precision | unsafe | — | — | not run |
+
+The refinement, which is the honest form of the contribution:
+
+| | |
+|---|---|
+| proof assumption violated | Theorem 1 no longer **applies** to that build |
+| realized ε increased | the mechanism actually **leaks more** |
+
+**The first does not imply the second.** Snapping's absorption is strong enough
+that a 1-ulp perturbation almost never changes which side of a snap boundary a
+value falls on. The criterion is correct about *proofs*; it is not a predictor of
+realized ε, and must not be sold as one.
+
+## The method
+
+An exact post-compilation oracle: given a compiled shared library and a
+neighbouring dataset pair, the ε that binary realizes — no sampling, no
+confidence intervals, no floating point in the measurement path.
+
+It works because of two facts:
+
+1. **The preimage of each output atom is a contiguous interval of `U*`** — the
+   structure Mironov's own proof relies on. So enumerate atom boundaries (~62
+   bisection steps each), not the ~2⁶² input space.
+2. **Atom mass is a subtraction.** Under the ulp-proportional draw `Pr[u] =
+   ulp(u)`, which telescopes: `Pr[U* ∈ [a,b)] = b − a`, exactly. No per-binade
+   summation, no accumulation, no error term.
+
+`measure.py` never imports `probe.py`, so every reported number is an
+unbounded-integer `Fraction`. An oracle whose own arithmetic could be contracted
+cannot be trusted about contraction.
+
+Cost: ~2,000 library calls for a complete exact ε; the suite runs in ~1 second.
+**Independent of how rare the privacy-relevant event is** — which is the whole
+reason it works where sampling cannot.
+
+## The result that matters most
+
+**Mironov's Theorem 1 side conditions permit parameters at which the mechanism is
+not ε-DP for any finite ε.**
+
+The noise is `λ·LN(U*)` and `U*` cannot be below `2⁻¹⁰⁷⁴`, so it cannot reach
+past `744.44·λ`. Beyond that the outer clamp never binds, the extreme output atom
+is fixed by the noise, and **it shifts with `f(D)`**. If the snap grid `Λ` does
+not absorb the sensitivity shift, an output reachable under `D` is impossible
+under `D′`: the likelihood ratio is unbounded.
+
+- `λ=1, B=800` satisfies `λ < B < 2⁴⁶λ` exactly — and has a support mismatch.
+- The stated ceiling sits **~10¹¹ times** beyond where the support breaks.
+- It is **not** a small-λ curiosity: swept over 16 values of λ at `Λ=16`,
+  **2 of 16 (12%)** break, against `2·sensitivity/Λ = 12.5%` predicted.
+- It **reproduces in IBM diffprivlib 0.6.6** through the public API:
+  `Snapping(epsilon=1.0, sensitivity=1, lower=-800, upper=800)`.
+
+And no sampling method could ever have found it. The atom carrying the mismatch
+has probability **~10⁻³²³**; its reciprocal overflows a double. Observing it once
+would take 10³²³ draws — 10³¹⁰ years at 10⁶/s, against a universe age of 10¹⁰.
+The oracle decides it in milliseconds.
+
+**Severity: structural, not exploitable.** DP is a worst-case guarantee, so a
+mechanism admitting an impossible-under-`D′` output fails the definition however
+rare that output is. But no adversary can reach it. Real, worth fixing, not an
+emergency. The fix is a parameter check, and it belongs in the mechanism rather
+than in any one library — `tools/dp-fp-check` implements it.
+
+## Deployed code
+
+**IBM diffprivlib 0.6.6**, installed from PyPI and audited against the ledger:
+
+| | |
+|---|---|
+| η constant | **correct** — `np.finfo(float).epsneg` = `2⁻⁵³`, Mironov's η |
+| snap tie direction | **correct**, 0 mismatches / 12 — `value % lambda_` with Python's floored modulo resolves ties upward, including for negatives |
+| one multiply, one add | **correct** |
+| `crlibm` fallback | **violated** — active by default; `np.log` exceeds the `(1+η)` bound by 2× on 0.174% of draws |
+| realized ε with vs without | **identical** (`0.09999999999998753`) |
+| support mismatch | **present** at accepted parameters |
+
+**smartnoise-core**: `redefine_epsilon` inverts the bound with `η = 2⁻¹¹⁸` while
+executing an f64 add delivering `2⁻⁵³`. The gap is **additive 0.09375** at the
+theorem's ceiling — 9.4% relative at `ε=1` but **93.75% at `ε=0.1`**. Below
+`B/λ ≈ 10⁹` it is under 1e-9 and irrelevant. (This corrects our own earlier
+"~9%" wording, which held only at `ε=1`.)
+
+## Compilation facts
+
+| arch | `-O0` | `-O1` | `-O2` | `-O3` | `-Ofast` |
+|---|---|---|---|---|---|
+| baseline x86-64 | no | no | no | no | no |
+| `-march=x86-64-v3` | no | no | **YES** | **YES** | **YES** |
+
+Contraction needs `-O2` or above **and** an FMA unit. On baseline x86-64
+`-ffp-contract=off` is a no-op.
+
+**GCC 16.2.0 ignores `#pragma STDC FP_CONTRACT`** outright
+(`-Wunknown-pragmas`), confirmed by both the warning and the emitted
+`vfmadd231sd`. Contraction cannot be scoped to a privacy-critical region in
+source; it is a per-translation-unit flag or nothing. Since contraction is safe,
+this matters only for anyone who was relying on the pragma for something else.
+
+**`-ffp-contract=off` is unnecessary for soundness** and should be reported as
+such rather than recommended by reflex.
+
+## Claims made, and not made
+
+Made:
+
+- First exact, binary-level measurement of a DP mechanism's **realized** ε.
+- A signed soundness criterion for FP transformations under DP, **with its
+  limits measured** rather than asserted.
+- FMA contraction proved safe — 0 of 16 atom boundaries move, ε identical as an
+  exact rational.
+- A support-mismatch regime inside Theorem 1's stated conditions, reproducible in
+  shipping code, unreachable by any sampling method.
+- The first C reference implementation of the snapping mechanism.
+
+Not made:
+
+- ~~"GCC breaks the snapping mechanism's proof."~~ Refuted here, by us.
+- ~~"No one has studied compilation as a threat to DP."~~ Mironov names compiler
+  options in 2012. Correct claim: no work has made build configuration an
+  experimental variable.
+- ~~"First binary-level audit."~~ VERROU, CraftHPC and BMOA are binary-level.
+  Correct claim: first binary-level audit of a *privacy* property.
+- ~~"The criterion predicts realized ε."~~ Measured false; it predicts proof
+  applicability.
+
+## Reproduction
+
+```sh
+make reproduce      # every headline number, from clean
+make check          # dp-fp-check against this repo's own build and parameters
+make matrix         # emitted FP ops per (arch, -O level)
+```
+
+Requires GCC or Clang, MPFR, and Python ≥ 3.13 (`math.fma`). 340 C assertions and
+89 Python tests. Every measurement in this report is regenerated by that target;
+none of the numbers are transcribed by hand.
+
+## Open
+
+| item | why |
+|---|---|
+| x87 excess precision | needs a 32-bit toolchain; Docker per `PLAN.md` |
+| reassociation | `-ffast-math` is inert on this mechanism — needs one containing a summation |
+| smartnoise-core harness | Rust; η gap quantified from source, not yet run |
+| Covington/PSI `struct.pack` repack | unexamined |
+| unmodelled shift/scale ops | diffprivlib uses 6; identified, not yet measured |
+| disclosure | drafted, not sent — the maintainer's call |
