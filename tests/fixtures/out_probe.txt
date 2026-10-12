@@ -1,0 +1,17 @@
+== F1: assembly ==
+default:
+fmul fmadd fmul fmadd fmul 
+off    :
+fmul fmul fadd fmul fmul fadd fmul 
+== F2: pre-snap divergence ==
+differing: 149825 / 1000000
+== F3: snapped-output divergence (proposal method) ==
+pre-snap differing : 473223 / 4000000   (GUARD: must be > 0, else F3 measures nothing)
+outputs  differing : 0 / 4000000   (0 expected -- this is the point)
+== F5: contraction-sensitivity map (3 source spellings) ==
+boundary-targeted probes: 20434
+variant   pre-snap differing   outputs differing
+A         0 / 20434            0 / 20434
+B         318 / 20434          0 / 20434
+C         318 / 20434          0 / 20434
+OK: A inert by construction, B and C live -- sensitivity is a source-spelling property

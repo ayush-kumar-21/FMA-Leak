@@ -1,0 +1,7 @@
+fused strictly closer  :  29933 (14.97%)
+unfused strictly closer:      0 ( 0.00%)
+identical              : 170067 (85.03%)
+worst relative error, fused   : 1.110e-16
+worst relative error, unfused : 2.198e-12
+
+OK: FMA never worse -> inside proof envelope -> Theorem 1 holds

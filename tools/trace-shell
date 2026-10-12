@@ -1,0 +1,6 @@
+#!/bin/sh
+# SHELL for make under the graph runner: report each recipe line it is about to
+# run (on stderr, so $(shell ...) captures stay clean), then run it unchanged.
+for a; do last=$a; done
+printf '@@TRACE@@ %s\n' "$(printf %s "$last" | tr '\n' ' ')" >&2
+exec /bin/sh "$@"

@@ -1,0 +1,11 @@
+ARCH        OPT      snap_pre ops             contracted?
+----------- -------- ------------------------ -----------
+arm64       -O0      fmul fmul fadd           no
+arm64       -O1      fmul fmul fadd           no
+arm64       -O2      fmul fmadd               YES
+arm64       -O3      fmul fmadd               YES
+arm64       -Ofast   fmul fmadd               YES
+
+On an FMA-capable target this compiler contracts from -O2 upward.
+Unoptimised builds emit the unfused form.
+Ran on arm64: FMA is in the base ISA. x86-64 and x87 rows are not covered here.
