@@ -22,6 +22,21 @@ button stays where it is and shows whether you are in editor mode.
   after a rule line starting its first command, an instant warning for the classic spaces-instead-of-Tab mistake,
   and a Fix indentation button.
 
+## The graph shows the project you opened
+
+Create or open a project in the editor, then press `</>` again: the graph view now shows **that project** instead of
+FMA-Leak. A **Graph** switch at the top of the Run panel flips between the two. The project's graph has its files
+(coloured by kind), `#include` and Python-import edges between them, and its Makefile's targets (`make hello`, ...)
+with links to the files they depend on and the files their commands touch. Its **targets become the Run buttons**
+(the first is the default). Running one uses the same live view as the FMA-Leak experiments: each rule and each
+command lights up in order with numbered hops, the Execution trace lists them, and the output, compiler selection
+and multi-compiler comparison all work. Under the hood a run goes through the same rules engine as the editor's Run,
+so what lights up is what actually executed (a rule that is already up to date is correctly skipped).
+
+What changes in this view: the pipeline panel (it explains FMA-Leak) and the Explain with AI tab (it answers from
+FMA-Leak's documents) are hidden, and the Detailed results charts are only recorded for FMA-Leak's own experiments.
+The graph is bounded (the first 400 files) and only the root Makefile is read.
+
 ## Safety
 
 The page can read and write files on this computer, so:

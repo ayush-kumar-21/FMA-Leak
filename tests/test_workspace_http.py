@@ -99,6 +99,19 @@ class Refusals(Http):
         self.assertFalse((self.proj / "big.txt").exists())
 
 
+class GraphEndpoint(Http):
+    def test_the_workspace_graph_needs_the_token_and_describes_the_open_folder(self):
+        (self.proj / "hello.c").write_text("// hello\nint main(void){return 0;}\n")
+        (self.proj / "Makefile").write_text("build: hello.c\n\tcc hello.c -o hello\n")
+        self.assertEqual(self.call("/fs/graph", {}, token=False)[0], 403)
+        st, g = self.call("/fs/graph")
+        self.assertEqual(st, 200)
+        ids = {n["id"] for n in g["nodes"]}
+        self.assertTrue({"hello.c", "Makefile", "make:build"} <= ids)
+        self.assertEqual(g["targets"], ["build"])
+        self.assertNotIn("outside.txt", ids)                                  # nothing from outside the workspace
+
+
 class Operations(Http):
     def test_read_write_and_conflict(self):
         st, r = self.call("/fs/read", {"path": "Makefile"})

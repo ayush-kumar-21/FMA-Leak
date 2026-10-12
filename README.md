@@ -35,7 +35,8 @@ run the same target on several and compare); a light/dark theme; a terminal you 
 
 **Editor mode** (`</>` in the top bar) turns the whole window into an editor: an explorer with folders and
 subfolders, tabs, open an existing project or create a new one, and run your Makefile's rules to see the path they
-take. It reads and writes files on this computer (confined to the open folder, behind a per-launch token) and runs
+take. The graph view then shows that project and runs its targets with the same live trace (`Graph` switch in the Run
+panel). It reads and writes files on this computer (confined to the open folder, behind a per-launch token) and runs
 the commands you write, as you: `docs/65-editor.md`.
 
 An optional **Explain with AI** tab answers questions about the project with a local model through Ollama, from

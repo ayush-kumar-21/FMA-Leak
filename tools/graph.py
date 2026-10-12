@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import ai, compilers, plat, rules, workspace
+import ai, compilers, plat, rules, workspace, wsgraph
 PORT = int(os.environ.get("PORT", 8777))
 SKIP = {".git", ".build", "__pycache__", "node_modules"}
 TARGETS = ["test", "probe", "signed", "oracle", "check", "matrix", "certified", "bench", "reproduce"]  # whitelist
@@ -236,6 +236,10 @@ class H(BaseHTTPRequestHandler):
                                         "recents": workspace.recents(), "templates": {k: {"label": v["label"], "about": v["about"]}
                                                                                       for k, v in workspace.TEMPLATES.items()},
                                         "home": str(Path.home()), "sep": os.sep})
+            if path == "/fs/graph":
+                # the open workspace as a graph (files, includes/imports, Makefile targets), for the graph view
+                ws = WS
+                return self._json(200, wsgraph.build(ws.root, ws.files(), lambda p: describe(p)))
             if path == "/fs/browse":
                 return self._json(200, workspace.browse(body.get("path") or None, bool(body.get("hidden"))))
             if path == "/fs/open":
