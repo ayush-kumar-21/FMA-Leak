@@ -204,6 +204,7 @@ details.src>summary::-webkit-details-marker{display:none}details.src[open]>summa
 #trace .c span{display:block;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #trace li.now{background:var(--accent-soft)}#trace li.now .i{background:var(--accent);color:#fff;animation:pulse 1s infinite}
 #trace li.done .i{background:var(--ok);color:#fff}
+#trace li.hd{cursor:default;display:flex;gap:8px;align-items:center;margin-top:12px;padding:5px 8px;font-weight:600;font-size:12px;color:var(--fg);background:transparent}#trace li.hd:first-child{margin-top:0}#trace li.hd:hover{background:transparent}#trace li.hd i{width:9px;height:9px;border-radius:3px;flex:none}#trace li.hd small{color:var(--faint);font-weight:500}
 #trace li.result{background:var(--ok-soft);cursor:default;padding:10px}
 #trace li.result .i{background:var(--ok);color:#fff}#trace li.result.bad{background:var(--bad-soft)}#trace li.result.bad .i{background:var(--bad)}
 #trace li.result .c span{white-space:normal;font:12px -apple-system,system-ui,sans-serif;color:var(--fg);line-height:1.6}
@@ -375,7 +376,6 @@ let queue=[],executed=new Set(),prev=null,nstep=0,finish=null,timer=null,running
 function resetTrace(tid){
   queue=[];executed=new Set([tid]);prev=tid;nstep=0;finish=null;clearTimeout(timer);
   tracePaths.selectAll('*').remove();node.select('.badge').style('display','none');node.classed('run',false);
-  $('trace').innerHTML='';
   document.querySelectorAll('.step').forEach(x=>x.classList.remove('done'));document.querySelectorAll('.step em').forEach(x=>x.textContent='');
   glow([tid],'run',true);focus([tid]);
 }
@@ -463,12 +463,13 @@ async function run(t){
   if(batching)return;batching=true;
   const ids=[...ccSel].filter(id=>CC.some(c=>c.id===id));const targets=ids.length?ids:[null];
   document.querySelectorAll('#btns button').forEach(b=>b.disabled=true);
-  $('log').textContent='';$('cmp').innerHTML='';openTerm('trace');
+  $('log').textContent='';$('cmp').innerHTML='';$('trace').innerHTML='';$('tracesec').classList.add('on');openTerm('trace');
   let pass=0;const runRec={target:t,compilers:[],log:''};delete RES[t];
   for(let i=0;i<targets.length;i++){
     const c=CC.find(x=>x.id===targets[i]),name=c?c.name:'default compiler';
     $('log').textContent+=(i?'\n':'')+'$ make '+t+'   [ '+name+' ]\n';
     status(`make ${t} · ${name}${targets.length>1?` (${i+1}/${targets.length})`:''}`,'run');
+    const hd=document.createElement('li');hd.className='hd';hd.innerHTML=`<i style="background:${CCOL(i)}"></i>${esc(name)}${targets.length>1?` <small>${i+1} of ${targets.length}</small>`:''}`;$('trace').append(hd);
     const r=await runOne(t,targets[i]);pass+=r.ok;runRec.compilers.push({name,ok:r.ok,secs:+r.secs.toFixed(1),out:r.out});(RES[t]??={at:Date.now(),compilers:[]}).compilers.push({name,ok:r.ok,secs:r.secs,code:r.code,parsed:parseRun(r.lines)});
     const li=document.createElement('li');li.className=r.ok?'ok':'bad';
     li.innerHTML=`<span class=i>${r.ok?'✓':'✕'}</span><div><b>${esc(name)}</b><span>${r.secs.toFixed(1)} s${c&&c.aliases?' · '+esc(c.path):''}${r.out.length?'<br>'+r.out.map(esc).join(' · '):''}${r.ok?'':'<br>exit '+esc(r.code)}</span></div>`;
