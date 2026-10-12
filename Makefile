@@ -6,7 +6,6 @@
 #   macOS          brew install mpfr
 #   MSYS2          pacman -S mingw-w64-x86_64-mpfr
 GCC ?= gcc
-PY  ?= python3
 OUT ?= .build
 
 # Windows will not execute an extension-less file. $(OS) is not reliably
@@ -20,6 +19,13 @@ else
 EXE :=
 endif
 
+# MSYS2 and the python.org installer provide `python`; `python3` is usually absent on Windows.
+ifneq ($(EXE),)
+PY ?= python
+else
+PY ?= python3
+endif
+
 # Shared-library suffix, for the Phase 2 oracle's ctypes bridge.
 UNAME_S := $(shell uname -s)
 ifneq ($(findstring _NT,$(UNAME_S)),)
@@ -30,13 +36,26 @@ else
 SO := .so
 endif
 
-CF   := -O2 -Wall -Wextra -Isrc -Itests
-LIBS := -lmpfr -lgmp -lm
+# Homebrew (Apple Silicon /opt/homebrew, Intel /usr/local) is not on the default
+# compiler search path, so MPFR is "not found" even when installed.
+BREW := $(shell brew --prefix 2>/dev/null)
+ifneq ($(BREW),)
+BREW_CF   := -I$(BREW)/include
+BREW_LIBS := -L$(BREW)/lib
+endif
+
+CF   := -O2 -Wall -Wextra -Isrc -Itests $(BREW_CF)
+LIBS := $(BREW_LIBS) -lmpfr -lgmp -lm
 
 # ORACLE_CF: the configuration under test. The whole point of the oracle is that
 # this varies -- contraction on/off, -march, -O level, x87, fast-math -- while
 # the measurement code does not change at all.
+# arm64 has FMA in the base ISA and rejects -march=x86-64-v3.
+ifneq ($(filter arm64 aarch64,$(shell uname -m)),)
+ORACLE_CF ?= -O2
+else
 ORACLE_CF ?= -O2 -march=x86-64-v3
+endif
 
 all: test probe oracle
 
@@ -49,23 +68,23 @@ test: | $(OUT)  ## Phase 1 reference implementation unit tests
 	@$(OUT)/test_snapping$(EXE)
 
 lib: | $(OUT)  ## build the mechanism as a shared library for the oracle
-	@$(GCC) $(ORACLE_CF) -Wall -Wextra -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Wextra -Isrc $(BREW_CF) -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap$(SO) $(LIBS)
 
 libpair: | $(OUT)  ## the same source, contracting and not -- the Phase 3 axis
-	@$(GCC) $(ORACLE_CF) -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_on$(SO) $(LIBS)
-	@$(GCC) $(ORACLE_CF) -ffp-contract=off -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_off$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_on$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -ffp-contract=off -Wall -Isrc $(BREW_CF) -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_off$(SO) $(LIBS)
 
 # Phase 3: the same source under the transformations the criterion predicts are
 # unsafe. Each is a -D away, so the arithmetic under test changes while the
 # measurement code does not change at all.
 variants: | $(OUT)  ## LN variants: correctly rounded, double rounded, plain libm
-	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=0 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_cr$(SO) $(LIBS)
-	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=1 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_dround$(SO) $(LIBS)
-	@$(GCC) $(ORACLE_CF) -Wall -Isrc -DLN_MODE=2 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_libm$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -DLN_MODE=0 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_cr$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -DLN_MODE=1 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_dround$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -DLN_MODE=2 -fPIC -shared src/snapping.c 	    -o $(OUT)/libsnap_libm$(SO) $(LIBS)
 
 sumpair: | $(OUT)  ## snap_sum with and without reassociation (-ffast-math)
-	@$(GCC) $(ORACLE_CF) -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_plain$(SO) $(LIBS)
-	@$(GCC) $(ORACLE_CF) -ffast-math -Wall -Isrc -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_fast$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_plain$(SO) $(LIBS)
+	@$(GCC) $(ORACLE_CF) -ffast-math -Wall -Isrc $(BREW_CF) -fPIC -shared src/snapping.c 	    -o $(OUT)/sum_fast$(SO) $(LIBS)
 
 # x87 needs GCC (clang rejects -mfpmath=387) and -fexcess-precision=fast, or the
 # 80-bit intermediates are stored back to 64 bits and there is nothing to test.
@@ -73,11 +92,37 @@ sumpair: | $(OUT)  ## snap_sum with and without reassociation (-ffast-math)
 X87_CC ?= gcc
 X87_LD ?= $(GCC)
 x87pair: | $(OUT)  ## SSE2 against x87 at 80-bit, for the excess-precision test
-	@$(X87_CC) -O2 -mfpmath=sse -msse2 -Wall -Isrc -fPIC -c src/snapping.c -o $(OUT)/sse2.o
-	@$(X87_CC) -O2 -mfpmath=387 -fexcess-precision=fast -Wall -Isrc -fPIC 	    -c src/snapping.c -o $(OUT)/x87.o
+	@$(X87_CC) -O2 -mfpmath=sse -msse2 -Wall -Isrc $(BREW_CF) -fPIC -c src/snapping.c -o $(OUT)/sse2.o
+	@$(X87_CC) -O2 -mfpmath=387 -fexcess-precision=fast -Wall -Isrc $(BREW_CF) -fPIC 	    -c src/snapping.c -o $(OUT)/x87.o
 	@$(X87_CC) -O2 -fPIC -c tools/x87/pc.c -o $(OUT)/pc.o
 	@$(X87_LD) -shared $(OUT)/sse2.o -o $(OUT)/libsnap_sse2$(SO) $(LIBS)
 	@$(X87_LD) -shared $(OUT)/x87.o $(OUT)/pc.o -o $(OUT)/libsnap_x87$(SO) $(LIBS)
+
+# ZivSnap: the same source under contraction, no contraction, fast-math, and two
+# builds with worst-case error INJECTED at the envelope's edge (see src/snapping.c).
+ZS = $(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -fPIC -shared src/snapping.c
+certified: lib | $(OUT)  ## ZivSnap: compiler-invariance of the certified mechanism
+	@$(ZS) -o $(OUT)/libzs_0$(SO) $(LIBS)
+	@$(ZS) -ffp-contract=off -o $(OUT)/libzs_off$(SO) $(LIBS)
+	@$(ZS) -ffast-math -o $(OUT)/libzs_fm$(SO) $(LIBS)
+	@$(ZS) -DSNAP_INJECT_LOG_ULPS=8 -DSNAP_INJECT_Y_ULPS=1 -o $(OUT)/libzs_p$(SO) $(LIBS)
+	@$(ZS) -DSNAP_INJECT_LOG_ULPS=-8 -DSNAP_INJECT_Y_ULPS=-1 -o $(OUT)/libzs_m$(SO) $(LIBS)
+	@echo "== ZivSnap: certified snapping =="
+	@$(PY) -m unittest discover -s tests -p 'test_certified.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
+	@$(PY) -m unittest discover -s tests -p 'test_ideal_epsilon.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
+
+rag-eval:  ## plain vs grounded model on tests/rag_questions.json (needs a running Ollama + a model; RAG_ARGS=--set=...)
+	@$(PY) tests/eval_rag.py $(RAG_ARGS)
+
+# The thesis gate: is the fused result ever worse than the unfused one? Needs Python >= 3.13 (math.fma);
+# `uv` fetches a matching interpreter when the default one is older.
+SIGNED_RUN = $(if $(shell command -v uv 2>/dev/null),uv run --python '>=3.13',$(PY))
+signed:  ## signed-error check: fused vs unfused against exact rational arithmetic
+	@$(SIGNED_RUN) experiments/00_probe/signed_error.py
+
+bench: | $(OUT)  ## cost per draw: reference vs uncertified vs ZivSnap (C, ns)
+	@$(GCC) -O2 -Wall -Isrc $(BREW_CF) tools/bench_zs.c src/snapping.c -o $(OUT)/bench_zs$(EXE) $(LIBS)
+	@$(OUT)/bench_zs$(EXE) $(BENCH_ARGS)
 
 oracle: lib libpair  ## Phase 2 oracle tests
 	@echo "== Phase 2: exact realized-epsilon oracle =="
@@ -91,26 +136,35 @@ probe:  ## day-0 findings F1, F2, F3, F5
 
 check: | $(OUT)  ## dp-fp-check against this repo's own build and parameters
 	@echo "== dp-fp-check =="
-	@$(GCC) $(ORACLE_CF) -Isrc -S src/snapping.c -o $(OUT)/check.s
-	@$(PY) tools/dp-fp-check --asm $(OUT)/check.s --source src/snapping.c 	    --flags "$(ORACLE_CF)" --epsilon 0.1 --sensitivity 1 --lower -100 --upper 100
+	@$(GCC) $(ORACLE_CF) -Isrc $(BREW_CF) -S src/snapping.c -o $(OUT)/check.s
+	@$(PY) tools/dp-fp-check --asm $(OUT)/check.s --source src/snapping.c 	    --flags="$(ORACLE_CF)" --epsilon 0.1 --sensitivity 1 --lower -100 --upper 100
 
 matrix: | $(OUT)  ## emitted FP ops per (arch, -O level)
-	@sh tools/matrix.sh "$(GCC)" "$(OUT)"
+	@sh tools/matrix.sh "$(GCC)" "$(OUT)" "$(BREW_CF)"
 
 # Every headline number in docs/, from clean. This is the target a reviewer runs.
 reproduce: clean
 	@$(MAKE) test
-	@$(MAKE) probe ARCH=-march=x86-64-v3
+	@$(MAKE) probe $(if $(filter arm64 aarch64,$(shell uname -m)),,ARCH=-march=x86-64-v3)
 	@$(MAKE) matrix
-	@$(MAKE) variants libpair sumpair
+	@$(MAKE) lib variants libpair sumpair certified
 	-@$(MAKE) x87pair
 	@$(PY) -m unittest discover -s tests -p 'test_*.py' -v
 	@$(MAKE) check
 	@echo
 	@echo "== reproduce: all headline numbers regenerated from clean =="
 
+graph:  ## live project graph + runner at http://localhost:8777
+	@$(PY) tools/graph.py
+
+compilers:  ## list every C compiler on this machine and what each can do
+	@$(PY) tools/compilers.py
+
+app:  ## the same graph in a native desktop window (needs uv)
+	@uv run --with pywebview tools/app.py
+
 clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean
+.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean

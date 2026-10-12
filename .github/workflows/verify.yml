@@ -189,3 +189,57 @@ jobs:
           python3 tools/dp-fp-check --flags "-O2 -march=x86-64-v3"
       - name: Compilation matrix
         run: sh tools/matrix.sh gcc .build
+
+  reproduce-unix:
+    # Everything `make reproduce` runs on a developer's machine, including the UI's discovery, parsing and AI
+    # tests. Informational: the project was developed on Apple Silicon, so the first runs on x86 Linux and on
+    # GitHub's macOS image are where any platform-specific assumption would show up. Promote to a gate once green.
+    name: make reproduce (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install MPFR and a real GCC (macOS's `gcc` is clang and does not contract by default)
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            brew install gcc mpfr
+            echo "CC_BIN=$(ls /opt/homebrew/bin/gcc-[0-9]* | head -1)" >> "$GITHUB_ENV"
+          else
+            sudo apt-get update && sudo apt-get install -y libmpfr-dev
+            echo "CC_BIN=gcc" >> "$GITHUB_ENV"
+          fi
+      - run: make reproduce GCC="$CC_BIN" PY=python3
+
+  reproduce-windows:
+    # The same, on Windows through MSYS2 (MinGW-w64 GCC + make), which is how the README says to build here.
+    # Informational until it has passed once: this repository's Windows support was written without a Windows
+    # machine to run it on, and the platform helpers (tools/plat.py) are unit-tested by simulation only.
+    # What this job can show is what simulation cannot: that MSYS make, the DLL search path, and the Python
+    # tooling actually work together.
+    name: make reproduce (Windows, MSYS2 UCRT64)
+    runs-on: windows-latest
+    continue-on-error: true
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-mpfr
+            mingw-w64-ucrt-x86_64-python
+      - name: Compiler discovery sees MinGW GCC
+        run: python tools/compilers.py
+      - run: make reproduce GCC=gcc PY=python
