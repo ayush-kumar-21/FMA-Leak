@@ -1,0 +1,418 @@
+[
+ {
+  "q": "What is the value of 'boundary-targeted adversarial probes (F5)'?",
+  "kind": "answer",
+  "expect": [
+   "20434"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'distinct outputs in support, either build'?",
+  "kind": "answer",
+  "expect": [
+   "16"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'divergent probes'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'magnitude of each difference'?",
+  "kind": "answer",
+  "expect": [
+   "1"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'of those, pre-snap perturbed by contraction'?",
+  "kind": "answer",
+  "expect": [
+   "318"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'outputs differing between builds'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'pre-snap values compared'?",
+  "kind": "answer",
+  "expect": [
+   "1000000"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'pre-snap values differing between builds'?",
+  "kind": "answer",
+  "expect": [
+   "473223"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'snapped outputs compared (2 datasets × 2M draws)'?",
+  "kind": "answer",
+  "expect": [
+   "4000000"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'values differing between builds'?",
+  "kind": "answer",
+  "expect": [
+   "149894"
+  ],
+  "from": "00-day0-findings.md"
+ },
+ {
+  "q": "What is the value of 'smartnoise-core'?",
+  "kind": "answer",
+  "expect": [
+   "52"
+  ],
+  "from": "10-spec.md"
+ },
+ {
+  "q": "What is the value of 'fused strictly closer to the exact value'?",
+  "kind": "answer",
+  "expect": [
+   "29933"
+  ],
+  "from": "12-refutation-and-pivot.md"
+ },
+ {
+  "q": "What is the value of 'unfused strictly closer'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "12-refutation-and-pivot.md"
+ },
+ {
+  "q": "What is the value of 'worst relative error, fused'?",
+  "kind": "answer",
+  "expect": [
+   "1\\.110"
+  ],
+  "from": "12-refutation-and-pivot.md"
+ },
+ {
+  "q": "What is the value of 'worst relative error, unfused'?",
+  "kind": "answer",
+  "expect": [
+   "2\\.198"
+  ],
+  "from": "12-refutation-and-pivot.md"
+ },
+ {
+  "q": "What is the value of 'bisection steps per boundary'?",
+  "kind": "answer",
+  "expect": [
+   "62"
+  ],
+  "from": "20-oracle-design.md"
+ },
+ {
+  "q": "What is the value of 'clamp atoms'?",
+  "kind": "answer",
+  "expect": [
+   "2"
+  ],
+  "from": "20-oracle-design.md"
+ },
+ {
+  "q": "What is the value of 'evaluations per (dataset, sign)'?",
+  "kind": "answer",
+  "expect": [
+   "900"
+  ],
+  "from": "20-oracle-design.md"
+ },
+ {
+  "q": "What is the value of 'grid atoms'?",
+  "kind": "answer",
+  "expect": [
+   "2"
+  ],
+  "from": "20-oracle-design.md"
+ },
+ {
+  "q": "What is the value of 'total for one ε'?",
+  "kind": "answer",
+  "expect": [
+   "3600"
+  ],
+  "from": "20-oracle-design.md"
+ },
+ {
+  "q": "What is the value of 'atom boundaries moved'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "21-oracle.md"
+ },
+ {
+  "q": "What is the value of 'atom boundaries that moved'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "21-oracle.md"
+ },
+ {
+  "q": "What is the value of 'snap_pre values differing between builds'?",
+  "kind": "answer",
+  "expect": [
+   "38052"
+  ],
+  "from": "21-oracle.md"
+ },
+ {
+  "q": "What is the value of '2⁴⁶ (the ceiling)'?",
+  "kind": "answer",
+  "expect": [
+   "0\\.19375"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'SSE2 strictly closer'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'inside CPython'?",
+  "kind": "answer",
+  "expect": [
+   "2"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'results differing'?",
+  "kind": "answer",
+  "expect": [
+   "29628"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'sampled snapped outputs differing'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'snap_pre differing, x87(80-bit) vs SSE2'?",
+  "kind": "answer",
+  "expect": [
+   "3656"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'standalone C harness'?",
+  "kind": "answer",
+  "expect": [
+   "3"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'x87 strictly closer to exact'?",
+  "kind": "answer",
+  "expect": [
+   "29628"
+  ],
+  "from": "30-criterion-validation.md"
+ },
+ {
+  "q": "What is the value of 'Covington strictly closer to exact'?",
+  "kind": "answer",
+  "expect": [
+   "29914"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'atom boundaries that are exact ties'?",
+  "kind": "answer",
+  "expect": [
+   "7"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'bound the proof assumes'?",
+  "kind": "answer",
+  "expect": [
+   "2"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'draws to observe it once'?",
+  "kind": "answer",
+  "expect": [
+   "10"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'draws where np.log disagrees'?",
+  "kind": "answer",
+  "expect": [
+   "87"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'probability mass assigned to a different atom'?",
+  "kind": "answer",
+  "expect": [
+   "5\\.083"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'probability of the distinguishing output'?",
+  "kind": "answer",
+  "expect": [
+   "10"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'results differing from the spec's two-rounding path'?",
+  "kind": "answer",
+  "expect": [
+   "29914"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'spec's two 53-bit roundings strictly closer'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'the proof's own slack, 12Beta/lambda'?",
+  "kind": "answer",
+  "expect": [
+   "1\\.332"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'worst relative error'?",
+  "kind": "answer",
+  "expect": [
+   "2\\.213"
+  ],
+  "from": "40-deployed-audit.md"
+ },
+ {
+  "q": "What is the value of 'ZivSnap, always-exact mode (snap_mechanism_exact)'?",
+  "kind": "answer",
+  "expect": [
+   "920"
+  ],
+  "from": "60-certified-snapping.md"
+ },
+ {
+  "q": "What is the value of 'ZivSnap, fast path'?",
+  "kind": "answer",
+  "expect": [
+   "5\\.9"
+  ],
+  "from": "60-certified-snapping.md"
+ },
+ {
+  "q": "What is the value of 'ZivSnap, slow path when taken'?",
+  "kind": "answer",
+  "expect": [
+   "2100"
+  ],
+  "from": "60-certified-snapping.md"
+ },
+ {
+  "q": "What is the value of 'reference mechanism (MPFR log on every call)'?",
+  "kind": "answer",
+  "expect": [
+   "1420"
+  ],
+  "from": "60-certified-snapping.md"
+ },
+ {
+  "q": "What is the value of 'uncertified, same arithmetic as ZivSnap'?",
+  "kind": "answer",
+  "expect": [
+   "8\\.3"
+  ],
+  "from": "60-certified-snapping.md"
+ },
+ {
+  "q": "What is the value of 'uncertified, written naively (two divisions)'?",
+  "kind": "answer",
+  "expect": [
+   "15\\.3"
+  ],
+  "from": "60-certified-snapping.md"
+ },
+ {
+  "q": "What is the value of 'Exact realized ε from a compiled binary'?",
+  "kind": "answer",
+  "expect": [
+   "0\\.10000000000000146"
+  ],
+  "from": "README.md"
+ },
+ {
+  "q": "What is the value of 'Fused result worse than unfused (200k draws)'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "README.md"
+ },
+ {
+  "q": "What is the value of 'Pre-snap arithmetic perturbed between builds'?",
+  "kind": "answer",
+  "expect": [
+   "14\\.99%"
+  ],
+  "from": "README.md"
+ },
+ {
+  "q": "What is the value of 'Snapped outputs differing over 4M samples'?",
+  "kind": "answer",
+  "expect": [
+   "0"
+  ],
+  "from": "README.md"
+ }
+]

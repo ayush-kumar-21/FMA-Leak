@@ -1,0 +1,163 @@
+[
+ {
+  "q": "Does GCC emit a fused multiply-add at plain -O2 without unsafe flags?",
+  "kind": "answer",
+  "expect": [
+   "fmadd|fused|yes|confirm|emit"
+  ]
+ },
+ {
+  "q": "What percentage of draws had perturbed pre-snap arithmetic between the fused and unfused builds?",
+  "kind": "answer",
+  "expect": [
+   "14\\.9\\d"
+  ]
+ },
+ {
+  "q": "How many snapped outputs differed over the 4 million samples?",
+  "kind": "answer",
+  "expect": [
+   "\\b0\\b|zero|none|no output",
+   "4[, ]?000[, ]?000|4 million|4M"
+  ]
+ },
+ {
+  "q": "What exact realized epsilon did the compiled binary give at B=100 and lambda=10?",
+  "kind": "answer",
+  "expect": [
+   "0\\.10000000000000146"
+  ]
+ },
+ {
+  "q": "How many output atoms are there at B=100 and lambda=10?",
+  "kind": "answer",
+  "expect": [
+   "\\b15\\b"
+  ]
+ },
+ {
+  "q": "How many atom boundaries moved when contraction was switched on versus off?",
+  "kind": "answer",
+  "expect": [
+   "0\\s*/\\s*16|0 of 16|\\bzero\\b|\\bnone\\b|no atom"
+  ]
+ },
+ {
+  "q": "What is Mironov's eta for double precision?",
+  "kind": "answer",
+  "expect": [
+   "2\\^-53|2⁻⁵³|2\\^\\{-53\\}|2-53|1/2\\^53"
+  ]
+ },
+ {
+  "q": "Why is FMA contraction safe for the privacy proof?",
+  "kind": "answer",
+  "expect": [
+   "removes? a rounding|one fewer rounding|fewer rounding|inside|never (less|worse)"
+  ]
+ },
+ {
+  "q": "How much faster is ZivSnap than the reference mechanism?",
+  "kind": "answer",
+  "expect": [
+   "160|250"
+  ]
+ },
+ {
+  "q": "What is the probability that ZivSnap takes its slow exact path?",
+  "kind": "answer",
+  "expect": [
+   "2\\^-46|2⁻⁴⁶|10\\^-?14|10⁻¹⁴"
+  ]
+ },
+ {
+  "q": "Is MSVC supported by the compiler discovery?",
+  "kind": "answer",
+  "expect": [
+   "not|n't|no\\b|unsupported",
+   "msvc|cl\\b"
+  ]
+ },
+ {
+  "q": "Have the vulnerability disclosures to the library maintainers been sent?",
+  "kind": "answer",
+  "expect": [
+   "unsent|not (yet )?(been )?sent|draft"
+  ]
+ },
+ {
+  "q": "How much memory does a machine need for the local AI feature?",
+  "kind": "answer",
+  "expect": [
+   "\\b6\\b"
+  ]
+ },
+ {
+  "q": "Which paper published the differential-compilation method before this project?",
+  "kind": "answer",
+  "expect": [
+   "BMOA"
+  ]
+ },
+ {
+  "q": "Does Google's differential privacy library implement the snapping mechanism?",
+  "kind": "answer",
+  "expect": [
+   "not|n't|no\\b",
+   "snapping"
+  ]
+ },
+ {
+  "q": "At which parameters is epsilon infinite for the mechanism?",
+  "kind": "answer",
+  "expect": [
+   "800"
+  ]
+ },
+ {
+  "q": "What was the proposal's original hypothesis and what happened to it?",
+  "kind": "answer",
+  "expect": [
+   "refut|false|wrong|not (hold|true|confirmed)"
+  ]
+ },
+ {
+  "q": "What does the signed-error criterion say makes a transformation safe?",
+  "kind": "answer",
+  "expect": [
+   "not increase|doesn't increase|does not increase|no increase|decreas|never increase"
+  ]
+ },
+ {
+  "q": "What is the capital of France?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Who funded this research project?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What accuracy does the project achieve on the ImageNet benchmark?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How many GitHub stars does the repository have?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What software license is the project released under?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Which version of the Rust compiler was used to build smartnoise-core?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How many people are on the project team?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Which Kubernetes cluster does the project deploy to?",
+  "kind": "unanswerable"
+ }
+]

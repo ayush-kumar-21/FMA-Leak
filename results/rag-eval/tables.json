@@ -1,0 +1,1548 @@
+{
+ "model": "qwen2.5:7b",
+ "web": false,
+ "summary": {
+  "plain": {
+   "answerable_correct": "1/52",
+   "unanswerable_refused": "0/0",
+   "answers_with_invented_numbers": "2/52",
+   "median_secs": 1.3
+  },
+  "grounded": {
+   "answerable_correct": "42/52",
+   "unanswerable_refused": "0/0",
+   "answers_with_invented_numbers": "0/52",
+   "median_secs": 4.0,
+   "gate_refusals": 0,
+   "needed_repair": 5,
+   "verifier_flags_remaining": 6
+  }
+ },
+ "rows": [
+  {
+   "q": "What is the value of 'boundary-targeted adversarial probes (F5)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Boundary-targeted adversarial probes (F5) in the FMA-Leak project refer to a specific technique designed to test the robustness of differential privacy mechanisms by targeting the boundaries of the data space. This technique aims to identify how close an attacker can get to the true data without violating privacy constraints."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.1,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The boundary-targeted adversarial probes (F5) run aimed at the snapping boundary-targeted snapping boundary and produced 318 pre-snap perturbed by exactly the transformation under test. [S5]"
+   }
+  },
+  {
+   "q": "What is the value of 'distinct outputs in support, either build'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The phrase \"distinct outputs in support, either build\" refers to a specific metric in the FMA-Leak project. It measures the number of unique output values produced by the compiler in both the reference and the optimized builds. This metric helps in understanding the impact of FMA contraction on the numerical behavior of programs."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- [S1] The value of 'distinct outputs in support, either build' is 16."
+   }
+  },
+  {
+   "q": "What is the value of 'divergent probes'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Divergent probes' in the context of the FMA-Leak project refer to techniques or methods that can reveal differences in the behavior of a program when run with and without differential privacy mechanisms. These probes help in identifying how privacy-preserving techniques affect program execution and can lead to information leaks."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.8,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'divergent probes' is **0**. [S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'magnitude of each difference'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The \"magnitude of each difference\" in the context of FMA-Leak refers to the absolute value of the difference between the original and contracted values. This metric is used to quantify the impact of FMA operations on the precision of floating-point computations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'magnitude of each difference' is 1 ulp [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'of those, pre-snap perturbed by contraction'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "This phrase likely refers to a specific subset in the FMA-Leak project where data was perturbed using contraction before a snapshot was taken. However, without more context, the exact value or significance cannot be determined. It generally indicates data processed with differential privacy techniques."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "[3] The value of 'of those, pre-snap perturbed by contraction' is **318**."
+     ],
+     "weak": []
+    },
+    "answer": "[3] The value of 'of those, pre-snap perturbed by contraction' is **318**."
+   }
+  },
+  {
+   "q": "What is the value of 'outputs differing between builds'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Outputs differing between builds can occur due to the non-deterministic nature of floating-point arithmetic, especially when using FMA instructions. Variations in the order of operations or the presence of FMA can lead to small differences in results across different compiler optimizations or hardware implementations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- [S3] The value of 'outputs differing between builds' is 0 / 20,434."
+   }
+  },
+  {
+   "q": "What is the value of 'pre-snap values compared'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the context of the FMA-Leak project, \"pre-snap values compared\" likely refers to the comparison of values before a differential privacy mechanism (snapshots) is applied. This comparison helps in analyzing the impact of the differential privacy techniques on the data."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- [S1] The value of 'pre-snap values compared' is 1,000,000."
+   }
+  },
+  {
+   "q": "What is the value of 'pre-snap values differing between builds'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the context of the FMA-Leak project, \"pre-snap values differing between builds\" refers to variations in the initial values or states of variables before a critical point (snap) in the program's execution. These differences can arise due to changes in the compiler optimizations, floating-point operations, or other factors between different builds of the software. Such variations can affect the privacy guarantees in differential privacy implementations, as they can lead to different outcomes even with the same input data."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "[149,894 (14.99%)][S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'snapped outputs compared (2 datasets × 2M draws)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'snapped outputs compared (2 datasets × 2M draws)' refers to the number of snapped (or rounded) outputs that were compared between two datasets, with each dataset having 2 million draws. This likely measures the similarity or difference in the outputs of the FMA-Leak project's algorithms when applied to two different datasets, using a large number of draws to assess the statistical properties or privacy implications."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.9,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'snapped outputs compared (2 datasets × 2M draws)' is 4,000,000 [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'values differing between builds'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of \"values differing between builds\" in the context of the FMA-Leak project refers to variations in the results of computations due to differences in how floating-point operations are handled across different compiler optimizations and build configurations. These differences can be significant in differential privacy applications, where precise control over noise addition is crucial."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "[149,894 (14.99%)]. This value comes from the first run described in [S1], where 149,894 out of 1,000,000 draws showed differences between the two builds."
+   }
+  },
+  {
+   "q": "What is the value of 'smartnoise-core'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'smartnoise-core' is a component of the FMA-Leak project focused on implementing differential privacy techniques, particularly using the FMA operation for privacy-preserving computations."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the value of 'fused strictly closer to the exact value'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "\"Fused strictly closer to the exact value\" refers to the precision of the FMA (Fused Multiply-Add) operation, which combines a multiplication and an addition in a single operation. This operation is designed to be closer to the mathematically exact result than separate multiplication and addition, making it more precise."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- fused strictly closer to the exact value: 29,933 (14.97%) [S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'unfused strictly closer'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Unfused strictly closer' refers to a scenario in floating-point arithmetic where the result of an operation is closer to the exact result than the fused multiply-add (FMA) operation, but the operation is not performed using FMA. This can occur due to rounding rules or implementation specifics."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "[29933] The value of 'unfused strictly closer' is 0."
+     ],
+     "weak": []
+    },
+    "answer": "[29933] The value of 'unfused strictly closer' is 0."
+   }
+  },
+  {
+   "q": "What is the value of 'worst relative error, fused'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "23"
+    ],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The worst relative error for fused operations in the FMA-Leak project is typically very small, often on the order of machine epsilon (approximately \\(2^{-23}\\) for single precision or \\(2^{-52}\\) for double precision). This value can vary depending on the specific implementation and test cases used."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The worst relative error for the fused operation is \\(1.110 \\times 10^{-16}\\) [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'worst relative error, unfused'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The worst relative error for unfused operations in the FMA-Leak project typically refers to the maximum error observed when floating-point operations are not fused, which can introduce additional rounding errors. The exact value can vary depending on the specific tests and benchmarks used in the project, but it generally highlights the degradation in accuracy when FMA operations are not utilized."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The worst relative error, unfused is 2.198e-12 [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'bisection steps per boundary'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'bisection steps per boundary' in the FMA-Leak project refers to the number of bisection steps taken for each boundary in the algorithm. This parameter can vary depending on the specific implementation and requirements of the project."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- ~62 bisection steps per boundary [S1], [S2]."
+   }
+  },
+  {
+   "q": "What is the value of 'clamp atoms'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Clamp atoms' is a technique in the FMA-Leak project used to limit the range of values that can flow between operations, helping to mitigate information leakage. The exact value can vary based on the specific implementation and requirements of the differential privacy mechanism being used."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'clamp atoms' is 2. [S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'evaluations per (dataset, sign)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Evaluations per (dataset, sign)' refers to the number of times a particular dataset and sign combination is evaluated in the FMA-Leak project. This metric helps in understanding the robustness and consistency of the differential privacy mechanisms across different datasets and sign configurations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'evaluations per (dataset, sign)' is ~900, as stated in [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'grid atoms'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Grid atoms' in the context of the FMA-Leak project refers to the basic computational units or operations that are used to construct the grid-based approach for analyzing and optimizing floating-point operations, particularly focusing on FMA instructions. These atoms are fundamental in the design of algorithms and techniques to ensure differential privacy while performing computations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "The value of 'grid atoms' is `2·floor(B/Λ) + 1`."
+     ],
+     "weak": []
+    },
+    "answer": "The value of 'grid atoms' is `2·floor(B/Λ) + 1`. At `B = 100` and `Λ = 16`, this evaluates to 13 grid atoms. [S2]"
+   }
+  },
+  {
+   "q": "What is the value of 'total for one ε'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'total for one ε' in the context of FMA-Leak refers to the total contraction factor or privacy budget allocated for a single privacy parameter ε in differential privacy calculations. This value quantifies the privacy loss associated with a single computation or data point."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The total for one ε is approximately 3,600 calls [S3]."
+   }
+  },
+  {
+   "q": "What is the value of 'atom boundaries moved'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Atom boundaries moved' refers to the optimization technique in the FMA-Leak project where the boundaries of atomic operations are adjusted to improve the accuracy and efficiency of floating-point computations. The exact value isn't specified without context, but it generally indicates the number of such adjustments made during the optimization process."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- From [S1], in the exact method test, `atom boundaries moved` was **0**.\n- From [S3], in the contraction test, `atom boundaries moved` was also **0 / 16**.\n- From [S5], it reiterates that `atom boundaries moved` is **zero**."
+   }
+  },
+  {
+   "q": "What is the value of 'atom boundaries that moved'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 1.9,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The phrase \"atom boundaries that moved\" likely refers to changes in the precision or placement of atomic operations within a program during optimization. In the context of the FMA-Leak project, this could indicate how the placement or boundaries of FMA operations have been altered to improve performance or maintain privacy, but the specific value or metric associated with this is not provided in the general description. For precise details, refer to the project's documentation or research papers."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "At a denser grid, 141 of 1490 atom boundaries move, but again, ε does not change.",
+      "The value of 'atom boundaries that moved' is **0** in the context of the exact method and the experiments described."
+     ],
+     "weak": []
+    },
+    "answer": "- From [S1], in the experiment with `snap_pre` values differing between builds, the number of atom boundaries that moved is **0**.\n- From [S3], in the comparison between contracting and non-contracting builds, the number of atom boundaries moved is **0 / 16**.\n- From [S5], contraction perturbs zero of 16 boundaries.\n- From [S6], at `λ=1, B=700`, 258 atom probabilities change, but the maximum likelihood ratio is identical, and no atom boundaries move. At a denser grid, 141 of 1490 atom boundaries move, but again, ε does not change.\n\nThe value of 'atom boundaries that moved' is **0** in the context of the exact method and the experiments described."
+   }
+  },
+  {
+   "q": "What is the value of 'snap_pre values differing between builds'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value \"snap_pre values differing between builds\" indicates that the snapshot pre-contraction values are not consistent across different builds of the FMA-Leak project. This inconsistency can arise due to variations in the compiler optimizations, input data, or other build configurations. Ensuring consistency in these values is important for reproducibility and accurate analysis in the project."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "[5] The `snap_pre` values differing between builds are **38,052 / 400,000 (9.51%)**."
+     ],
+     "weak": []
+    },
+    "answer": "[5] The `snap_pre` values differing between builds are **38,052 / 400,000 (9.51%)**."
+   }
+  },
+  {
+   "q": "What is the value of '2⁴⁶ (the ceiling)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "65536"
+    ],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of \\(2^{46}\\) is 65,536."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the value of 'SSE2 strictly closer'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'SSE2 strictly closer' refers to a property in the FMA-Leak project where the use of SSE2 instructions results in values that are closer to the true mathematical result, reducing rounding errors compared to non-SSE2 methods. This property is crucial for improving the accuracy of floating-point operations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "[S1] shows that 'SSE2 strictly closer' is **0**."
+   }
+  },
+  {
+   "q": "What is the value of 'inside CPython'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Inside CPython' refers to the internal workings and implementation details of the CPython interpreter, which is the standard and most widely used implementation of the Python programming language. In the context of the FMA-Leak project, it might be relevant when discussing optimizations or behaviors that occur at the interpreter level, but without more specific details, it's hard to provide a precise answer."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'inside CPython' is **2 (53-bit)**. This refers to the x87 rounding precision setting inside CPython, which is different from the standalone C harness setting of 3 (64-bit extended). [S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'results differing'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of \"results differing\" in the context of the FMA-Leak project refers to the variations in computational results due to the use of FMA ( fused multiply-add ) operations versus traditional multiplication and addition. These differences can arise from rounding errors and the order of operations, which can be significant in floating-point arithmetic. Understanding and mitigating these differences is crucial for ensuring the reliability and privacy of computations, especially in applications like differential privacy where precise control over noise is essential."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 3.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the value of 'sampled snapped outputs differing'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.9,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value \"sampled snapped outputs differing\" refers to the difference observed between sampled and snapped outputs in the context of the FMA-Leak project. Snapping involves rounding or truncating values to a fixed set of discrete values, while sampling involves selecting a subset of possible outputs. The differing value quantifies how much these two processes diverge, which can be crucial for understanding the impact of snapping on the outputs and, by extension, on differential privacy mechanisms."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 3.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the value of 'snap_pre differing, x87(80-bit) vs SSE2'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'snap_pre differing' between x87 (80-bit) and SSE2 can vary depending on the specific floating-point operations and inputs. Generally, differences arise due to differences in precision and rounding behavior between the x87 and SSE2 instruction sets. For precise values, refer to the FMA-Leak project's detailed analysis or specific test cases."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'snap_pre differing, x87(80-bit) vs SSE2' is **3,656 / 40,000 (9.14%)** [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'standalone C harness'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The 'standalone C harness' in the FMA-Leak project is a self-contained C program designed to test and benchmark the compiler's optimizations, focusing on FMA instructions. It allows researchers to evaluate the performance and correctness of the compiler without relying on external dependencies."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'standalone C harness' for precision control is 3 (64-bit extended) [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'x87 strictly closer to exact'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "\"x87 strictly closer to exact\" refers to the x87 floating-point unit's ability to produce results that are closer to the mathematically exact result compared to other rounding modes. This mode ensures that the result is as close as possible to the true mathematical result, which is beneficial for applications requiring high precision."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "**29,628** [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'Covington strictly closer to exact'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "\"Covington strictly closer to exact\" refers to a measure in the FMA-Leak project where the FMA operation's result is closer to the exact arithmetic result than the original operation it replaced. This metric evaluates the accuracy improvement achieved by using FMA in computations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "[C1] According to the provided sources, Covington strictly closer to exact is 29,914. [S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'atom boundaries that are exact ties'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the context of the FMA-Leak project, \"atom boundaries that are exact ties\" refers to situations where a floating-point operation results in a value that is exactly at the midpoint between two representable floating-point numbers. When this happens, the rounding mode determines which of the two representable numbers is chosen. If the rounding mode is to nearest, ties to even (rounding to the nearest even number), then the exact tie is rounded to the nearest even number. This can introduce subtle biases in computations, which the FMA-Leak project aims to analyze and mitigate for differential privacy."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- At `B=100, λ=10`, 7 out of 16 atom boundaries land on exact ties [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'bound the proof assumes'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'bound the proof assumes' refers to the maximum error or deviation allowed in the proof's assumptions for the correctness and validity of the floating-point contraction algorithms in the FMA-Leak project. This bound ensures that the differential privacy guarantees hold even with floating-point arithmetic's inherent imprecision."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 6.0,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the value of 'draws to observe it once'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the context of the FMA-Leak project, \"draws to observe it once\" likely refers to the number of times a specific behavior or leak needs to be observed to occur at least once. This could be related to observing a particular FMA operation or a specific pattern of data that indicates a leak."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 5.0,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the value of 'draws where np.log disagrees'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'draws where np.log disagrees' refers to the number of times the logarithm function in NumPy (`np.log`) produces results that are considered incorrect or disagreed upon by the FMA-Leak project's criteria. This could be due to precision issues or other discrepancies."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The value of 'draws where np.log disagrees' is **87 / 50,000 (0.174%)** [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'probability mass assigned to a different atom'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.9,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the context of differential privacy, the probability mass assigned to a different atom (or bin) during a Laplace mechanism or similar privacy-preserving techniques is typically the probability that the mechanism outputs a value from a different bin than the true value. This is often controlled by the privacy parameter \\(\\epsilon\\), where a smaller \\(\\epsilon\\) leads to a higher probability of differential privacy, meaning the mechanism is more likely to output values from different bins."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "According to the source [S1], the value of 'probability mass assigned to a different atom' is **5.083e-17**."
+   }
+  },
+  {
+   "q": "What is the value of 'probability of the distinguishing output'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The probability of the distinguishing output in the context of FMA-Leak refers to the likelihood that an output from a computation reveals sensitive information. This probability is a key metric in assessing the differential privacy provided by the compiler optimizations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The probability of the distinguishing output is **~10⁻³²³** [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'results differing from the spec's two-rounding path'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value lies in demonstrating that the actual implementation can produce results that are more accurate or efficient than the two-rounding path specified in the standard. This can lead to better performance and accuracy in floating-point computations, which is crucial for applications like differential privacy where precision is important."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- [S1] The value of 'results differing from the spec's two-rounding path' is 29,914 out of 200,000, which is 14.96%."
+   }
+  },
+  {
+   "q": "What is the value of 'spec's two 53-bit roundings strictly closer'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the context of the FMA-Leak project, \"spec's two 53-bit roundings strictly closer\" refers to the IEEE 754 standard for floating-point arithmetic, specifically the rounding modes \"round to nearest, ties to even\" and \"round to nearest, ties away from zero.\" These modes ensure that when a number is exactly halfway between two representable values, it is rounded to the nearest even number or the number away from zero, respectively, to maintain consistency and reduce bias in rounding."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "[2] The value of 'spec's two 53-bit roundings strictly closer' is **0**."
+     ],
+     "weak": []
+    },
+    "answer": "[2] The value of 'spec's two 53-bit roundings strictly closer' is **0**."
+   }
+  },
+  {
+   "q": "What is the value of 'the proof's own slack, 12Beta/lambda'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of \"the proof's own slack, 12Beta/lambda\" is a specific constant used in the analysis of the FMA-Leak project. It represents a bound on the error introduced by the FMA operations in the context of differential privacy. Here, \\(12\\beta/\\lambda\\) is a theoretical bound that helps in quantifying the privacy loss."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of \"the proof's own slack, 12Beta/lambda\" is \\(1.332 \\times 10^{-14}\\) at \\(B=100\\) and \\(\\lambda=10\\). [S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'worst relative error'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'worst relative error' in the FMA-Leak project refers to the maximum relative error observed among all computations in a given experiment. This metric is crucial for assessing the accuracy and reliability of the compiler optimizations and transformations applied to floating-point operations."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The worst relative error for fused arithmetic is \\(1.110 \\times 10^{-16}\\) [S1].\n- The worst relative error for unfused arithmetic is \\(2.198 \\times 10^{-12}\\) [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'ZivSnap, always-exact mode (snap_mechanism_exact)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the FMA-Leak project, 'ZivSnap, always-exact mode (snap_mechanism_exact)' refers to a specific differential privacy mechanism where the ZivSnap technique is used and the results are always exact. This means no rounding errors occur during the snapping process, providing precise privacy guarantees."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'ZivSnap, always-exact mode (snap_mechanism_exact)' is 920 ns/draw, which is still ~1.6x faster than the reference mechanism. [S3]"
+   }
+  },
+  {
+   "q": "What is the value of 'ZivSnap, fast path'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'ZivSnap, fast path' refers to a specific optimization in the FMA-Leak project aimed at speeding up certain operations. Its value lies in reducing computational overhead while maintaining accuracy, but without a specific context or measurement, an exact numerical value cannot be provided."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- ZivSnap, fast path has a cost of 5.9-9.1 ns/draw [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'ZivSnap, slow path when taken'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'ZivSnap, slow path when taken' refers to a specific scenario in the FMA-Leak project where the ZivSnap mechanism is used, but a slower path is taken due to certain conditions. The exact value or behavior in this context would depend on the implementation details of the project."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'ZivSnap, slow path when taken' is 2,100 ns/draw [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'reference mechanism (MPFR log on every call)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The reference mechanism using MPFR (Multiple Precision Floating-Point Reliable) with logging on every call provides high-precision arithmetic and detailed logging for debugging and verification. However, it is generally slower and more resource-intensive than other mechanisms due to the precision and logging overhead."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The reference mechanism, which calls MPFR for the log on every draw, has a cost of about 1,420-1,600 nanoseconds per draw [S2]."
+   }
+  },
+  {
+   "q": "What is the value of 'uncertified, same arithmetic as ZivSnap'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Uncertified, same arithmetic as ZivSnap' refers to a state in the FMA-Leak project where the implementation matches the arithmetic used in ZivSnap but has not yet been formally verified or certified for correctness."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'uncertified, same arithmetic as ZivSnap' is 8.3-8.7 [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'uncertified, written naively (two divisions)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "\"Uncertified, written naively (two divisions)\" refers to a method where the code is implemented without formal verification or certification, and it involves performing two divisions in the computation. This approach is often less precise or efficient compared to certified methods but is simpler to implement."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The value of 'uncertified, written naively (two divisions)' is 15.3 ns/draw [S1]."
+   }
+  },
+  {
+   "q": "What is the value of 'Exact realized ε from a compiled binary'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Exact realized ε from a compiled binary' refers to the precise value of privacy loss parameter ε that is actually achieved after compiling and running a differential privacy algorithm. This value can differ from the theoretical ε due to factors like noise addition, rounding errors, and compiler optimizations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The exact realized ε from a compiled binary, as computed by the oracle, is **0.10000000000000146** [S5]."
+   }
+  },
+  {
+   "q": "What is the value of 'Fused result worse than unfused (200k draws)'?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The value of 'Fused result worse than unfused (200k draws)' refers to the percentage of times, out of 200,000 draws, that the fused result was worse than the unfused result in a statistical analysis of the FMA-Leak project. This metric helps evaluate the reliability and accuracy gains or losses from using fused multiply-add operations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "[S2] [S3] [S4] [S5] The value of 'Fused result worse than unfused (200k draws)' is **0 — never**."
+   }
+  },
+  {
+   "q": "What is the value of 'Pre-snap arithmetic perturbed between builds'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "'Pre-snap arithmetic perturbed between builds' refers to the practice of introducing variations in the arithmetic operations before a snapshot or build to ensure that results can differ slightly between builds, which is useful for testing and comparing the effects of changes in the compiler or algorithm."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- Pre-snap arithmetic perturbed between builds: 14.99% [S1]"
+   }
+  },
+  {
+   "q": "What is the value of 'Snapped outputs differing over 4M samples'?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The phrase \"Snapped outputs differing over 4M samples\" refers to a scenario where the outputs of a system using snapped (quantized) values differ from the original outputs in more than 4 million samples. This indicates a significant deviation in the results when using quantized values, which is a key aspect of evaluating the impact of quantization in the FMA-Leak project."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 4.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "[0] I can't answer that from the available sources."
+   }
+  }
+ ]
+}

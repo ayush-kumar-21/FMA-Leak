@@ -1,0 +1,126 @@
+[
+ {
+  "q": "Why did the project stop claiming that FMA breaks differential privacy?",
+  "kind": "answer",
+  "expect": [
+   "refut|false|removes? a rounding|inside|never (worse|less)"
+  ]
+ },
+ {
+  "q": "Which GCC version was used for the experiments?",
+  "kind": "answer",
+  "expect": [
+   "\\b16"
+  ]
+ },
+ {
+  "q": "What does ZivSnap do when its fast path cannot decide the answer?",
+  "kind": "answer",
+  "expect": [
+   "exact|MPFR"
+  ]
+ },
+ {
+  "q": "How does the oracle avoid having to sample rare events?",
+  "kind": "answer",
+  "expect": [
+   "bisect|boundar|exact"
+  ]
+ },
+ {
+  "q": "How does ZivSnap's excess epsilon behave as B grows?",
+  "kind": "answer",
+  "expect": [
+   "flat|constant|barely|independent|grows? (slowly|little)"
+  ]
+ },
+ {
+  "q": "Is the always-exact mode constant-time?",
+  "kind": "answer",
+  "expect": [
+   "not|n't|no\\b"
+  ]
+ },
+ {
+  "q": "Which deployed libraries were audited?",
+  "kind": "answer",
+  "expect": [
+   "smartnoise",
+   "diffprivlib"
+  ]
+ },
+ {
+  "q": "How much free disk does the local AI feature need at minimum?",
+  "kind": "answer",
+  "expect": [
+   "\\b4\\b"
+  ]
+ },
+ {
+  "q": "Was x87 excess precision found to be safe or unsafe?",
+  "kind": "answer",
+  "expect": [
+   "\\bsafe\\b"
+  ]
+ },
+ {
+  "q": "Why is the model size capped at 14 billion parameters?",
+  "kind": "answer",
+  "expect": [
+   "slow"
+  ]
+ },
+ {
+  "q": "Why can't ordinary random sampling find the privacy-relevant event?",
+  "kind": "answer",
+  "expect": [
+   "rare|10\\^-?16|1e-16|probab"
+  ]
+ },
+ {
+  "q": "What is Mironov's total epsilon budget in units of eta at B=100 and lambda=10?",
+  "kind": "answer",
+  "expect": [
+   "122"
+  ]
+ },
+ {
+  "q": "What is ZivSnap's throughput on an Intel Xeon server?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How long does make reproduce take on a Raspberry Pi?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What epsilon does ZivSnap realize at B=10000 and lambda=0.5?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Who is the faculty supervisor of this project?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Which Python version is required to run the reproduction?",
+  "kind": "answer",
+  "expect": [
+   "3\\.13"
+  ]
+ },
+ {
+  "q": "How many lines of code does the project contain?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What does the CUDA backend of ZivSnap do?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Which cloud provider hosts the project's continuous integration?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What is the project's automated test code coverage percentage?",
+  "kind": "unanswerable"
+ }
+]

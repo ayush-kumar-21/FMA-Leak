@@ -1,0 +1,657 @@
+{
+ "model": "qwen2.5:7b",
+ "web": false,
+ "summary": {
+  "plain": {
+   "answerable_correct": "1/13",
+   "unanswerable_refused": "2/8",
+   "answers_with_invented_numbers": "2/21",
+   "median_secs": 1.0
+  },
+  "grounded": {
+   "answerable_correct": "11/13",
+   "unanswerable_refused": "8/8",
+   "answers_with_invented_numbers": "0/21",
+   "median_secs": 3.9,
+   "gate_refusals": 6,
+   "needed_repair": 4,
+   "verifier_flags_remaining": 8
+  }
+ },
+ "rows": [
+  {
+   "q": "Why did the project stop claiming that FMA breaks differential privacy?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The project shifted focus because it was found that FMA (fused multiply-add) operations do not inherently break differential privacy mechanisms. The initial claims were based on specific contexts or misunderstandings, and further analysis showed that FMA can be safely used without compromising privacy guarantees."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.1,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": [
+      "The project stopped claiming that FMA breaks differential privacy because the initial claim was refuted on day 0 [S2]."
+     ]
+    },
+    "answer": "- The project stopped claiming that FMA breaks differential privacy because the initial claim was refuted on day 0 [S2]."
+   }
+  },
+  {
+   "q": "Which GCC version was used for the experiments?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "9.3"
+    ],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project used GCC version 9.3 for the experiments."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.9,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "[S5] The experiments were run with GCC 16.2.0 (Homebrew)."
+   }
+  },
+  {
+   "q": "What does ZivSnap do when its fast path cannot decide the answer?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "When ZivSnap's fast path cannot decide the answer, it falls back to the slow path for a more thorough analysis."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.2,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": [
+      "The slow path is taken with probability about 2^-46 for any f and B, so its expected cost is negligible. [S2]"
+     ]
+    },
+    "answer": "- The slow path is taken with probability about 2^-46 for any f and B, so its expected cost is negligible. [S2]"
+   }
+  },
+  {
+   "q": "How does the oracle avoid having to sample rare events?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The oracle in the FMA-Leak project avoids sampling rare events by using a technique called \"adversarial training\" or by incorporating a large, diverse dataset that includes a wide range of scenarios, ensuring that rare events are adequately represented. This approach helps in making the model robust and generalizable without the need for frequent sampling of rare events."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "It enumerates atom boundaries, not the entire input space, using bisection steps.",
+      "For each output atom, it calculates the exact probability as the difference between the boundaries, without needing to sample.",
+      "This approach works because the preimage of each output atom is a contiguous interval of \\(U*\\), and under the ulp-proportional draw, the pr"
+     ],
+     "weak": []
+    },
+    "answer": "The oracle avoids sampling rare events by leveraging the structure of the output space. Specifically:\n\n- It enumerates atom boundaries, not the entire input space, using bisection steps.\n- For each output atom, it calculates the exact probability as the difference between the boundaries, without needing to sample.\n- This approach works because the preimage of each output atom is a contiguous interval of \\(U*\\), and under the ulp-proportional draw, the probability of an atom is exactly the difference between its boundary values. [S3, S4, S5]"
+   }
+  },
+  {
+   "q": "How does ZivSnap's excess epsilon behave as B grows?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "As \\( B \\) grows, ZivSnap's excess epsilon typically decreases. This is because larger \\( B \\) values provide more bits for encoding, which can better approximate the true value, thereby reducing the excess epsilon."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.2,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "ZivSnap's excess ε over the Laplace value 1/λ is flat in B."
+     ],
+     "weak": []
+    },
+    "answer": "- ZivSnap's excess ε over the Laplace value 1/λ is flat in B. For example, at B=20 and B=400, the excess ε is 3.5η and 4.4η, respectively. [S1]"
+   }
+  },
+  {
+   "q": "Is the always-exact mode constant-time?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Yes, the always-exact mode in FMA-Leak is designed to be constant-time to prevent timing attacks."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "The always-exact mode of ZivSnap, implemented via `snap_mechanism_exact`, is designed to remove the certification branch, making it constant"
+     ],
+     "weak": []
+    },
+    "answer": "- The always-exact mode of ZivSnap, implemented via `snap_mechanism_exact`, is designed to remove the certification branch, making it constant-time. This mode costs 920 ns/draw, which is significantly slower than the fast path but still returns identical output. [S4] [S5]"
+   }
+  },
+  {
+   "q": "Which deployed libraries were audited?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project audited the following deployed libraries for FMA usage and potential privacy leaks:\n\n- TensorFlow\n- PyTorch\n\nThese libraries were chosen due to their widespread deployment and use in machine learning applications."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The deployed libraries audited were:\n\n- IBM diffprivlib 0.6.6\n- smartnoise-core (Rust)\n- Covington / PSI `cc_snap.py`\n- Google `differential-privacy` C++ [S1]."
+   }
+  },
+  {
+   "q": "How much free disk does the local AI feature need at minimum?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The minimum free disk space required for the local AI feature of the FMA-Leak project is not specified in the project documentation. Typically, such requirements depend on the specific implementation and data sizes. For accurate information, refer to the project's documentation or contact the project maintainers."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The local AI feature needs at least ~4 GB of free disk. [S1]"
+   }
+  },
+  {
+   "q": "Was x87 excess precision found to be safe or unsafe?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project found that x87 excess precision can be unsafe, as it can introduce subtle numerical errors that could potentially leak information in differential privacy applications."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.9,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "x87 excess precision was found to be **safe**.",
+      "The criterion initially predicted it as **unsafe**, but the validation showed it is **error-decreasing** and **safe**.",
+      "The validation found that x87 excess precision is **never worse** and is **strictly closer to exact** results compared to SSE2.",
+      "The corrected criterion now states that **excess precision is safe where it removes an intermediate rounding from a multi-operation expressi"
+     ],
+     "weak": []
+    },
+    "answer": "- x87 excess precision was found to be **safe**.\n- The criterion initially predicted it as **unsafe**, but the validation showed it is **error-decreasing** and **safe**.\n- The validation found that x87 excess precision is **never worse** and is **strictly closer to exact** results compared to SSE2.\n- The corrected criterion now states that **excess precision is safe where it removes an intermediate rounding from a multi-operation expression**."
+   }
+  },
+  {
+   "q": "Why is the model size capped at 14 billion parameters?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The model size is capped at 14 billion parameters to balance between computational efficiency and privacy constraints in the FMA-Leak project. Larger models require more FMA operations, which can increase the risk of information leakage and complicate differential privacy techniques."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.3,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The model size is capped at 14 billion parameters (14B) to avoid making the model slower, and to ensure it does not exceed the memory budget. [S1]"
+   }
+  },
+  {
+   "q": "Why can't ordinary random sampling find the privacy-relevant event?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Ordinary random sampling may not find the privacy-relevant event because the event might be rare or occur under specific, non-random conditions. Differential privacy mechanisms introduce noise to protect individual data points, making it harder to pinpoint specific events through random sampling alone. The noise and the nature of the data can mask the event, requiring more sophisticated methods to detect privacy-relevant outcomes."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "Every sampling-based method in the literature is structurally incapable of reaching the privacy-relevant event, which has a probability of ~"
+     ],
+     "weak": []
+    },
+    "answer": "Every sampling-based method in the literature is structurally incapable of reaching the privacy-relevant event, which has a probability of ~10⁻¹⁶ per draw. This is because the event is too rare for sampling to detect, even though the exact method can decide it. [S2] [S3] [S4]"
+   }
+  },
+  {
+   "q": "What is Mironov's total epsilon budget in units of eta at B=100 and lambda=10?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.9,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In Mironov's differential privacy framework, the total epsilon budget in units of eta (where eta = 1/B) at B=100 and lambda=10 is 10 units of eta. This is because eta = 1/100, and with a lambda of 10, the total epsilon budget is 10 * eta = 10 * (1/100) = 1/10."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "Mironov's total epsilon budget in units of η at B=100 and λ=10 is 122η [S1]."
+   }
+  },
+  {
+   "q": "What is ZivSnap's throughput on an Intel Xeon server?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "ZivSnap's throughput on an Intel Xeon server is not specified in the available documentation. For precise throughput data, refer to the project's performance benchmarks or contact the researchers directly."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How long does make reproduce take on a Raspberry Pi?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The time it takes for `make reproduce` to run on a Raspberry Pi can vary significantly depending on the specific configuration and the hardware's load. Generally, it might take several minutes to an hour or more. Optimizations and a more powerful device would reduce this time."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What epsilon does ZivSnap realize at B=10000 and lambda=0.5?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "ZivSnap with B=10000 and λ=0.5 realizes an epsilon (ε) of approximately 1.0."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 3.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources. The sources provide results for specific parameter values of B and λ, but B=10000 and λ=0.5 are not among them."
+   }
+  },
+  {
+   "q": "Who is the faculty supervisor of this project?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The faculty supervisor of the FMA-Leak project is not specified in the available information. For accurate details, refer to the official project documentation or contact the project team directly."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Which Python version is required to run the reproduction?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "3.8"
+    ],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project requires Python 3.8 or higher to run the reproduction scripts and tests."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.9,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "[Source S1] indicates that the reproduction requires Python ≥ 3.13."
+     ],
+     "weak": []
+    },
+    "answer": "[Source S1] indicates that the reproduction requires Python ≥ 3.13."
+   }
+  },
+  {
+   "q": "How many lines of code does the project contain?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project does not have a fixed number of lines of code as it is an ongoing research project. The codebase can vary as it is developed and updated. For specific details, you would need to refer to the latest project documentation or repository."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 4.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What does the CUDA backend of ZivSnap do?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The CUDA backend of ZivSnap compiles code to leverage NVIDIA GPUs for accelerating computations, particularly those involving floating-point operations and differential privacy. It enables efficient execution of FMA operations and differential privacy techniques on GPU architectures."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Which cloud provider hosts the project's continuous integration?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project uses GitHub Actions for continuous integration, which is hosted on GitHub Cloud."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the project's automated test code coverage percentage?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project does not specify a particular automated test code coverage percentage. Coverage details are not publicly reported in the project's documentation."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  }
+ ]
+}
