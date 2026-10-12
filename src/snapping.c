@@ -171,3 +171,112 @@ double snap_sum(const double *x, int n, double B, double lambda,
     for (int i = 0; i < n; i++) f += x[i];
     return snap_mechanism(f, B, lambda, Lambda, S, U);
 }
+
+/* ---- ZivSnap -------------------------------------------------------------- */
+
+/* Test hooks. Perturb the fast path by whole ulps so the experiments can stand
+   in for ANY libm or compiler transformation inside the envelope, on any host:
+   a build that fuses, reassociates or double-rounds differs from the reference
+   by at most this much, so injecting it at the envelope's edge covers them all.
+   Both are 0 in a normal build and the loops compile away. */
+#ifndef SNAP_INJECT_LOG_ULPS
+#define SNAP_INJECT_LOG_ULPS 0
+#endif
+#ifndef SNAP_INJECT_Y_ULPS
+#define SNAP_INJECT_Y_ULPS 0
+#endif
+
+static double nudge(double v, int ulps){
+    double dir = ulps > 0 ? INFINITY : -INFINITY;
+    for (int i = 0; i < (ulps < 0 ? -ulps : ulps); i++) v = nextafter(v, dir);
+    return v;
+}
+
+static double ln_fast(double U){ return nudge(log(U), SNAP_INJECT_LOG_ULPS); }
+
+/* Envelope, relative to |cf| + |sl*ln U|. log within 8 ulp (<= 2^-49 relative),
+   the multiply and the add within 1 ulp each (2^-53 relative, or 2^-52 for a
+   result just under a power of two). The sum of those is < 2^-48; 2^-47 leaves
+   a factor of two of headroom for the arithmetic in err and y-err itself. */
+#define SNAP_ENV 0x1p-47
+
+/* Decide k = floor(w/Lambda + 1/2), w = c_frac + sl*ln U, exactly.
+
+   One correctly rounded log at precision p, then a rigorous bound on how far the
+   computed w can be from the true one. mpfr_log is within half an ulp, and
+   ulp(x) <= 2^(1-p)|x|, so the log is within 2^-p of itself relatively; the
+   product and the sum each add at most another 2^-p. Together
+       |w_computed - w_true| <= 3.1 * 2^-p * (c_frac + |t|)  <  delta = 2^(2-p) * (c_frac + |t|)
+   floor(x/Lambda + 1/2) is monotone, so if both ends of [w-delta, w+delta] floor to
+   the same integer that integer is the answer; if not, double p and retry. Start at
+   64 bits: the draws that reach here are within ~1e-11 of a tie, so 64 bits almost
+   always settles it. Temporaries are reused: the init/clear alone is ~150 ns. */
+static double snap_exact(double c_frac, double sl, double Lambda, double U){
+    static _Thread_local mpfr_t L, t, w, d, lo, hi;
+    static _Thread_local int ready = 0;
+    if (!ready) { mpfr_inits2(64, L, t, w, d, lo, hi, (mpfr_ptr)0); ready = 1; }
+    double k = 0.0;
+    for (mpfr_prec_t p = 64; ; p *= 2) {
+        mpfr_set_prec(L, p); mpfr_set_prec(t, p); mpfr_set_prec(w, p);
+        mpfr_set_prec(d, 64); mpfr_set_prec(hi, p + 8); mpfr_set_prec(lo, p + 8);
+        mpfr_set_d(hi, U, MPFR_RNDN);
+        mpfr_log(L, hi, MPFR_RNDN);
+        mpfr_mul_d(t, L, sl, MPFR_RNDN);
+        mpfr_add_d(w, t, c_frac, MPFR_RNDN);
+        mpfr_abs(d, t, MPFR_RNDU); mpfr_add_d(d, d, c_frac, MPFR_RNDU);
+        mpfr_mul_2si(d, d, 2 - (long)p, MPFR_RNDU);                   /* delta */
+        mpfr_sub(lo, w, d, MPFR_RNDD); mpfr_add(hi, w, d, MPFR_RNDU);
+        mpfr_div_d(lo, lo, Lambda, MPFR_RNDD); mpfr_add_d(lo, lo, 0.5, MPFR_RNDD);
+        mpfr_div_d(hi, hi, Lambda, MPFR_RNDU); mpfr_add_d(hi, hi, 0.5, MPFR_RNDU);
+        mpfr_floor(lo, lo); mpfr_floor(hi, hi);
+        if (mpfr_equal_p(lo, hi) || p > ((mpfr_prec_t)1 << 14)) {
+            k = mpfr_get_d(hi, MPFR_RNDN);
+            break;
+        }
+    }
+    return k;
+}
+
+double snap_mechanism_fast(double f, double B, double lambda, double Lambda,
+                           int S, double U){
+    double cf = clamp_b(f, B), sl = (double)S * lambda;
+    double y = nudge(cf + sl * ln_fast(U), SNAP_INJECT_Y_ULPS);
+    return clamp_b(snap_round(y, Lambda), B);
+}
+
+double snap_mechanism_zs(double f, double B, double lambda, double Lambda,
+                         int S, double U, int *exact){
+    /* Reduce, exactly. Lambda is a power of two, so cf = Lambda*ci + cr holds with
+       no rounding (cf*invL is a pure exponent shift; q0 - ci is exact below 2^52),
+       and round(cf + noise) = Lambda*(ci + round((cr + noise)/Lambda)) because ci
+       is an integer. Only w = cr + noise is computed in floating point, and
+       cr < Lambda, so the error bound -- and with it the probability of the slow
+       path -- no longer grows with |f| or B. */
+    double cf = clamp_b(f, B);
+    double invL = 1.0 / Lambda;                 /* exact */
+    double q0 = cf * invL, ci = floor(q0);
+    double cr = (q0 - ci) * Lambda;             /* in [0, Lambda), exact */
+    double sl = (double)S * lambda, t = sl * ln_fast(U);
+    double w   = nudge(cr + t, SNAP_INJECT_Y_ULPS);
+    double err = SNAP_ENV * (cr + fabs(t));
+    /* One floor decides it: w is certified iff w/Lambda is farther from the tie
+       point (a half-integer) than err/Lambda. Ties go up, as snap_round does. */
+    double qw = w * invL, fl = floor(qw), fr = qw - fl, k;
+    if (fabs(fr - 0.5) > err * invL) {
+        if (exact) *exact = 0;
+        k = fl + (fr >= 0.5 ? 1.0 : 0.0);
+    } else {
+        if (exact) *exact = 1;
+        k = snap_exact(cr, sl, Lambda, U);
+    }
+    return clamp_b(Lambda * (ci + k), B);       /* integer * 2^e: exact */
+}
+
+double snap_mechanism_exact(double f, double B, double lambda, double Lambda, int S, double U){
+    /* The same reduction and the same exact decision, with no certification branch:
+       every call takes the MPFR path. For callers that must not have a
+       data-dependent branch on f(D). */
+    double cf = clamp_b(f, B), invL = 1.0 / Lambda;
+    double q0 = cf * invL, ci = floor(q0), cr = (q0 - ci) * Lambda;
+    return clamp_b(Lambda * (ci + snap_exact(cr, (double)S * lambda, Lambda, U)), B);
+}
