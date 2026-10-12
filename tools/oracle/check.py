@@ -32,8 +32,11 @@ NOISE_REACH = abs(math.log(5e-324))
 #: Fused multiply-add mnemonics across x86-64 and arm64.
 _FUSED = re.compile(r"\b(v?fn?m(?:add|sub)[a-z0-9]*)\b", re.I)
 
-#: x87 stack ops. Word-anchored so `vfmadd132sd` and `vaddsd` do not match.
-_X87 = re.compile(r"\bf(?:ld|st|stp|mul|add|sub|div|ild|istp?)[lsqt]?\b", re.I)
+#: x87 stack ops. Word-anchored so `vfmadd132sd` and `vaddsd` do not match; the
+#: lookahead skips arm64 scalar float ops (`fmul d0, d1, d2`), which share
+#: mnemonics but take d/s/h registers.
+_X87 = re.compile(
+    r"\bf(?:ld|st|stp|mul|add|sub|div|ild|istp?)[lsqt]?\b(?!\s+[dsh]\d)", re.I)
 
 _UNSAFE_FLAGS = {
     "-ffast-math": ("FAST_MATH", "reassociation and finite-math assumptions"),

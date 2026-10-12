@@ -9,6 +9,7 @@ variant that computes nothing different cannot tell us whether the criterion is
 right, and reporting agreement from such a run is the F3 mistake.
 """
 import math
+import platform
 import random
 import sys
 import unittest
@@ -19,6 +20,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from oracle import measure, oracle, probe  # noqa: E402
+
+#: The libm and reassociation findings were measured on x86-64 (glibc libm,
+#: SSE2 -ffast-math). Their "something moved" guards do not hold on arm64, where
+#: the library's log is correctly rounded here and snap_sum has no reassociable
+#: chain -- so there is nothing to move, and the guard would fail vacuously.
+ARM64 = platform.machine().lower() in ("arm64", "aarch64")
+x86_only = unittest.skipIf(ARM64, "x86-64 finding; nothing moves on arm64")
 
 B, LAMBDA = 100.0, 10.0
 ETA = F(1, 2 ** 53)
@@ -86,6 +94,7 @@ class EpsilonIsUnchangedByEitherDefect(unittest.TestCase):
     def test_double_rounding_leaves_realized_epsilon_unchanged(self):
         self.assertEqual(self._eps("cr").ratio, self._eps("dround").ratio)
 
+    @x86_only
     def test_libm_does_move_the_distribution_even_though_epsilon_holds(self):
         """The distribution is not untouched -- mass moves between atoms. It is
         the EXTREMAL ratio that is unchanged, which is what epsilon measures."""
@@ -232,6 +241,7 @@ class Reassociation(unittest.TestCase):
                     diff += 1
         self.assertEqual(diff, 0)
 
+    @x86_only
     def test_the_oracle_finds_moved_boundaries(self):
         """Exactly what sampling missed. Reassociation moves atom boundaries;
         contraction, measured the same way, moves zero."""
