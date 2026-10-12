@@ -33,8 +33,10 @@ their output. You get: a step-by-step execution trace over the graph; a **Detail
 charts and a table of every value and what it means; **compiler discovery** (every C compiler on the machine,
 run the same target on several and compare); a light/dark theme; a terminal you can drag taller.
 
-A **Rules editor** (`</>` in the top bar) lets you write your own make rules, run them and see the path they take
-(`docs/65-rules-editor.md`). It runs the commands you write, as you, with a time limit and a Stop button.
+**Editor mode** (`</>` in the top bar) turns the whole window into an editor: an explorer with folders and
+subfolders, tabs, open an existing project or create a new one, and run your Makefile's rules to see the path they
+take. It reads and writes files on this computer (confined to the open folder, behind a per-launch token) and runs
+the commands you write, as you: `docs/65-editor.md`.
 
 An optional **Explain with AI** tab answers questions about the project with a local model through Ollama, from
 the project's own documents, with citations and mechanical checks. It is off until you ask, it installs nothing

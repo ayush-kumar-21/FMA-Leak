@@ -19,6 +19,7 @@ import os
 import re
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 import secrets
@@ -30,7 +31,7 @@ import plat  # noqa: E402
 
 MARK = "@@FMA_TARGET@@"
 READY = "@@FMA_READY@@"
-MAX_TEXT = 64 * 1024
+MAX_TEXT = 256 * 1024
 MAX_OUTPUT = 2 * 1024 * 1024
 DEFAULT_TIMEOUT, MAX_TIMEOUT = 120, 600
 
@@ -193,9 +194,21 @@ def stop(run_id):
     return True
 
 
-def execute(*, text, goals, include=True, make="make", shell=None, gcc=None, env=None, root, match=lambda c: [],
-            project_targets=(), dry=False, timeout=DEFAULT_TIMEOUT, lock=None):
+def work_dir():
+    """Where generated makefiles live: the system temp folder, so a user's own project is never given a .build/ or a
+    stray file. They are deleted after each run."""
+    d = Path(tempfile.gettempdir()) / "fma-rules"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def execute(*, text, goals, include=None, make="make", shell=None, gcc=None, env=None, root, match=lambda c: [],
+            project_targets=(), dry=False, timeout=DEFAULT_TIMEOUT, lock=None, label="rules"):
     """Yield events for one run. The caller has authenticated the request.
+
+    `root` is the directory the commands run in (the user's workspace); `text` is the makefile to run; `include` is
+    an optional path of another makefile to include (its rules are marked too); `label` is the name shown in error
+    messages ("Makefile:4: *** missing separator").
 
     Events: start {id, graph, goals, dry} | target {name, n} | step {cmd, nodes, target} | out {text} |
             diag {line, text} | done {code, secs, reason} | error {message}."""
@@ -216,18 +229,17 @@ def execute(*, text, goals, include=True, make="make", shell=None, gcc=None, env
         yield {"type": "error", "message": "Another run is using the build folder. Try again in a moment."}
         return
     run_id = secrets.token_hex(6)
-    mk_rel = ".build/custom/run-%s.mk" % run_id
-    pj_rel = ".build/custom/run-%s-project.mk" % run_id
-    mk, pj = root / mk_rel, root / pj_rel
+    wd = work_dir()
+    mk, pj = wd / ("run-%s.mk" % run_id), wd / ("run-%s-included.mk" % run_id)
+    mk_rel, pj_rel = plat.make_var(mk), plat.make_var(pj)
     gen, omap = inject(text, include=pj_rel if include else None)
     pomap = []
     try:
-        mk.parent.mkdir(parents=True, exist_ok=True)
-        sweep(mk.parent)
+        sweep(wd)
         mk.write_text(gen, encoding="utf-8", newline="\n")
         if include:
-            # The project's own rules get markers too, so `test` and `probe` show up in the path as themselves.
-            pgen, pomap = inject((root / "Makefile").read_text(encoding="utf-8"), ready=False)
+            # An included makefile gets markers too, so its rules show up in the path as themselves.
+            pgen, pomap = inject((root / include).read_text(encoding="utf-8"), ready=False)
             pj.write_text(pgen, encoding="utf-8", newline="\n")
         cmd = [make, "-f", mk_rel] + (["-n"] if dry else []) + (["SHELL=" + shell] if shell and not dry else []) \
             + (["GCC=" + gcc] if gcc else []) + goals
@@ -253,11 +265,11 @@ def execute(*, text, goals, include=True, make="make", shell=None, gcc=None, env
 
         def back(m):
             g = int(m.group(1))
-            return "rules:%d:" % (omap[g - 1] if 1 <= g <= len(omap) else g)
+            return "%s:%d:" % (label, omap[g - 1] if 1 <= g <= len(omap) else g)
 
         def pback(m):
             g = int(m.group(1))
-            return "Makefile:%d:" % (pomap[g - 1] if 1 <= g <= len(pomap) else g)
+            return "%s:%d:" % (include, pomap[g - 1] if 1 <= g <= len(pomap) else g)
         try:
             for raw in p.stdout:
                 line = raw.rstrip("\n").rstrip("\r")
@@ -282,9 +294,9 @@ def execute(*, text, goals, include=True, make="make", shell=None, gcc=None, env
                     yield {"type": "target", "name": cur, "n": n}
                     continue
                 line = ploc.sub(pback, loc.sub(back, line))
-                if dry and cur is not None and not line.startswith("make:") and not line.startswith("rules:"):
+                if dry and cur is not None and not line.startswith("make:") and not line.startswith(label + ":"):
                     yield {"type": "step", "cmd": line, "nodes": match(line), "target": cur}
-                d = re.match(r"^rules:(\d+): (.*)$", line)
+                d = re.match(r"^" + re.escape(label) + r":(\d+): (.*)$", line)
                 if d:
                     yield {"type": "diag", "line": int(d.group(1)), "text": d.group(2)}
                 yield {"type": "out", "text": line}

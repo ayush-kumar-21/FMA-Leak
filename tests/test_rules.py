@@ -23,7 +23,7 @@ HAVE_MAKE = bool(shutil.which(MAKE))
 
 
 def run(text, goals=(), **kw):
-    kw.setdefault("include", False)
+    kw.setdefault("include", None)
     return list(rules.execute(text=text, goals=list(goals), make=MAKE, root=ROOT, match=graph.tracer(), **kw))
 
 
@@ -129,17 +129,17 @@ class Execute(unittest.TestCase):
     def test_commands_make_runs_while_parsing_are_not_steps(self):
         """Regression: the project Makefile runs `uname` and `brew` through $(shell) as it is read. Those showed up as
         'steps' before the first rule."""
-        evs = run("a:\n\t@echo hi\n", ["a"], include=True, shell=plat.trace_shell(ROOT))
+        evs = run("a:\n\t@echo hi\n", ["a"], include="Makefile", shell=plat.trace_shell(ROOT))
         cmds = [e["cmd"] for e in kinds(evs, "step")]
         self.assertEqual(cmds, ["echo hi"])
 
     def test_the_project_makefile_can_be_included(self):
-        evs = run("show:\n\t@echo OUT=$(OUT)\n", ["show"], include=True)
+        evs = run("show:\n\t@echo OUT=$(OUT)\n", ["show"], include="Makefile")
         self.assertIn("OUT=.build", [e["text"] for e in kinds(evs, "out")])
 
     def test_project_targets_appear_in_the_path_as_themselves(self):
         """Regression: their commands were lumped under '(prerequisites)' because only the editor's rules had markers."""
-        evs = run("mine: test\n\t@echo after\n", ["mine"], include=True, shell=plat.trace_shell(ROOT))
+        evs = run("mine: test\n\t@echo after\n", ["mine"], include="Makefile", shell=plat.trace_shell(ROOT))
         names = [e["name"] for e in kinds(evs, "target")]
         self.assertEqual(names[-2:], ["test", "mine"])
         under_test = [e["cmd"] for e in kinds(evs, "step") if e["target"] == "test"]
@@ -151,20 +151,19 @@ class Execute(unittest.TestCase):
         import subprocess
         src = (ROOT / "Makefile").read_text(encoding="utf-8")
         gen, _ = rules.inject(src, ready=False)
-        copy = ROOT / ".build" / "custom" / "equiv-test.mk"
-        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy = rules.work_dir() / "equiv-test.mk"
         copy.write_text(gen, encoding="utf-8", newline="\n")
         try:
             def cmds(mk):
                 r = subprocess.run([MAKE, "-n", "-f", mk, "reproduce"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
                 return [ln for ln in r.stdout.splitlines() if rules.MARK not in ln and not ln.startswith("make")]
-            self.assertEqual(cmds("Makefile"), cmds(".build/custom/equiv-test.mk"))
+            self.assertEqual(cmds("Makefile"), cmds(str(copy)))
             self.assertGreater(gen.count(rules.MARK), 10)
         finally:
             copy.unlink(missing_ok=True)
 
     def test_a_rule_may_depend_on_a_project_target(self):
-        evs = run("mine: lib\n\t@echo after\n", ["mine"], include=True, gcc=None)
+        evs = run("mine: lib\n\t@echo after\n", ["mine"], include="Makefile", gcc=None)
         self.assertIn("after", [e["text"] for e in kinds(evs, "out")])
 
     @staticmethod
@@ -211,16 +210,14 @@ class Execute(unittest.TestCase):
         self.assertEqual(kinds(evs, "done")[0]["reason"], "output limit")
 
     def test_the_temporary_makefile_is_removed(self):
-        folder = ROOT / ".build" / "custom"
-        folder.mkdir(parents=True, exist_ok=True)
+        folder = rules.work_dir()
         before = set(folder.glob("run-*.mk"))
-        run("a:\n\t@echo hi\n", ["a"], include=True)
+        run("a:\n\t@echo hi\n", ["a"], include="Makefile")
         self.assertEqual(set(folder.glob("run-*.mk")) - before, set())
 
     def test_files_left_by_a_killed_run_are_swept_but_a_fresh_one_is_not(self):
         import os
-        folder = ROOT / ".build" / "custom"
-        folder.mkdir(parents=True, exist_ok=True)
+        folder = rules.work_dir()
         old, new = folder / "run-deadbeef0000.mk", folder / "run-feedface0000.mk"
         old.write_text("x"), new.write_text("x")
         os.utime(old, (time.time() - 7200, time.time() - 7200))
@@ -238,7 +235,7 @@ class Execute(unittest.TestCase):
         self.assertEqual(evs[0]["type"], "error")
 
     def test_nothing_to_run_is_an_error_not_the_whole_project(self):
-        evs = run("# only a comment\n", [], include=True)
+        evs = run("# only a comment\n", [], include="Makefile")
         self.assertEqual(evs[0]["type"], "error")
 
 
@@ -284,7 +281,7 @@ class Endpoint(unittest.TestCase):
     @unittest.skipUnless(HAVE_MAKE, "make is not installed")
     def test_with_the_token_it_runs_and_streams_the_path(self):
         st, data = self.post("/custom/run", {"X-FMA-Token": graph.TOKEN},
-                             {"rules": "a: b\n\t@echo A\nb:\n\t@echo B\n", "goals": ["a"], "include": False})
+                             {"rules": "a: b\n\t@echo A\nb:\n\t@echo B\n", "goals": ["a"]})
         evs = [json.loads(x) for x in data.splitlines()]
         self.assertEqual(st, 200)
         self.assertEqual([e["name"] for e in evs if e["type"] == "target"], ["b", "a"])
