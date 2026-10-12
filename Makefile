@@ -117,6 +117,9 @@ rag-eval:  ## plain vs grounded model on tests/rag_questions.json (needs a runni
 # The thesis gate: is the fused result ever worse than the unfused one? Needs Python >= 3.13 (math.fma);
 # `uv` fetches a matching interpreter when the default one is older.
 SIGNED_RUN = $(if $(shell command -v uv 2>/dev/null),uv run --python '>=3.13',$(PY))
+ui-smoke:  ## click through the real page in headless Chrome (needs the server: `make graph`, Chrome, Node >= 22)
+	@node tools/ui-smoke.mjs $(SMOKE_ARGS)
+
 signed:  ## signed-error check: fused vs unfused against exact rational arithmetic
 	@$(SIGNED_RUN) experiments/00_probe/signed_error.py
 
