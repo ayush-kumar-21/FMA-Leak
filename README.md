@@ -33,6 +33,9 @@ their output. You get: a step-by-step execution trace over the graph; a **Detail
 charts and a table of every value and what it means; **compiler discovery** (every C compiler on the machine,
 run the same target on several and compare); a light/dark theme; a terminal you can drag taller.
 
+A **Rules editor** (`</>` in the top bar) lets you write your own make rules, run them and see the path they take
+(`docs/65-rules-editor.md`). It runs the commands you write, as you, with a time limit and a Stop button.
+
 An optional **Explain with AI** tab answers questions about the project with a local model through Ollama, from
 the project's own documents, with citations and mechanical checks. It is off until you ask, it installs nothing
 without a confirmation showing the exact command, and its accuracy has been measured and is limited:

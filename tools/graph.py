@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import ai, compilers, plat
+import ai, compilers, plat, rules
 PORT = int(os.environ.get("PORT", 8777))
 SKIP = {".git", ".build", "__pycache__", "node_modules"}
 TARGETS = ["test", "probe", "signed", "oracle", "check", "matrix", "certified", "bench", "reproduce"]  # whitelist
@@ -227,7 +227,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
-        if not u.path.startswith("/ai/"):
+        if not u.path.startswith(("/ai/", "/custom/")):
             self.send_error(404); return
         if not self._local_host() or not secrets.compare_digest(self.headers.get("X-FMA-Token", ""), TOKEN):
             self.send_error(403); return
@@ -236,7 +236,28 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(min(n, 1 << 20)) or b"{}")
         except ValueError:
             self.send_error(400); return
-        if u.path == "/ai/install":
+        if u.path == "/custom/run":
+            text, goals = body.get("rules"), body.get("goals", [])
+            if not isinstance(text, str) or not isinstance(goals, list) or not all(isinstance(g, str) for g in goals):
+                self.send_error(400); return
+            cc = next((c for c in get_compilers() if c["id"] == body.get("cc")), None) if body.get("cc") else None
+            if body.get("cc") and cc is None:
+                self.send_error(404); return                      # only compilers that discovery found
+            make = plat.make_program()
+            chosen = (cc.get("make_command") or cc["command"]) if cc else (plat.make_var(GCC) if GCC else None)
+            try:
+                tmo = int(body.get("timeout") or rules.DEFAULT_TIMEOUT)
+            except (TypeError, ValueError):
+                tmo = rules.DEFAULT_TIMEOUT
+            self._stream(rules.execute(
+                text=text, goals=[g.strip() for g in goals], include=bool(body.get("include", True)), make=make,
+                shell=plat.trace_shell(ROOT, make), gcc=chosen, env=cc_env(cc) if cc else None, root=ROOT, match=tracer(),
+                project_targets={n["id"][5:] for n in build()["nodes"] if n["id"].startswith("make:")},
+                dry=bool(body.get("dry")), timeout=tmo, lock=RUN_LOCK))
+        elif u.path == "/custom/stop":
+            self._stream(iter([{"type": "stopped" if rules.stop(str(body.get("id", ""))) else "error",
+                                "message": "No such run."}]))
+        elif u.path == "/ai/install":
             self._stream(ai.install())
         elif u.path == "/ai/start":
             self._stream(ai.start())

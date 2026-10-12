@@ -58,6 +58,27 @@ class TraceShell(unittest.TestCase):
             self.assertEqual(plat.trace_shell(ROOT, "make"), "/c/proj/tools/trace-shell")
 
 
+class RulesOnWindows(unittest.TestCase):
+    """The rules editor kills a whole process tree. On Windows that is `taskkill /T`, not a POSIX process group."""
+
+    def test_a_new_process_group_is_requested_on_windows_and_a_session_elsewhere(self):
+        import rules
+        with mock.patch.object(plat, "is_windows", lambda: True):
+            self.assertIn("creationflags", rules._popen_kwargs())
+            self.assertNotIn("start_new_session", rules._popen_kwargs())
+        with mock.patch.object(plat, "is_windows", lambda: False):
+            self.assertEqual(rules._popen_kwargs(), {"start_new_session": True})
+
+    def test_windows_kills_the_tree_with_taskkill(self):
+        import rules
+        calls = []
+        fake = mock.Mock(pid=4321)
+        with mock.patch.object(plat, "is_windows", lambda: True), \
+                mock.patch.object(rules.subprocess, "run", lambda cmd, **k: calls.append(cmd)):
+            rules._kill(fake)
+        self.assertEqual(calls, [["taskkill", "/F", "/T", "/PID", "4321"]])
+
+
 class WindowsMemoryQuery(unittest.TestCase):
     def test_memorystatusex_is_64_bytes_on_every_platform(self):
         """GlobalMemoryStatusEx rejects any other length. A first draft used c_ulong, which is 4 bytes on Windows
