@@ -82,6 +82,12 @@ h1{margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em}
 section{padding:14px 20px}.stat{padding-bottom:0}
 h2{margin:0 0 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
 .btns{display:grid;gap:6px}
+.cust{display:grid;gap:6px}.cust summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--fg)}
+.cust .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cust label{display:grid;gap:2px;font-size:11px;color:var(--mute)}
+.cust input,.cust select{width:100%;box-sizing:border-box;padding:6px 8px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12px}
+.cust input:focus,.cust select:focus{outline:none;border-color:var(--accent)}.cust .chk{display:flex;align-items:center;gap:6px;flex-direction:row}.cust .chk input{width:auto}
+.cust p{margin:0;font-size:11px;color:var(--mute);line-height:1.4}.cust .err{color:var(--bad)}
+
 .ccrow{display:flex;gap:6px;align-items:stretch}.ccrow .ib{width:38px;height:auto;flex:none;border-radius:10px}.ccrow .ib svg{width:15px;height:15px}
 .ddt{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;font:inherit;text-align:left;cursor:pointer;transition:all .15s}
 .ddt::after{content:none}.ddt:hover,#ccsec.open .ddt{border-color:var(--accent)}
@@ -269,6 +275,16 @@ svg.lo text.f:not(.show){opacity:0}
     <div class="ccrow"><button class="ddt" id="cctrigger" aria-haspopup="listbox" aria-expanded="false"><span class="ddl"><b id="ccname">Scanning…</b><small id="ccsub">looking for compilers on this machine</small></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button><button class="ib" id="ccrefresh" title="Rescan this machine" aria-label="Rescan compilers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4M20 20v-4h-4"/></svg></button></div>
     <div class="cclist" id="cclist" role="listbox" aria-multiselectable="true"></div></section>
    <section><h2>Run on selected</h2><div class="btns" id="btns"></div></section>
+   <section><h2>Custom run</h2><details class="cust" id="cust"><summary>Enter your own settings</summary>
+    <p>Runs the same exact oracle and checker on <i>your</i> privacy settings and build options, using the compiler chosen above. Values are in your data's units.</p>
+    <div class="g2"><label>ε (privacy loss)<input id="c-eps" value="0.1" inputmode="decimal"></label><label>Sensitivity<input id="c-sens" value="1" inputmode="decimal"></label>
+     <label>Lower bound<input id="c-lo" value="-100" inputmode="decimal"></label><label>Upper bound<input id="c-hi" value="100" inputmode="decimal"></label>
+     <label>f(D)<input id="c-fd" value="0" inputmode="decimal"></label><label>f(D′), a neighbour<input id="c-fdp" value="1" inputmode="decimal"></label></div>
+    <label>Mechanism<select id="c-mech"><option value="zivsnap">ZivSnap (certified)</option><option value="reference">Reference snapping</option><option value="clamp">ClampSnap (B capped, never ε=∞)</option></select></label>
+    <div class="g2"><label>Optimisation<select id="c-opt"><option>-O0</option><option>-O1</option><option selected>-O2</option><option>-O3</option><option>-Os</option></select></label>
+     <label>FMA contraction<select id="c-ct"><option value="default">compiler default</option><option value="on">-ffp-contract=on</option><option value="off">-ffp-contract=off</option></select></label></div>
+    <label class="chk"><input type="checkbox" id="c-fm">-ffast-math</label>
+    <button class="primary" id="c-run">Run with these settings</button><p id="c-msg"></p></details></section>
   </div>
  </div>
  <button class="ib fab" id="fab-side" data-open="side" title="Show controls" aria-label="Show controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/><path d="M7 9l2.2 2L7 13"/></svg></button>
@@ -480,6 +496,43 @@ async function run(t){
   status(targets.length>1?`make ${t}: ${pass}/${targets.length} compilers passed`:(pass?`make ${t} passed`:`make ${t} failed`),pass===targets.length?'ok':'bad');
   document.querySelectorAll('#btns button').forEach(b=>b.disabled=false);batching=false;
 }
+// ---- custom run: the user's own settings, through the same exact oracle + checker (POST /custom)
+$('c-run').onclick=async()=>{
+  if(batching)return;batching=true;const msg=$('c-msg'),btn=$('c-run');msg.className='';msg.textContent='';btn.disabled=true;
+  const num=id=>$(id).value.trim()===''?NaN:Number($(id).value);
+  const req={epsilon:num('c-eps'),sensitivity:num('c-sens'),lower:num('c-lo'),upper:num('c-hi'),f_d:num('c-fd'),f_dprime:num('c-fdp'),
+    mechanism:$('c-mech').value,opt:$('c-opt').value,contract:$('c-ct').value,fast_math:$('c-fm').checked,cc:[...ccSel][0]||null};
+  if(Object.values(req).some(v=>typeof v==='number'&&!isFinite(v))){msg.className='err';msg.textContent='Every number field needs a number.';btn.disabled=false;batching=false;return}
+  const tid='tools/custom.py',log=$('log');log.textContent='$ custom run  '+JSON.stringify({...req,cc:undefined})+'\n';$('cmp').innerHTML='';$('trace').innerHTML='';
+  openTerm('trace');resetTrace(tid);status('custom run','run');let res=null,err=null;
+  await ndjson('/custom',req,ev=>{
+    if(ev.type==='step'){queue.push({cmd:'python tools/custom.py',nodes:ev.nodes});if(!timer)player()}
+    else if(ev.type==='log'){log.textContent+=ev.text+'\n';log.scrollTop=log.scrollHeight}
+    else if(ev.type==='start')log.textContent+='# compiler: '+ev.compiler+'  ('+ev.command+')\n';
+    else if(ev.type==='result')res=ev;else if(ev.type==='error')err=ev.message});
+  await new Promise(r=>{const w=()=>timer?setTimeout(w,100):r();w()});   // let the path finish playing
+  const fin=()=>{
+    const li=document.createElement('li');li.className=res&&res.measured&&!res.infinite?'ok':'bad';
+    if(err||!res){li.innerHTML=`<span class=i>✕</span><div><b>Refused</b><span>${esc(err||'no result')}</span></div>`;msg.className='err';msg.textContent=err||'No result.'}
+    else{
+      const f=x=>Number(x).toPrecision(8),rows=[];
+      if(!res.measured)rows.push('<b>Not measured.</b> '+esc(res.reason));
+      else{
+        rows.push(res.infinite?'<b>Realized ε = ∞</b> — '+res.holes+' output atom(s) possible under one dataset but impossible under its neighbour (support mismatch).'
+          :`<b>Realized ε = ${f(res.epsilon_realized)}</b> (requested ${res.epsilon_requested})`);
+        if(res.theorem1_bound!=null)rows.push(`Theorem 1 bound: ${f(res.theorem1_bound)}`+(res.infinite?'':(res.epsilon_realized<=res.theorem1_bound*(1+1e-12)?' — within':' — <b>EXCEEDED</b>')));
+        rows.push(`${res.atoms} output atoms · ${res.seconds}s`);
+      }
+      if(res.clamped)rows.push(`B capped ${res.B} → ${res.B_eff}; outputs clamp to ±${res.B_eff}.`);
+      res.findings.forEach(x=>rows.push(`${x.fatal?'✕ FATAL':'note'} <code>${esc(x.code)}</code> ${esc(x.detail)}`));
+      if(!res.findings.length)rows.push('Checker: no findings');
+      li.innerHTML=`<span class=i>${li.className==='ok'?'✓':'✕'}</span><div><b>${esc(res.mechanism)} · ${esc(res.flags.join(' '))}</b><span>${rows.join('<br>')}</span></div>`;
+      msg.textContent=res.measured?(res.infinite?'ε is infinite for these settings.':'ε = '+f(res.epsilon_realized)):'Not measured — see Compiler results.'}
+    $('cmp').append(li);termTab('cmp');
+    node.classed('run',false);[...$('trace').children].forEach(x=>{x.classList.remove('now');x.classList.add('done')});
+    status(err?'custom run refused':'custom run done',err?'bad':'ok');btn.disabled=false;batching=false};
+  fin();
+};
 // ---- detailed results: parse each target's real output into labelled values, then chart them
 const RES={};let resTarget=null;
 const saveRes=()=>{try{const j=JSON.stringify({RES,resTarget});if(j.length<900000)localStorage.setItem('fma.res',j)}catch(e){}};

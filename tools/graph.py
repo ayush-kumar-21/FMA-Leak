@@ -227,7 +227,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
-        if not u.path.startswith("/ai/"):
+        if not (u.path.startswith("/ai/") or u.path == "/custom"):
             self.send_error(404); return
         if not self._local_host() or not secrets.compare_digest(self.headers.get("X-FMA-Token", ""), TOKEN):
             self.send_error(403); return
@@ -236,7 +236,9 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(min(n, 1 << 20)) or b"{}")
         except ValueError:
             self.send_error(400); return
-        if u.path == "/ai/install":
+        if u.path == "/custom":
+            self._custom(body)
+        elif u.path == "/ai/install":
             self._stream(ai.install())
         elif u.path == "/ai/start":
             self._stream(ai.start())
@@ -254,6 +256,38 @@ class H(BaseHTTPRequestHandler):
                 self._stream(ai.ask(q, run or {}, model, web=bool(body.get("web"))))
         else:
             self.send_error(404)
+
+    def _custom(self, body):
+        """The user's own settings through the same oracle + checker; events stream as NDJSON."""
+        cc_id = body.get("cc")
+        cc = next((c for c in get_compilers() if c["id"] == cc_id), None) if cc_id else None
+        if cc_id and cc is None:       # only compilers that discovery found can be run
+            self.send_error(404); return
+        chosen = (cc.get("make_command") or cc["command"]) if cc else (plat.make_var(GCC) if GCC else None)
+        cmd = [sys.executable, str(ROOT / "tools" / "custom.py"), "--make", plat.make_program()] + (["--gcc", chosen] if chosen else [])
+
+        def events():
+            with RUN_LOCK:             # builds share the compiler and CPU with `make` runs
+                p = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                     text=True, encoding="utf-8", errors="replace",
+                                     env={**os.environ, "PYTHONUTF8": "1", **(cc_env(cc) if cc else {})})
+                killer = threading.Timer(900, p.kill); killer.start()
+                try:
+                    p.stdin.write(json.dumps({k: v for k, v in body.items() if k != "cc"})); p.stdin.close()
+                    yield {"type": "start", "compiler": cc["name"] if cc else "default", "command": chosen or "make default"}
+                    said = False
+                    for line in p.stdout:
+                        try:
+                            ev = json.loads(line)
+                        except ValueError:
+                            ev = {"type": "log", "text": line.rstrip()}
+                        said = said or ev.get("type") == "error"
+                        yield ev
+                    if p.wait() != 0 and not said:
+                        yield {"type": "error", "message": "the custom run exited with status %s" % p.returncode}
+                finally:
+                    killer.cancel(); p.kill()
+        self._stream(events())
 
     def do_GET(self):
         if self.path in ("/", "/index.html"):

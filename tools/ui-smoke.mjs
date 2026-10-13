@@ -39,6 +39,21 @@ try {
     console.log((ok ? 'ok   ' : 'FAIL ') + t.padEnd(10) + r.status + (r.errs.length ? '  JS errors: ' + r.errs.join('; ') : '') + (r.hd !== r.n ? `  trace sections ${r.hd}/${r.n}` : ''));
     bad += !ok;
   }
+  // custom run: B=800, lambda=1 is the support-mismatch case. Reference must report infinity, ClampSnap a finite number,
+  // and a non-neighbouring pair must be refused -- through the real form, not a hand-built request.
+  const cust = async (vals) => JSON.parse(await ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+    ccSel.clear();const u=CC.find(c=>c.usable);ccSel.add(u.id);renderCompilers();
+    const v=${JSON.stringify(vals)};for(const k in v)document.getElementById(k).value=v[k];
+    document.getElementById('c-run').click();await w(400);for(let i=0;i<240&&document.getElementById('c-run').disabled;i++)await w(500);
+    return JSON.stringify({msg:document.getElementById('c-msg').textContent,card:document.querySelector('#cmp li')?.textContent||'',errs:__errs.slice()})})()`));
+  const base = { 'c-eps': '1', 'c-sens': '1', 'c-lo': '-800', 'c-hi': '800', 'c-fd': '0', 'c-fdp': '1' };
+  for (const [name, vals, want] of [
+    ['custom reference B=800', { ...base, 'c-mech': 'reference' }, /infinite/],
+    ['custom clamp B=800', { ...base, 'c-mech': 'clamp' }, /ε = 1\.0/],
+    ['custom refuses non-neighbours', { ...base, 'c-mech': 'zivsnap', 'c-fdp': '5' }, /neighbouring/]]) {
+    const r = await cust(vals); const ok = want.test(r.msg) && r.errs.length === 0;
+    console.log((ok ? 'ok   ' : 'FAIL ') + name.padEnd(30) + r.msg + (r.errs.length ? '  JS errors: ' + r.errs.join('; ') : '')); bad += !ok;
+  }
   const tabs = JSON.parse(await ev(`(async()=>{const o={};for(const t of ['sel','trace','cmp','res','out','ai']){termTab(t);await new Promise(r=>setTimeout(r,100));o[t]=document.getElementById('t-'+t).classList.contains('on')}
     setTheme('dark',true);setTheme('light',true);panel('pipe',false);panel('side',false);return JSON.stringify({o,errs:__errs.slice()})})()`));
   const tabsOk = Object.values(tabs.o).every(Boolean) && tabs.errs.length === 0;
