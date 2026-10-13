@@ -7,6 +7,22 @@ Compiler Design project. Proposal: `docs/proposal/Review-1_FMA-Leak.docx`.
 
 ---
 
+## Scope: what this project is
+
+The research question is how a **compiler floating-point transformation affects a differential-privacy guarantee**.
+Everything on the main line serves it: the experiments (`make probe`, `make signed`), the exact realized-ε oracle
+(`make oracle`), the signed-error criterion and its checker (`make check`), the audits of deployed libraries, **ZivSnap**
+(a snapping mechanism whose output does not depend on the compiler, `make certified`, `make bench`), and compiler
+discovery to run all of it on every compiler on a machine. The graph UI only *shows* those results.
+
+A general-purpose editor (project explorer, a make-rules editor, a graph of any project) was built and then deliberately
+**kept off the main line** because it is not about the research. It is preserved, unmodified, on the branch
+`extras/editor` (`git checkout extras/editor`), and can be brought back with `git revert` of the four revert commits.
+
+Demo outline that stays on the claim: `docs/66-demo.md`.
+
+---
+
 ## The claim
 
 **Differential privacy needs a *signed* error criterion, and every existing
