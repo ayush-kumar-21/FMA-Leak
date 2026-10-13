@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Reproduces the whole project: progress, day-0 probes (F1/F2/F3/F5), and the
-# signed-error thesis gate. Mirrors .github/workflows/verify.yml locally.
+# Runs the whole project (`make reproduce`): tests, probes, matrix, oracle,
+# checker, ZivSnap and the signed-error gate; optionally opens the live UI. Mirrors .github/workflows/verify.yml locally.
 #
 # Usage:
-#   ./run.sh                # auto-detect a contracting GCC
+#   ./run.sh                # auto-detect a contracting GCC, run everything
+#                           # ...then opens the live UI (native window; browser if no uv)
+#   ./run.sh --no-ui        # checks only
+#   ./run.sh --graph        # checks, then the UI in a browser
 #   GCC=/path/to/gcc ./run.sh
 #   ARCH=-march=x86-64-v3 ./run.sh   # enable FMA on baseline x86-64
 set -euo pipefail
@@ -32,24 +35,20 @@ bold "== PLAN.md progress =="
 ./tools/progress.sh
 echo
 
-# --- 3. day-0 probes: F1 (contraction), F2 (pre-snap divergence), F3
-#         (proposal's own experiment, guarded against vacuity), F5
-#         (contraction-sensitivity map) ---
-bold "== experiments/00_probe (F1, F2, F3, F5) =="
-make -C experiments/00_probe clean all
+# --- 3. everything: unit tests, day-0 probes, compiler matrix, exact oracle,
+#         checker, ZivSnap, signed-error gate (`make reproduce`) ---
+bold "== make reproduce (the whole project) =="
+make reproduce ${ARCH:+ARCH=$ARCH}
 echo
-
-# --- 4. the thesis gate: is FMA ever worse than unfused arithmetic? ---
-# needs Python >= 3.13 for math.fma. Prefer uv: it fetches a matching
-# interpreter on its own rather than failing on whatever python3 is on PATH.
-bold "== signed-error check (the thesis gate) =="
-if command -v uv >/dev/null 2>&1; then
-  uv run --python '>=3.13' experiments/00_probe/signed_error.py
-else
-  PY=python3
-  command -v python3.13 >/dev/null 2>&1 && PY=python3.13
-  "$PY" experiments/00_probe/signed_error.py
-fi
-echo
-
 bold "All checks passed."
+
+# --- 4. then open the live UI, in this same shell ---
+case "${1:-}" in
+  --no-ui) exit 0 ;;
+  --graph) exec make graph ;;
+esac
+if command -v uv >/dev/null 2>&1; then
+  exec make app
+fi
+echo "uv not found: serving the UI in your browser instead (install uv for the native window)"
+exec make graph
