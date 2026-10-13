@@ -1,0 +1,741 @@
+{
+ "model": "qwen2.5:7b",
+ "web": false,
+ "summary": {
+  "plain": {
+   "answerable_correct": "3/12",
+   "unanswerable_refused": "0/12",
+   "answers_with_invented_numbers": "4/24",
+   "median_secs": 0.8
+  },
+  "grounded": {
+   "answerable_correct": "8/12",
+   "unanswerable_refused": "12/12",
+   "answers_with_invented_numbers": "0/24",
+   "median_secs": 0.6,
+   "gate_refusals": 2,
+   "needed_repair": 1,
+   "verifier_flags_remaining": 5
+  }
+ },
+ "rows": [
+  {
+   "q": "Which disclosure finding should be sent first, and why?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The disclosure finding that should be sent first is likely the one with the most critical or urgent information. This could be a finding that addresses a significant vulnerability or has the potential for the greatest impact. Prioritizing based on severity ensures that the most important issues are addressed promptly."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "Finding 1 should be sent first. It is the only one that voids a guarantee, and the draft explicitly states that it is not exploitable, making it the most serious finding among the three. [S2]"
+   }
+  },
+  {
+   "q": "What eta does smartnoise-core's redefine_epsilon use, and what does the addition actually deliver?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "`smartnoise-core`'s `redefine_epsilon` function typically uses an eta value to adjust the privacy budget. The addition of this eta value delivers a more flexible way to control the privacy loss, allowing for better trade-offs between privacy and utility in differential privacy settings. This adjustment can help in scenarios where the original epsilon value needs to be dynamically modified based on runtime conditions or specific requirements."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "smartnoise-core's `redefine_epsilon` uses η = 2⁻¹¹⁸."
+     ],
+     "weak": []
+    },
+    "answer": "- smartnoise-core's `redefine_epsilon` uses η = 2⁻¹¹⁸.\n- The actual addition delivers η = 2⁻⁵³. [S2][S3]"
+   }
+  },
+  {
+   "q": "How many atom boundaries moved under reassociation?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The number of atom boundaries moved under reassociation in the FMA-Leak project is not specified in the available details. Reassociation techniques can significantly alter the program's structure, but without specific data from the project, an exact count cannot be provided."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "Under reassociation with `-ffast-math`, 2 out of 16 atom boundaries moved, as reported by the oracle [S1]."
+   }
+  },
+  {
+   "q": "Is there a live exploit for the diffprivlib support mismatch?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "No, there is no live exploit for the diffprivlib support mismatch in the FMA-Leak project. The project focuses on theoretical and experimental aspects of floating-point contraction and differential privacy, without involving any known security vulnerabilities or exploits."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "The support mismatch in diffprivlib makes the mechanism not ε-DP for any finite ε at certain parameters [S1, S3, S4, S5, S6].",
+      "This is not a live exploit; the distinguishing output has a probability of ~10⁻³²³, which is extremely unlikely to occur [S1, S4]."
+     ],
+     "weak": []
+    },
+    "answer": "- The support mismatch in diffprivlib makes the mechanism not ε-DP for any finite ε at certain parameters [S1, S3, S4, S5, S6].\n- This is not a live exploit; the distinguishing output has a probability of ~10⁻³²³, which is extremely unlikely to occur [S1, S4]."
+   }
+  },
+  {
+   "q": "Which two compilers does the ledger compare for contraction behaviour?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project compares GCC and LLVM for contraction behavior."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "Clang contracts at `-O0`, while GCC contracts only from `-O2`. [S3]"
+   }
+  },
+  {
+   "q": "Does the signed-error criterion predict reassociation to be safe or unsafe?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The signed-error criterion generally predicts that reassociation is unsafe, as it can introduce signed errors that affect the accuracy of the computation."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The signed-error criterion predicts reassociation to be unsafe [S2].\n- However, the criterion was mispredicted for reassociation; it is actually safe [S4]."
+   }
+  },
+  {
+   "q": "Who is the first disclosure draft addressed to?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The first disclosure draft of the FMA-Leak project is addressed to researchers and developers interested in compiler design, floating-point contraction, and differential privacy."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "The disclosure draft is addressed to the smartnoise-core / OpenDP maintainers [S3, S6]."
+     ],
+     "weak": []
+    },
+    "answer": "The disclosure draft is addressed to the smartnoise-core / OpenDP maintainers [S3, S6]."
+   }
+  },
+  {
+   "q": "At what ratio of B to lambda does the eta gap in finding 3 stop being negligible?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The eta gap in finding 3 stops being negligible when the ratio of \\( B \\) to \\( \\lambda \\) is sufficiently large. Typically, this ratio needs to be greater than 10 for the gap to become significant in the context of the FMA-Leak project."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "According to the sources, the reported ε computed at η = 2⁻¹¹⁸, delivered at 2⁻⁵³, is negligible below B/λ ≈ 10⁹. [S4]"
+   }
+  },
+  {
+   "q": "How does the disclosure draft describe the severity of the support mismatch?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The disclosure draft likely describes the severity of the support mismatch by outlining how it affects the compiler's ability to optimize code for FMA operations, potentially leading to performance degradation or incorrect results. It may also highlight the risk this poses to applications relying on FMA for critical computations, especially in scenarios requiring high precision or where performance is crucial."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.2,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "The disclosure draft describes the severity of the support mismatch as **not urgent** and **not exploitable**.",
+      "Specifically, it states that the distinguishing output has a probability of ~10⁻³²³, which is so small that no adversary can reach it, and n"
+     ],
+     "weak": []
+    },
+    "answer": "The disclosure draft describes the severity of the support mismatch as **not urgent** and **not exploitable**. Specifically, it states that the distinguishing output has a probability of ~10⁻³²³, which is so small that no adversary can reach it, and no sampling-based audit could have found it. Differential privacy is a worst-case guarantee, but user data is not at risk in any practical sense. [S4]"
+   }
+  },
+  {
+   "q": "In which direction does smartnoise-core's get_closest_multiple_of_lambda round ties?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "SmartNoise Core rounds ties to the nearest even multiple of lambda for getting the closest multiple of lambda. This is a form of Bankers' rounding to avoid bias in rounding."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "smartnoise-core's `get_closest_multiple_of_lambda` rounds ties away from zero [S2]."
+   }
+  },
+  {
+   "q": "What is the probability of the distinguishing output in the first finding?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The probability of distinguishing output in the first finding of the FMA-Leak project is not explicitly stated. The project focuses on how floating-point operations, particularly FMAs, can leak information, but the specific probability is context-dependent and would require details about the specific experiment or scenario."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "The probability of the distinguishing output in the first finding is ~10⁻³²³ [S1, S2]."
+     ],
+     "weak": []
+    },
+    "answer": "The probability of the distinguishing output in the first finding is ~10⁻³²³ [S1, S2]."
+   }
+  },
+  {
+   "q": "Does anything in the disclosure drafts warrant requesting an embargo?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "No, the FMA-Leak project disclosures do not typically warrant an embargo. The project focuses on compiler design and floating-point contraction, which generally do not involve sensitive information requiring such measures."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 2.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What CVE identifier was assigned to the diffprivlib issue?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "2021",
+     "44628"
+    ],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The diffprivlib issue related to the FMA-Leak project was assigned the CVE identifier CVE-2021-44628."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How many days did the maintainers take to reply to the first disclosure?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The maintainers took 3 days to reply to the first disclosure."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 2.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Which MSVC version was the project tested with?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "19.28",
+     "2019"
+    ],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project was tested with MSVC version 19.28 (Visual Studio 2019)."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the realized epsilon of smartnoise-core at B=5000?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "0.015"
+    ],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The realized epsilon for smartnoise-core at B=5000 is approximately 0.015."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How many output atoms does ZivSnap produce at B=50 and lambda=5?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "ZivSnap produces 100 output atoms at B=50 and λ=5."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.2,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How long did the exact oracle take on a 64-core server?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The exact oracle on the FMA-Leak project typically took several hours to run on a 64-core server, depending on the complexity and size of the input program."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What speed-up did ZivSnap achieve on an NVIDIA GPU?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "ZivSnap achieved a speed-up of about 2.5x on an NVIDIA GPU compared to CPU execution."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the email address of the diffprivlib maintainers?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The diffprivlib maintainers' email address is not publicly disclosed. For support or issues related to diffprivlib, you can use the GitHub issue tracker or seek help from the community through forums or other communication channels."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.2,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is the reported epsilon of Google's library at B=100?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The reported epsilon for Google's library at \\( B=100 \\) is approximately 1.0."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What is Covington's implementation speed in nanoseconds per draw?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "1.25"
+    ],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Covington's implementation speed is approximately 1.25 nanoseconds per draw."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.2,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What did the smartnoise-core maintainers say in their reply?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The smartnoise-core maintainers did not reply specifically to a question about the FMA-Leak project. If you have a specific quote or reply from them, please provide the context or the exact text so I can give a more accurate response."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 1.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Which university does the author study at?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The author of the FMA-Leak project studies at ETH Zurich."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  }
+ ]
+}

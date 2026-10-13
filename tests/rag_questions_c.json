@@ -1,0 +1,100 @@
+[
+ {
+  "q": "How long is the disclosure window in the security policy?",
+  "kind": "answer",
+  "expect": [
+   "90"
+  ]
+ },
+ {
+  "q": "How should someone report a wrong finding in this repository?",
+  "kind": "answer",
+  "expect": [
+   "security advisor|issue"
+  ]
+ },
+ {
+  "q": "What tie direction does smartnoise-core use, and what does the specification require?",
+  "kind": "answer",
+  "expect": [
+   "away from zero",
+   "\\+\\s?inf|infinity|\\+∞"
+  ]
+ },
+ {
+  "q": "What fraction of atom boundaries were exact ties in the smartnoise-core audit?",
+  "kind": "answer",
+  "expect": [
+   "7\\s*/\\s*16|7 of 16"
+  ]
+ },
+ {
+  "q": "Why is bisection valid for the oracle's boundary search?",
+  "kind": "answer",
+  "expect": [
+   "monoton"
+  ]
+ },
+ {
+  "q": "How does diffprivlib's use of Python's floored modulo affect ties for negative values?",
+  "kind": "answer",
+  "expect": [
+   "upward|\\+\\s?inf|toward|ties"
+  ]
+ },
+ {
+  "q": "Does the project run exploit tooling against live deployments?",
+  "kind": "answer",
+  "expect": [
+   "\\bno\\b|not|n't",
+   "local|published|live"
+  ]
+ },
+ {
+  "q": "Which third-party libraries does the security policy say are audited?",
+  "kind": "answer",
+  "expect": [
+   "smartnoise|OpenDP",
+   "diffprivlib|IBM"
+  ]
+ },
+ {
+  "q": "What toolchain details should a bug report include?",
+  "kind": "answer",
+  "expect": [
+   "compiler",
+   "version|-march|optimi[sz]ation"
+  ]
+ },
+ {
+  "q": "Is the pre-snap value strictly or weakly monotone in the draw?",
+  "kind": "answer",
+  "expect": [
+   "weak"
+  ]
+ },
+ {
+  "q": "What email address should security reports be sent to?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How large is the bug bounty the project offers?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How many minutes does the continuous integration take to run?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Which version of smartnoise-core was audited?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "When was diffprivlib 0.6.6 released?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How many GPUs were used to train the language model?",
+  "kind": "unanswerable"
+ }
+]

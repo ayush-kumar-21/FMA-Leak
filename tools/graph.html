@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMA-Leak project graph</title>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('fma.theme')}catch(e){}
+ if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+ document.documentElement.dataset.theme=t})();
+</script>
+<style>
+:root{
+ color-scheme:light;
+ --bg:#ffffff;--surface:#f6f6f7;--line:#dcdce0;--line2:#ebebee;--fg:#0f172a;--mute:#64748b;--faint:#94a3b8;
+ --accent:#4f46e5;--accent-soft:#eef2ff;--ok:#059669;--ok-soft:#ecfdf5;--bad:#dc2626;--bad-soft:#fef2f2;--run:#4f46e5;
+ --shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.05);--dots:#e6e6ea;--term:#ffffff;--term-fg:#1f2937;
+ --root:#94a3b8;--docs:#cbd5e1;--experiments:#f59e0b;--src:#6366f1;--tests:#a78bfa;--tools:#10b981;--phase:#f43f5e;--target:#0f172a}
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --bg:#1f1f24;--surface:#2a2a2f;--line:#3c3c42;--line2:#34343a;--fg:#e6eaf2;--mute:#8a94a6;--faint:#566074;
+ --accent:#818cf8;--accent-soft:#1c2040;--ok:#34d399;--ok-soft:#0e2a22;--bad:#f87171;--bad-soft:#2d1416;--run:#818cf8;
+ --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);--dots:#2c2c32;--term:#1f1f24;--term-fg:#cbd5e1;
+ --root:#64748b;--docs:#475569;--target:#e6eaf2}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:1fr;grid-template-rows:1fr;
+ font:13px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+/* top bar */
+#brand{position:static;flex:none;display:flex;align-items:center;gap:12px;padding:10px 20px 10px 12px;border-radius:16px;max-width:calc(100% - 32px)}
+.logo{width:30px;height:30px;flex:none}
+h1{margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em}
+#brand p{margin:0;color:var(--mute);font-size:12px}
+#status{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--mute);font-size:12px;font-weight:500;white-space:normal;line-height:1.35;transition:all .2s}
+#status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#status.run{background:var(--accent-soft);color:var(--accent)}#status.run::before{animation:pulse 1s infinite}
+#status.ok{background:var(--ok-soft);color:var(--ok)}#status.bad{background:var(--bad-soft);color:var(--bad)}
+@keyframes pulse{50%{opacity:.25}}
+/* floating panels */
+.panel{position:absolute;z-index:5;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+ border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);transition:opacity .22s,transform .22s;transform-origin:top left}
+.panel.min{opacity:0;pointer-events:none;transform:scale(.96) translateY(-6px)}
+.ph{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 20px}
+.ph h2{margin:0;flex:1}
+.ib{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--mute);cursor:pointer;transition:all .15s}
+.ib::after{content:none}.ib:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ib svg{display:block;flex:none;width:17px;height:17px}
+.fab{position:absolute;z-index:6;width:44px;height:44px;border-radius:14px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .22s,transform .22s,background .15s}
+.fab svg{width:22px;height:22px}.fab.on{opacity:1;pointer-events:auto;transform:none}
+#pipe{right:16px;top:16px;bottom:16px;width:300px;display:flex;flex-direction:column;min-height:0;transform-origin:top right}
+#fab-side{right:16px;top:16px}
+#fab-side::before{content:"";position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--surface);background:transparent;transition:background .2s}
+#stage[data-run=run] #fab-side::before{background:var(--accent);animation:pulse 1s infinite}
+#stage[data-run=ok] #fab-side::before{background:var(--ok)}#stage[data-run=bad] #fab-side::before{background:var(--bad)}#fab-pipe{right:68px;top:16px}
+/* only one panel is ever open; the minimized one's icon sits just left of it */
+#stage.o-side #fab-pipe{right:364px}#stage.o-pipe #fab-side{right:324px}
+#flow{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.about{flex:none;padding:8px 20px 10px}
+.about h3{margin:0 0 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+.about p{margin:0 0 8px;font-size:12.5px;line-height:1.5;color:var(--mute)}.about p b{color:var(--fg);font-weight:600}
+.about code,.step code{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--line2);padding:0 4px;border-radius:4px;color:var(--fg)}
+.about .finding{background:var(--accent-soft);border-radius:10px;padding:10px 12px;color:var(--fg)}
+.about .hint2{margin:10px 0 2px;font-size:11.5px;color:var(--faint)}
+.step{flex:none;padding:12px 20px}
+.step .n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--line2);color:var(--mute);font-size:10px;font-weight:600;margin-right:8px;transition:all .25s}
+.step.done .n{background:var(--ok);color:#fff}
+.step b{font-size:12.5px;font-weight:600}
+.step>span{display:block;margin:3px 0 0 26px;color:var(--mute);font-size:12px;line-height:1.4}
+.step em{display:none;margin:7px 0 0 26px;padding:2px 9px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-style:normal;font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums}
+.step em:not(:empty){display:inline-block}
+/* canvas */
+#stage{position:relative;min-height:0;overflow:hidden;background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:22px 22px}
+#graph{width:100%;height:100%;display:block}
+.legend{position:static;flex:0 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.legend label{cursor:pointer;user-select:none;padding:3px 9px;border-radius:6px;color:var(--mute);font-size:12px;transition:background .15s}
+.legend label:hover{background:var(--line2)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.legend input{display:none}.legend input:not(:checked)+span{opacity:.35}
+.hint{position:absolute;left:24px;top:84px;color:var(--faint);font-size:11.5px}
+/* sidebar */
+#side{top:16px;right:16px;bottom:16px;width:340px;display:flex;flex-direction:column;min-height:0;transform-origin:top right}
+#sidebody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;border-radius:0 0 14px 14px}
+section{padding:14px 20px}.stat{padding-bottom:0}
+h2{margin:0 0 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+.btns{display:grid;gap:6px}
+.cust{display:grid;gap:6px}.cust summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--fg)}
+.cust .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cust label{display:grid;gap:2px;font-size:11px;color:var(--mute)}
+.cust input,.cust select{width:100%;box-sizing:border-box;padding:6px 8px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12px}
+.cust input:focus,.cust select:focus{outline:none;border-color:var(--accent)}.cust .chk{display:flex;align-items:center;gap:6px;flex-direction:row}.cust .chk input{width:auto}
+.cust p{margin:0;font-size:11px;color:var(--mute);line-height:1.4}.cust .err{color:var(--bad)}
+
+.ccrow{display:flex;gap:6px;align-items:stretch}.ccrow .ib{width:38px;height:auto;flex:none;border-radius:10px}.ccrow .ib svg{width:15px;height:15px}
+.ddt{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;font:inherit;text-align:left;cursor:pointer;transition:all .15s}
+.ddt::after{content:none}.ddt:hover,#ccsec.open .ddt{border-color:var(--accent)}
+.ddt .ddl{min-width:0}.ddt b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddt small{display:block;color:var(--mute);font-size:11px;font-family:-apple-system,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddt svg{flex:none;width:14px;height:14px;color:var(--mute);transition:transform .2s}#ccsec.open .ddt svg{transform:rotate(180deg)}
+.cclist{display:none;gap:6px;margin-top:8px;max-height:260px;overflow:auto}#ccsec.open .cclist{display:grid}
+/* terminal */
+#term{left:16px;right:calc(var(--pw) + 16px);bottom:16px;height:min(340px,46vh);display:flex;flex-direction:column;min-height:0;transform-origin:bottom left}
+#term.min{transform:scale(.96) translateY(6px)}
+.tabs{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto}
+.tab{width:auto;flex:none;display:inline-flex;padding:6px 12px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:500 12px -apple-system,system-ui,sans-serif;cursor:pointer;transition:all .15s}
+.tab::after{content:none}.tab:hover:not(.on){background:var(--line2);color:var(--fg)}.tab.on{background:var(--accent-soft);color:var(--accent)}
+.panes{flex:1;min-height:0;position:relative}
+.pane{display:none;position:absolute;inset:0;overflow:auto;padding:10px 20px 16px}.pane.on{display:block}
+#t-out.on{display:flex;flex-direction:column}#t-out pre{flex:1;min-height:0}
+#trace{max-height:none}
+#trace:empty::before{content:"Run a target to see its execution trace, step by step.";color:var(--faint)}
+#cmp:empty::before{content:"Run a target on one or more compilers to compare them here.";color:var(--faint)}
+#log:empty::before{content:"Output from the run appears here.";color:#64748b}
+#fab-term{left:16px;bottom:16px}
+/* top bar: title box, then the legend beside it. --rr keeps it clear of the right-hand panels and icons. */
+#stage{--rr:116px;--pw:0px}#stage.o-side{--rr:428px;--pw:356px}#stage.o-pipe{--rr:388px;--pw:316px}
+#topbar{position:absolute;z-index:5;left:16px;top:16px;right:var(--rr);display:flex;gap:12px;align-items:flex-start;pointer-events:none}
+#topbar>*{pointer-events:auto}
+#theme{flex:none;width:36px;height:36px;border-radius:10px;box-shadow:var(--shadow)}#theme svg{width:17px;height:17px}
+:root[data-theme=dark] .ic-moon,:root:not([data-theme=dark]) .ic-sun{display:none}
+.ib.sm{width:26px;height:26px;border-radius:8px}.ib.sm svg{width:14px;height:14px}.ib.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cc{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:all .15s;background:var(--surface)}
+.cc:hover:not(.off){border-color:var(--accent)}.cc.sel{border-color:var(--accent);background:var(--accent-soft)}.cc.off{opacity:.55;cursor:not-allowed}
+.cc input{margin:3px 0 0;accent-color:var(--accent);flex:none}
+.cc b{display:block;font-size:12.5px;font-weight:600}
+.cc small{display:block;color:var(--mute);font-size:11px;word-break:break-all;line-height:1.35;margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{padding:1px 8px;border-radius:999px;background:var(--line2);color:var(--mute);font-size:10.5px;font-weight:600}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.warn{background:#fef3c7;color:#92400e}
+:root[data-theme=dark] .chip.warn{background:#3a2a0a;color:#fbbf24}
+#cmp{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+#cmp li{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--line2);font-size:12px}
+#cmp li.ok{background:var(--ok-soft)}#cmp li.bad{background:var(--bad-soft)}
+#cmp .i{flex:none;font-weight:700;width:16px}#cmp li.ok .i{color:var(--ok)}#cmp li.bad .i{color:var(--bad)}
+#cmp b{display:block;font-size:12.5px}#cmp span{color:var(--mute);line-height:1.5}
+button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;
+ font:500 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;transition:all .15s}
+button::after{content:"Run";font:500 11px -apple-system,system-ui,sans-serif;color:var(--faint);transition:color .15s}
+button:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}button:hover:not(:disabled)::after{color:var(--accent)}
+button:disabled{opacity:.45;cursor:wait}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.primary::after{color:#c7d2fe}
+button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.08)}button.primary:hover:not(:disabled)::after{color:#fff}
+#info{font-size:12.5px}
+#info .t{font-weight:600;word-break:break-all;font-size:13px}
+#info .badge{display:inline-block;margin:6px 0 0;padding:1px 8px;border-radius:999px;background:var(--line2);color:var(--mute);font-size:11px;font-weight:500}
+#info .d{color:var(--mute);margin:8px 0 0}
+#info .empty{color:var(--faint)}
+#info ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:1px}
+#info li{cursor:pointer;color:var(--mute);padding:4px 8px;margin:0 -8px;border-radius:6px;word-break:break-all;font-size:12px}
+#info li:hover{background:var(--line2);color:var(--fg)}#info li b{font-weight:500;color:var(--faint);margin-right:4px}
+pre{margin:0;flex:1;min-height:120px;background:var(--term);color:var(--term-fg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+ font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto;white-space:pre-wrap}
+/* resizable terminal */
+#term{height:var(--th,min(340px,46vh));max-height:calc(100vh - 128px)}
+#term.drag{transition:none!important}
+#grip{position:absolute;left:0;right:0;top:-7px;height:14px;cursor:ns-resize;z-index:7;touch-action:none;display:flex;justify-content:center;align-items:center}
+#grip::before{content:"";width:44px;height:4px;border-radius:99px;background:var(--line);transition:background .15s,width .15s}
+#grip:hover::before,#grip:focus-visible::before,#term.drag #grip::before{background:var(--accent);width:64px}#grip:focus-visible{outline:none}
+body.resizing{cursor:ns-resize;user-select:none}
+/* detailed results */
+:root{--c1:#6366f1;--c2:#10b981;--c3:#f59e0b;--c4:#ec4899;--c5:#06b6d4;--c6:#8b5cf6}
+#res{display:grid;gap:14px;max-width:1180px;font-size:12px;line-height:1.5}
+#res .empty{color:var(--faint)}
+.rtabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rtabs .btn{padding:4px 11px;font-size:11.5px}.rtabs .btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.rcard{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:13px 16px}
+.rcard h3{margin:0;font-size:13px;font-weight:600}.rcard>p.d{margin:2px 0 10px;color:var(--mute);font-size:11.5px;max-width:880px}
+.rcard h4{margin:12px 0 0;font-size:12px;font-weight:600}.rcard h4:first-of-type{margin-top:4px}.rcard h4+p.d{margin:1px 0 6px;color:var(--mute);font-size:11.5px;max-width:880px}
+.leg{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px;color:var(--mute);font-size:11.5px}.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.br{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(140px,auto);gap:10px;align-items:center;margin:4px 0}
+.br .n{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.br .t{height:12px;border-radius:6px;background:var(--line2);overflow:hidden}
+.br .f{height:100%;border-radius:6px;transition:width .35s}.br .v{font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap;text-align:right}
+.note{color:var(--faint);font-size:11px;margin-top:4px}
+table.t2{width:100%;border-collapse:collapse;font-size:11.5px}table.t2 th{padding:6px 10px;text-align:left;color:var(--faint);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line)}
+table.t2 td{padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:top}table.t2 tr:last-child td{border-bottom:0}table.t2 td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t2 td.what{color:var(--mute);max-width:420px}table.t2 code{font:11px ui-monospace,SFMono-Regular,Menlo,monospace}
+.cell{display:inline-block;min-width:44px;padding:1px 8px;border-radius:6px;text-align:center;font-weight:600;font-size:11px}.cell.yes{background:var(--accent-soft);color:var(--accent)}.cell.no{background:var(--line2);color:var(--mute)}
+.pf{display:inline-block;padding:0 7px;border-radius:99px;font-size:10.5px;font-weight:600}.pf.ok{background:var(--ok-soft);color:var(--ok)}.pf.bad{background:var(--bad-soft);color:var(--bad)}
+/* local AI */
+.btn{width:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 12.5px -apple-system,system-ui,sans-serif;cursor:pointer;transition:all .15s}
+.btn::after{content:none}.btn:hover:not(:disabled){border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08)}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.ghost{border-color:transparent;background:transparent;color:var(--mute)}
+.btn svg{width:14px;height:14px}
+#ai{max-width:760px;display:grid;gap:12px;font-size:12.5px;line-height:1.55}
+#ai .card{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#ai h3{margin:0 0 4px;font-size:13px;font-weight:600}#ai p{margin:4px 0;color:var(--mute)}
+#ai .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#ai code,.ai-out code{padding:1px 6px;border-radius:6px;background:var(--line2);font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg)}
+#ai .bar{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:10px}#ai .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+#ai pre.mini{min-height:0;max-height:110px;margin-top:10px;font-size:11px}
+.ai-out{color:var(--fg)}.ai-out ul{margin:6px 0 6px 18px;padding:0}.ai-out li{margin:3px 0}.ai-out p{margin:6px 0;color:var(--fg)}
+.ai-note{color:var(--faint);font-size:11.5px}.ai-err{color:var(--bad)}
+.aiq{flex:1;min-width:180px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:13px -apple-system,system-ui,sans-serif;outline:none}
+.aiq:focus{border-color:var(--accent)}.aiq::placeholder{color:var(--faint)}
+#ai label.chk{display:flex;gap:7px;align-items:flex-start;color:var(--mute);font-size:11.5px;cursor:pointer;line-height:1.4}#ai label.chk input{margin-top:2px;accent-color:var(--accent)}
+a.cite{display:inline-block;min-width:16px;padding:0 4px;margin:0 1px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font:600 10.5px -apple-system,system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;vertical-align:1px}
+a.cite:hover{background:var(--accent);color:#fff}
+.vb{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-radius:10px;font-size:12px;line-height:1.5}
+.vb.ok{background:var(--ok-soft);color:var(--ok)}.vb.warn{background:#fef3c7;color:#92400e}.vb.none{background:var(--line2);color:var(--mute)}
+:root[data-theme=dark] .vb.warn{background:#3a2a0a;color:#fbbf24}.vb b{display:block}.vb ul{margin:4px 0 0 16px;padding:0}.vb span{opacity:.85}
+details.src{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}details.src>summary{padding:8px 12px;cursor:pointer;color:var(--mute);font-size:12px;font-weight:600;list-style:none}
+details.src>summary::-webkit-details-marker{display:none}details.src[open]>summary{border-bottom:1px solid var(--line)}
+.sitem{padding:9px 12px;border-bottom:1px solid var(--line2);font-size:11.5px}.sitem:last-child{border:0}.sitem.hl{background:var(--accent-soft)}
+.sitem .sh2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600;color:var(--fg);word-break:break-all}.sitem .sid{color:var(--accent)}
+.sitem .org{padding:0 7px;border-radius:99px;background:var(--line2);color:var(--mute);font-weight:600;font-size:10px}.sitem .org.web{background:#fef3c7;color:#92400e}
+.sitem pre{margin:6px 0 0;min-height:0;max-height:150px;font-size:11px;white-space:pre-wrap}.sitem a{color:var(--accent)}
+/* execution trace */
+#trace{margin:0;padding:0;list-style:none;display:grid;gap:2px}   /* the terminal pane scrolls, not the list */
+#trace li{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;margin:0 -8px;border-radius:8px;color:var(--faint);font-size:12px;cursor:pointer;transition:background .2s,color .2s}
+#trace li:hover{background:var(--line2)}
+#trace .i{flex:none;width:18px;height:18px;border-radius:50%;background:var(--line2);color:var(--mute);display:grid;place-items:center;font-size:10px;font-weight:600}
+#trace .c{min-width:0}#trace .c b{display:block;font-weight:600;color:var(--fg);font-size:12px}
+#trace .c span{display:block;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trace li.now{background:var(--accent-soft)}#trace li.now .i{background:var(--accent);color:#fff;animation:pulse 1s infinite}
+#trace li.done .i{background:var(--ok);color:#fff}
+#trace li.hd{cursor:default;display:flex;gap:8px;align-items:center;margin-top:12px;padding:5px 8px;font-weight:600;font-size:12px;color:var(--fg);background:transparent}#trace li.hd:first-child{margin-top:0}#trace li.hd:hover{background:transparent}#trace li.hd i{width:9px;height:9px;border-radius:3px;flex:none}#trace li.hd small{color:var(--faint);font-weight:500}
+#trace li.result{background:var(--ok-soft);cursor:default;padding:10px}
+#trace li.result .i{background:var(--ok);color:#fff}#trace li.result.bad{background:var(--bad-soft)}#trace li.result.bad .i{background:var(--bad)}
+#trace li.result .c span{white-space:normal;font:12px -apple-system,system-ui,sans-serif;color:var(--fg);line-height:1.6}
+/* graph marks */
+.trace path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;opacity:.75}
+.badge circle{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}.badge text{fill:#fff;font-size:8px;font-weight:700;text-anchor:middle;stroke:none}
+.edges line{stroke:var(--line);stroke-width:1;transition:stroke .2s,opacity .2s}
+.edges line.hl{stroke:var(--accent);stroke-opacity:.55}
+.nodes circle{stroke:var(--surface);stroke-width:2;transition:r .15s}
+.nodes g{transition:opacity .2s}
+text{fill:var(--fg);font-size:10.5px;font-weight:500;pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round;transition:opacity .2s}
+svg.lo text.f:not(.show){opacity:0}
+.dim{opacity:.1}
+.run circle{stroke:var(--run);stroke-width:3;animation:ring 1s infinite}
+@keyframes ring{50%{stroke-opacity:.25}}
+
+</style>
+</head>
+<body>
+
+<div id="stage">
+ <svg id="graph"></svg>
+ 
+ <div id="topbar">
+ <div class="panel" id="brand">
+  <svg class="logo" viewBox="0 0 32 32" aria-label="FMA-Leak"><rect width="32" height="32" rx="9" fill="#4f46e5"/>
+   <g stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M9 21l6-9 8 4"/><path d="M15 12l-0 0"/></g>
+   <g fill="#fff"><circle cx="9" cy="21" r="3"/><circle cx="15" cy="12" r="3"/><circle cx="23" cy="16" r="3"/></g></svg>
+  <div><h1>FMA-Leak</h1><p>Breaking differential privacy through default compiler floating-point contraction</p></div>
+ </div>
+  <div class="legend" id="legend"></div>
+  <button class="ib" id="theme" title="Switch theme" aria-label="Switch theme"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+ </div><div class="hint">Scroll to zoom · drag to pan · double-click to reset</div>
+
+ <div class="panel" id="pipe">
+  <div class="ph"><h2>Pipeline</h2><button class="ib" data-min="pipe" title="Minimize" aria-label="Minimize pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="14" r="2.2"/><path d="M6.4 15.3l4.2-6.6M14 8.2l3.4 4.2"/></svg></button></div>
+  <div id="flow">
+   <div class="about">
+    <h3>What this project does</h3>
+    <p><b>Privacy software hides individuals in a dataset by adding random noise to its answers.</b> The guarantee is a mathematical proof, and the proof assumes the computer rounds decimal numbers in a particular way.</p>
+    <p><b>Compilers rewrite arithmetic to make programs faster.</b> One common rewrite, called FMA, fuses <code>a×b + c</code> into a single instruction, which changes the last digits of the result.</p>
+    <p><b>Our question:</b> can that silent rewrite break the privacy proof? We built tools to measure it exactly, on every compiler installed on this machine.</p>
+    <p class="finding"><b>Finding: it does not.</b> Fusing removes a rounding step, so the result is never less accurate. We expected a leak and the experiments refuted it. What we contribute is the method (a rule for which rewrites are safe, and an exact privacy measurer) and <b>ZivSnap</b>, a new algorithm whose output does not depend on the compiler at all.</p>
+    <p class="hint2">Follow the steps below, or press Run.</p>
+   </div>
+   <div class="step" id="s1"><b><span class="n">1</span>The privacy algorithm</b><span>Mironov's snapping mechanism (<code>src/snapping.c</code>). It adds noise to a number and rounds it so floating-point rounding cannot leak information. Its proof assumes specific rounding behaviour.</span></div>
+   <div class="step" id="s2"><b><span class="n">2</span>Compile it</b><span>GCC or clang turns the code into machine instructions. At normal optimisation it fuses <code>a×b + c</code> into one FMA instruction, which rounds once instead of twice.</span><em id="m-f1"></em></div>
+   <div class="step" id="s3"><b><span class="n">3</span>Does the arithmetic change?</b><span>Fusing changes the last digits of intermediate values. We count how often the fused and unfused builds disagree.</span><em id="m-f2"></em></div>
+   <div class="step" id="s4"><b><span class="n">4</span>Does the answer change?</b><span>The test that matters: does anything an attacker can see differ? Compared over millions of random draws.</span><em id="m-f3"></em></div>
+   <div class="step" id="s5"><b><span class="n">5</span>Is it ever less accurate?</b><span>Our rule: a rewrite is safe if it never increases rounding error. We check the fused result is never further from the exact one than the unfused result.</span><em id="m-se"></em></div>
+   <div class="step" id="s6"><b><span class="n">6</span>Measure the privacy loss</b><span>The oracle computes the exact privacy loss (ε) of the compiled program using exact fractions, with no sampling, and the unit tests check it.</span><em id="m-or"></em></div>
+   <div class="step" id="s7"><b><span class="n">7</span>ZivSnap, the new algorithm</b><span>Returns the exact ideal answer whatever the compiler does. A fast path with a proven error bound handles almost every draw; exact arithmetic settles the rare close calls.</span><em id="m-zs"></em></div>
+  </div>
+ </div>
+ <button class="ib fab" id="fab-pipe" data-open="pipe" title="Show pipeline" aria-label="Show pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="14" r="2.2"/><path d="M6.4 15.3l4.2-6.6M14 8.2l3.4 4.2"/></svg></button>
+
+ <div class="panel" id="side">
+  <div class="ph"><h2>Run</h2><button class="ib" data-min="side" title="Minimize" aria-label="Minimize controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/><path d="M7 9l2.2 2L7 13"/></svg></button></div>
+  <div id="sidebody">
+   <section class="stat"><div id="status">Idle</div></section>
+   <section id="ccsec"><h2>Compiler</h2>
+    <div class="ccrow"><button class="ddt" id="cctrigger" aria-haspopup="listbox" aria-expanded="false"><span class="ddl"><b id="ccname">Scanning…</b><small id="ccsub">looking for compilers on this machine</small></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button><button class="ib" id="ccrefresh" title="Rescan this machine" aria-label="Rescan compilers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4M20 20v-4h-4"/></svg></button></div>
+    <div class="cclist" id="cclist" role="listbox" aria-multiselectable="true"></div></section>
+   <section><h2>Run on selected</h2><div class="btns" id="btns"></div></section>
+   <section><h2>Custom run</h2><details class="cust" id="cust"><summary>Enter your own settings</summary>
+    <p>Runs the same exact oracle and checker on <i>your</i> privacy settings and build options, using the compiler chosen above. Values are in your data's units.</p>
+    <div class="g2"><label>ε (privacy loss)<input id="c-eps" value="0.1" inputmode="decimal"></label><label>Sensitivity<input id="c-sens" value="1" inputmode="decimal"></label>
+     <label>Lower bound<input id="c-lo" value="-100" inputmode="decimal"></label><label>Upper bound<input id="c-hi" value="100" inputmode="decimal"></label>
+     <label>f(D)<input id="c-fd" value="0" inputmode="decimal"></label><label>f(D′), a neighbour<input id="c-fdp" value="1" inputmode="decimal"></label></div>
+    <label>Mechanism<select id="c-mech"><option value="zivsnap">ZivSnap (certified)</option><option value="reference">Reference snapping</option><option value="clamp">ClampSnap (B capped, never ε=∞)</option></select></label>
+    <div class="g2"><label>Optimisation<select id="c-opt"><option>-O0</option><option>-O1</option><option selected>-O2</option><option>-O3</option><option>-Os</option></select></label>
+     <label>FMA contraction<select id="c-ct"><option value="default">compiler default</option><option value="on">-ffp-contract=on</option><option value="off">-ffp-contract=off</option></select></label></div>
+    <label class="chk"><input type="checkbox" id="c-fm">-ffast-math</label>
+    <button class="primary" id="c-run">Run with these settings</button><p id="c-msg"></p></details></section>
+  </div>
+ </div>
+ <button class="ib fab" id="fab-side" data-open="side" title="Show controls" aria-label="Show controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/><path d="M7 9l2.2 2L7 13"/></svg></button>
+<div class="panel min" id="term">
+  <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Resize terminal (drag, or use the up and down arrow keys)" tabindex="0" title="Drag to resize · double-click to reset"></div>
+  <div class="ph">
+   <div class="tabs" role="tablist">
+    <button class="tab on" role="tab" data-tab="sel">Selected</button>
+    <button class="tab" role="tab" data-tab="trace">Execution trace</button>
+    <button class="tab" role="tab" data-tab="cmp">Compiler results</button>
+    <button class="tab" role="tab" data-tab="res">Detailed results</button>
+    <button class="tab" role="tab" data-tab="out">Output</button>
+    <button class="tab" role="tab" data-tab="ai">Explain with AI</button>
+   </div>
+   <button class="ib" id="termmin" title="Minimize terminal" aria-label="Minimize terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2.5L7 15"/><path d="M13 15h4"/></svg></button>
+  </div>
+  <div class="panes">
+   <div class="pane on" id="t-sel"><div id="info"><div class="empty">Click a node to see what it is and what it connects to.</div></div></div>
+   <div class="pane" id="t-trace"><ol id="trace"></ol></div>
+   <div class="pane" id="t-cmp"><ol id="cmp"></ol></div>
+   <div class="pane" id="t-res"><div id="res"><div class="empty">Run a target to see its results as bar charts and a table of every value, with what each one means.</div></div></div>
+   <div class="pane" id="t-out"><pre id="log"></pre></div>
+   <div class="pane" id="t-ai"><div id="ai"><div class="ai-note">Checking this machine…</div></div></div>
+  </div>
+ </div>
+ <button class="ib fab on" id="fab-term" title="Show terminal" aria-label="Show terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2.5L7 15"/><path d="M13 15h4"/></svg></button>
+ </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" integrity="sha384-su5kReKyYlIFrI62mbQRKXHzFobMa7BHp1cK6julLPbnYcCW9NIZKJiTODjLPeDh" crossorigin="anonymous"></script>
+<script>
+const COL=t=>getComputedStyle(document.documentElement).getPropertyValue('--'+t).trim();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let G,svg,node,link,label,sim,sel=null,cur=null,hidden=new Set(),adj={};
+
+fetch('/graph.json').then(r=>r.json()).then(g=>{G=g;
+  g.links.forEach(l=>{(adj[l.source]??=[]).push(l.target);(adj[l.target]??=[]).push(l.source)});
+  g.nodes.forEach(n=>n.deg=(adj[n.id]||[]).length);
+  draw();legend();
+  ['test','probe','signed','oracle','check','matrix','certified','bench','reproduce'].forEach(t=>{
+    const b=document.createElement('button');b.textContent='make '+t;b.dataset.t=t;if(t==='reproduce')b.classList.add('primary');
+    b.onclick=()=>run(t);$('btns').append(b)});
+});
+
+function legend(){
+  const types=[...new Set(G.nodes.map(n=>n.type))];
+  $('legend').innerHTML=types.map(t=>`<label><input type=checkbox checked data-t=${t}><span><i style="background:var(--${t})"></i>${t}</span></label>`).join('');
+  $('legend').onchange=e=>{e.target.checked?hidden.delete(e.target.dataset.t):hidden.add(e.target.dataset.t);
+    node.style('display',d=>hidden.has(d.type)?'none':null);label.style('display',d=>hidden.has(d.type)?'none':null);
+    link.style('display',l=>hidden.has(l.source.type)||hidden.has(l.target.type)?'none':null)};
+}
+
+function draw(){
+  svg=d3.select('#graph').classed('lo',true);const w=svg.node().clientWidth,h=svg.node().clientHeight;
+  const root=svg.append('g');window.tracePaths=root.append('g').attr('class','trace');
+  const zoom=d3.zoom().scaleExtent([.25,4]).on('zoom',e=>{root.attr('transform',e.transform);svg.classed('lo',e.transform.k<1.5)});
+  svg.call(zoom).on('dblclick.zoom',null);
+  const fit=window.fitGraph=()=>{ // scale and centre the settled graph in the space the panels leave free
+    const q=(a,p)=>d3.quantile(a.slice().sort(d3.ascending),p),pad=40,W=svg.node().clientWidth,H=svg.node().clientHeight;
+    const open=id=>!$(id).classList.contains('min'),L=20,R=W-(open('side')?$('side').offsetWidth+32:open('pipe')?$('pipe').offsetWidth+32:0),T=96,B=H-(!$('term').classList.contains('min')?$('term').offsetHeight+32:56);
+    const xs=G.nodes.map(n=>n.x),ys=G.nodes.map(n=>n.y); // core 90%: stray loose nodes must not set the scale
+    const x0=q(xs,.05),x1=q(xs,.95),y0=q(ys,.05),y1=q(ys,.95);
+    const k=Math.min(2,(R-L-2*pad)/(x1-x0||1),(B-T-2*pad)/(y1-y0||1)),cx=(L+R)/2,cy=(T+B)/2;
+    svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity.translate(cx-k*(x0+x1)/2,cy-k*(y0+y1)/2).scale(k))};
+  document.addEventListener('dblclick',()=>{sel=null;focus(null);fit()});
+  link=root.append('g').attr('class','edges').selectAll('line').data(G.links).join('line');
+  node=root.append('g').attr('class','nodes').selectAll('g').data(G.nodes).join('g').style('cursor','pointer')
+    .call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y})
+      .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=d.fy=null}))
+    .on('click',(e,d)=>pick(d.id))
+    .on('mouseenter',(e,d)=>{const s=new Set([d.id,...(adj[d.id]||[])]);label.classed('show',x=>s.has(x.id))})
+    .on('mouseleave',()=>label.classed('show',x=>!!cur&&cur.has(x.id)));
+  node.append('g').attr('class','badge').style('display','none').attr('transform','translate(8,-8)').call(g=>{g.append('circle').attr('r',7);g.append('text').attr('dy',3)});
+  node.append('circle').attr('r',d=>d.type==='phase'?12:d.type==='target'?8:4.5+Math.min(d.deg,10)*.55).style('fill',d=>`var(--${d.type})`);
+  label=root.append('g').selectAll('text').data(G.nodes).join('text').attr('dx',10).attr('dy',3.5)
+    .attr('class',d=>d.type==='phase'||d.type==='target'?'':'f')
+    .text(d=>d.type==='phase'?d.label+' · '+d.done+'/'+d.total:d.label);
+  sim=d3.forceSimulation(G.nodes).force('link',d3.forceLink(G.links).id(d=>d.id).distance(55))
+    .force('charge',d3.forceManyBody().strength(-170)).force('center',d3.forceCenter(w/2,h/2))
+    .force('x',d3.forceX(w/2).strength(.07)).force('y',d3.forceY(h/2).strength(.07))
+    .force('collide',d3.forceCollide(14)).on('end',fit).on('tick',()=>{
+      link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+      node.attr('transform',d=>`translate(${d.x},${d.y})`);label.attr('transform',d=>`translate(${d.x},${d.y})`)});
+}
+
+function focus(ids){ // dim everything except ids; reveal their labels
+  const s=ids&&new Set(ids);cur=s;
+  node.classed('dim',d=>s&&!s.has(d.id));label.classed('dim',d=>s&&!s.has(d.id)).classed('show',d=>!!s&&s.has(d.id));
+  link.classed('dim',l=>s&&!(s.has(l.source.id)&&s.has(l.target.id))).classed('hl',l=>!!s&&s.has(l.source.id)&&s.has(l.target.id));
+}
+function pick(id,reveal=true){
+  sel=id;const n=G.nodes.find(x=>x.id===id);focus([id,...(adj[id]||[])]);
+  const rel=G.links.flatMap(l=>{const a=l.source.id||l.source,b=l.target.id||l.target;
+    return a===id?[`<li data-id="${esc(b)}"><b>→ ${esc(l.why)}</b>${esc(b)}</li>`]:b===id?[`<li data-id="${esc(a)}"><b>← ${esc(l.why)}</b>${esc(a)}</li>`]:[]}).join('');
+  $('info').innerHTML=`<div class=t>${esc(n.id)}</div><span class=badge>${esc(n.type)}</span>${n.desc?`<div class=d>${esc(n.desc)}</div>`:''}<ul>${rel}</ul>`;
+  $('info').querySelectorAll('li').forEach(li=>li.onclick=()=>pick(li.dataset.id));
+  if(reveal)openTerm('sel');
+}
+
+function glow(ids,cls,on){node.filter(d=>ids.includes(d.id)).classed(cls,on)}
+function status(txt,cls){const s=$('status');s.textContent=txt;s.className=cls||'';$('stage').dataset.run=cls||''}
+const nodeById=id=>G.nodes.find(n=>n.id===id);
+const short=cmd=>{const w=cmd.trim().split(/\s+/)[0].split('/').pop();return /gcc|clang|cc$/.test(w)?'Compile':/python|uv$/.test(w)?'Run Python':/^make$/.test(w)?'Sub-make':/\.build|^\.\//.test(cmd)?'Run binary':/^sh$/.test(w)?'Run script':w};
+
+let queue=[],executed=new Set(),prev=null,nstep=0,finish=null,timer=null,running=false;
+function resetTrace(tid){
+  queue=[];executed=new Set([tid]);prev=tid;nstep=0;finish=null;clearTimeout(timer);
+  tracePaths.selectAll('*').remove();node.select('.badge').style('display','none');node.classed('run',false);
+  document.querySelectorAll('.step').forEach(x=>x.classList.remove('done'));document.querySelectorAll('.step em').forEach(x=>x.textContent='');
+  glow([tid],'run',true);focus([tid]);
+}
+function player(){ // replay steps one at a time so the path is readable; speeds up if there are many
+  if(!queue.length){timer=null;if(finish)finish();return}
+  const st=queue.shift(),delay=queue.length>40?50:queue.length>20?140:420;
+  const li=document.createElement('li');li.className='now';
+  const names=st.nodes.map(i=>i.split('/').pop()).join(', ');
+  li.innerHTML=`<span class=i>${++nstep}</span><div class=c><b>${esc(short(st.cmd))}</b><span title="${esc(st.cmd)}">${esc(names)}</span></div>`;
+  li.onclick=()=>pick(st.nodes[0],false);
+  [...$('trace').children].forEach(x=>{x.classList.remove('now');x.classList.add('done')});
+  $('trace').append(li);$('t-trace').scrollTop=1e9;
+  node.classed('run',false);
+  st.nodes.forEach(id=>{
+    const a=nodeById(prev),b=nodeById(id);
+    if(a&&b&&a!==b){ // draw the hop prev -> id
+      const dx=b.x-a.x,dy=b.y-a.y,d=`M${a.x},${a.y}Q${(a.x+b.x)/2-dy*.15},${(a.y+b.y)/2+dx*.15} ${b.x},${b.y}`;
+      const path=tracePaths.append('path').attr('d',d),len=path.node().getTotalLength();
+      path.attr('stroke-dasharray',len).attr('stroke-dashoffset',len).transition().duration(Math.min(350,delay)).attr('stroke-dashoffset',0);
+    }
+    if(!executed.has(id)){executed.add(id);node.filter(d=>d.id===id).select('.badge').style('display',null).select('text').text(nstep)}
+    glow([id],'run',true);prev=id;
+  });
+  focus([...executed]);status(`Tracing step ${nstep}`,'run');
+  timer=setTimeout(player,delay);
+}
+// ---- compilers: discover, choose, run on each
+let CC=[],ccSel=new Set(),batching=false;
+const savedSel=()=>{try{return JSON.parse(localStorage.getItem('fma.cc')||'[]')}catch(e){return[]}};
+function ccSummary(){
+  const sel=CC.filter(c=>ccSel.has(c.id));
+  $('ccname').textContent=!CC.length?'No compiler found':!sel.length?'No compiler selected':sel.length===1?sel[0].name:sel.length+' compilers selected';
+  $('ccsub').textContent=!sel.length?(CC.length?'open the list and tick one or more':''):sel.length===1?sel[0].path:sel.map(c=>c.name+' ('+c.path.split('/').slice(-3,-2)[0]+')').join(' · ');
+}
+$('cctrigger').onclick=()=>{const o=$('ccsec').classList.toggle('open');$('cctrigger').setAttribute('aria-expanded',o)};
+document.addEventListener('click',e=>{if(!$('ccsec').contains(e.target)){$('ccsec').classList.remove('open');$('cctrigger').setAttribute('aria-expanded',false)}});
+function renderCompilers(){
+  const el=$('cclist');ccSummary();
+  if(!CC.length){el.innerHTML='<div class="empty">No C compiler found on this machine.</div>';return}
+  el.innerHTML=CC.map(c=>{
+    const fma=c.contracts===true?'<span class="chip ok">fuses FMA at -O2</span>':c.contracts===false?(c.contracts_with_fma_flag?'<span class="chip warn">FMA only with -mfma</span>':'<span class="chip">no FMA by default</span>'):'';
+    const tag=c.usable?'<span class="chip">'+esc(c.triple.split('-').slice(0,2).join('-'))+'</span>':'<span class="chip bad">unusable</span>';
+    return `<label class="cc ${c.usable?'':'off'} ${ccSel.has(c.id)?'sel':''}" title="${esc(c.usable?c.banner:c.reason)}">
+      <input type=checkbox data-id="${esc(c.id)}" ${c.usable?'':'disabled'} ${ccSel.has(c.id)?'checked':''}>
+      <div><b>${esc(c.name)}</b><small>${esc(c.path)}${c.aliases.length>1?' · also '+esc(c.aliases.filter(a=>c.path.split('/').pop()!==a).join(', ')):''}</small>
+      <div class=chips>${tag}${fma}</div>${c.usable?'':'<small>'+esc(c.reason)+'</small>'}</div></label>`}).join('');
+  el.querySelectorAll('input').forEach(i=>i.onchange=()=>{i.checked?ccSel.add(i.dataset.id):ccSel.delete(i.dataset.id);
+    try{localStorage.setItem('fma.cc',JSON.stringify([...ccSel]))}catch(e){};renderCompilers()});
+}
+async function loadCompilers(refresh){
+  $('ccrefresh').classList.add('spin');
+  try{CC=await (await fetch('/compilers.json'+(refresh?'?refresh=1':''))).json()}catch(e){CC=[]}
+  $('ccrefresh').classList.remove('spin');
+  const ok=new Set(CC.filter(c=>c.usable).map(c=>c.id));
+  ccSel=new Set(savedSel().filter(id=>ok.has(id)));
+  if(!ccSel.size){const d=CC.find(c=>c.usable&&c.contracts)||CC.find(c=>c.usable);if(d)ccSel.add(d.id)}  // default: one that fuses
+  renderCompilers();
+}
+$('ccrefresh').onclick=()=>loadCompilers(true);loadCompilers(false);
+
+function runOne(t,ccId){ // one make target on one compiler; resolves when its trace has finished playing
+  return new Promise(resolve=>{
+    const log=$('log'),tid='make:'+t,t0=performance.now(),lines=[];resetTrace(tid);
+    const es=new EventSource('/run/'+t+(ccId?'?cc='+encodeURIComponent(ccId):''));let done=false;
+    es.onmessage=e=>{const l=JSON.parse(e.data);lines.push(l);log.textContent+=l+'\n';log.scrollTop=log.scrollHeight;metrics(l)};
+    es.addEventListener('start',e=>{const s=JSON.parse(e.data);log.textContent+='# compiler: '+s.compiler+'  ('+s.command+')\n';
+      if(s.trace===false){const li=document.createElement('li');li.innerHTML='<span class=i>i</span><div class=c><b>Step trace unavailable</b><span>It needs MSYS2 make and sh. The run and its output are unaffected.</span></div>';$('trace').append(li)}});
+    es.addEventListener('step',e=>{queue.push(JSON.parse(e.data));if(!timer)player()});
+    const end=(ok,code)=>{if(done)return;done=true;es.close();
+      finish=()=>{ // runs once the replay queue has drained
+        node.classed('run',false);node.filter(d=>d.id===tid).select('circle').style('fill',ok?'var(--ok)':'var(--bad)');
+        [...$('trace').children].forEach(x=>{x.classList.remove('now');x.classList.add('done')});
+        const out=[...document.querySelectorAll('.step em')].map(x=>x.textContent).filter(Boolean);
+        const li=document.createElement('li');li.className='result'+(ok?'':' bad');
+        li.innerHTML=`<span class=i>${ok?'✓':'✕'}</span><div class=c><b>${ok?'Output':'Failed (exit '+code+')'}</b><span>${out.length?out.map(esc).join('<br>'):(ok?'Exit 0':'See output below')}</span></div>`;
+        $('trace').append(li);$('t-trace').scrollTop=1e9;
+        log.textContent+=ok?'\n✔ exit 0\n':'\n✘ exit '+code+'\n';
+        finish=null;resolve({ok,code,secs:(performance.now()-t0)/1000,out,lines})};
+      if(!timer)finish()};
+    es.addEventListener('done',e=>end(e.data==='0',e.data));
+    es.onerror=()=>end(false,'connection lost');
+  });
+}
+async function run(t){
+  if(batching)return;batching=true;
+  const ids=[...ccSel].filter(id=>CC.some(c=>c.id===id));const targets=ids.length?ids:[null];
+  document.querySelectorAll('#btns button').forEach(b=>b.disabled=true);
+  $('log').textContent='';$('cmp').innerHTML='';$('trace').innerHTML='';openTerm('trace');
+  let pass=0;const runRec={target:t,compilers:[],log:''};delete RES[t];
+  for(let i=0;i<targets.length;i++){
+    const c=CC.find(x=>x.id===targets[i]),name=c?c.name:'default compiler';
+    $('log').textContent+=(i?'\n':'')+'$ make '+t+'   [ '+name+' ]\n';
+    status(`make ${t} · ${name}${targets.length>1?` (${i+1}/${targets.length})`:''}`,'run');
+    const hd=document.createElement('li');hd.className='hd';hd.innerHTML=`<i style="background:${CCOL(i)}"></i>${esc(name)}${c?` <small>${esc(c.path)}</small>`:''}${targets.length>1?` <small>${i+1} of ${targets.length}</small>`:''}`;$('trace').append(hd);
+    const r=await runOne(t,targets[i]);pass+=r.ok;runRec.compilers.push({name,ok:r.ok,secs:+r.secs.toFixed(1),out:r.out});(RES[t]??={at:Date.now(),compilers:[]}).compilers.push({name,ok:r.ok,secs:r.secs,code:r.code,parsed:parseRun(r.lines)});
+    const li=document.createElement('li');li.className=r.ok?'ok':'bad';
+    li.innerHTML=`<span class=i>${r.ok?'✓':'✕'}</span><div><b>${esc(name)}</b><span>${r.secs.toFixed(1)} s${c&&c.aliases?' · '+esc(c.path):''}${r.out.length?'<br>'+r.out.map(esc).join(' · '):''}${r.ok?'':'<br>exit '+esc(r.code)}</span></div>`;
+    $('cmp').append(li);
+  }
+  if(targets.length>1)termTab('cmp');
+  runRec.log=$('log').textContent;lastRun=runRec;resTarget=t;renderResults();saveRes();if(aiState&&aiState.ready)aiRender();
+  status(targets.length>1?`make ${t}: ${pass}/${targets.length} compilers passed`:(pass?`make ${t} passed`:`make ${t} failed`),pass===targets.length?'ok':'bad');
+  document.querySelectorAll('#btns button').forEach(b=>b.disabled=false);batching=false;
+}
+// ---- custom run: the user's own settings, through the same exact oracle + checker (POST /custom)
+$('c-run').onclick=async()=>{
+  if(batching)return;batching=true;const msg=$('c-msg'),btn=$('c-run');msg.className='';msg.textContent='';btn.disabled=true;
+  const num=id=>$(id).value.trim()===''?NaN:Number($(id).value);
+  const req={epsilon:num('c-eps'),sensitivity:num('c-sens'),lower:num('c-lo'),upper:num('c-hi'),f_d:num('c-fd'),f_dprime:num('c-fdp'),
+    mechanism:$('c-mech').value,opt:$('c-opt').value,contract:$('c-ct').value,fast_math:$('c-fm').checked,cc:[...ccSel][0]||null};
+  if(Object.values(req).some(v=>typeof v==='number'&&!isFinite(v))){msg.className='err';msg.textContent='Every number field needs a number.';btn.disabled=false;batching=false;return}
+  const tid='tools/custom.py',log=$('log');log.textContent='$ custom run  '+JSON.stringify({...req,cc:undefined})+'\n';$('cmp').innerHTML='';$('trace').innerHTML='';
+  openTerm('trace');resetTrace(tid);status('custom run','run');let res=null,err=null;
+  await ndjson('/custom',req,ev=>{
+    if(ev.type==='step'){queue.push({cmd:'python tools/custom.py',nodes:ev.nodes});if(!timer)player()}
+    else if(ev.type==='log'){log.textContent+=ev.text+'\n';log.scrollTop=log.scrollHeight}
+    else if(ev.type==='start')log.textContent+='# compiler: '+ev.compiler+'  ('+ev.command+')\n';
+    else if(ev.type==='result')res=ev;else if(ev.type==='error')err=ev.message});
+  await new Promise(r=>{const w=()=>timer?setTimeout(w,100):r();w()});   // let the path finish playing
+  const fin=()=>{
+    const li=document.createElement('li');li.className=res&&res.measured&&!res.infinite?'ok':'bad';
+    if(err||!res){li.innerHTML=`<span class=i>✕</span><div><b>Refused</b><span>${esc(err||'no result')}</span></div>`;msg.className='err';msg.textContent=err||'No result.'}
+    else{
+      const f=x=>Number(x).toPrecision(8),rows=[];
+      if(!res.measured)rows.push('<b>Not measured.</b> '+esc(res.reason));
+      else{
+        rows.push(res.infinite?'<b>Realized ε = ∞</b> — '+res.holes+' output atom(s) possible under one dataset but impossible under its neighbour (support mismatch).'
+          :`<b>Realized ε = ${f(res.epsilon_realized)}</b> (requested ${res.epsilon_requested})`);
+        if(res.theorem1_bound!=null)rows.push(`Theorem 1 bound: ${f(res.theorem1_bound)}`+(res.infinite?'':(res.epsilon_realized<=res.theorem1_bound*(1+1e-12)?' — within':' — <b>EXCEEDED</b>')));
+        rows.push(`${res.atoms} output atoms · ${res.seconds}s`);
+      }
+      if(res.clamped)rows.push(`B capped ${res.B} → ${res.B_eff}; outputs clamp to ±${res.B_eff}.`);
+      res.findings.forEach(x=>rows.push(`${x.fatal?'✕ FATAL':'note'} <code>${esc(x.code)}</code> ${esc(x.detail)}`));
+      if(!res.findings.length)rows.push('Checker: no findings');
+      li.innerHTML=`<span class=i>${li.className==='ok'?'✓':'✕'}</span><div><b>${esc(res.mechanism)} · ${esc(res.flags.join(' '))}</b><span>${rows.join('<br>')}</span></div>`;
+      msg.textContent=res.measured?(res.infinite?'ε is infinite for these settings.':'ε = '+f(res.epsilon_realized)):'Not measured — see Compiler results.'}
+    $('cmp').append(li);termTab('cmp');
+    node.classed('run',false);[...$('trace').children].forEach(x=>{x.classList.remove('now');x.classList.add('done')});
+    status(err?'custom run refused':'custom run done',err?'bad':'ok');btn.disabled=false;batching=false};
+  fin();
+};
+// ---- detailed results: parse each target's real output into labelled values, then chart them
+const RES={};let resTarget=null;
+const saveRes=()=>{try{const j=JSON.stringify({RES,resTarget});if(j.length<900000)localStorage.setItem('fma.res',j)}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem('fma.res')||'null');if(d&&d.RES){Object.assign(RES,d.RES);resTarget=d.resTarget}}catch(e){}
+const GROUPS={
+  other:{t:'Other values in the output',d:'Numbers this tab has no specific description for, read generically from the printed lines. Each row quotes the line it came from.'},
+  probe:{t:'Does FMA fusing change the arithmetic?',d:'The probes build the same code with fusing on (the compiler default) and off, then compare. A difference just before the final rounding is expected. A difference in the final output would break the privacy proof, so 0 there is the key result.'},
+  signed:{t:'Is fusing ever less accurate than not fusing?',d:'The thesis gate. For 200,000 random a×b+c evaluations the fused and unfused results are each compared with the exact (rational) answer. If the unfused result were ever closer, fusing could add error and hurt the privacy proof. It never is.'},
+  matrix:{t:'When does this compiler start fusing?',d:'The compiler is run at every optimisation level and its output inspected. Some fuse only when optimising; others fuse even in a debug build.'},
+  tests:{t:'Are the implementation and the exact oracle correct?',d:'Unit tests of the C mechanism and of the Python oracle that measures its privacy loss exactly.'},
+  checker:{t:'What does the compiler-flag checker report?',d:'dp-fp-check reads the compiled assembly and flags and says which transformations are safe for the privacy proof.'},
+  bench:{t:'How fast is each implementation?',d:'Cost per random draw. Bars are on a log scale because the reference is about 100 times slower than the others.'},
+  cert:{t:'Does ZivSnap behave identically across builds?',d:'ZivSnap returns the same output whatever the compiler does. Each line tests that, or counts how often its exact fallback is needed.'},
+};
+const nfmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+function parseRun(lines){
+  const m=[],T={matrix:[],f5:[],eta:[]},sig={};let mode=null,tests=0,testFail=0,sawTests=false;
+  const add=(id,g,label,kind,value,desc,extra={})=>m.push(Object.assign({id,g,label,kind,value,desc},extra));
+  const frac=(id,g,label,a,b,desc,unit='')=>add(id,g,label,'frac',+a,desc,{total:+b,unit});
+  lines.forEach(l=>{let x;const before=m.length+T.matrix.length+T.f5.length+T.eta.length+tests+testFail;
+    if(/^default:/.test(l)){mode='d';return}if(/^off\s+:/.test(l)){mode='o';return}
+    if(mode&&l.trim()){const n=(l.match(/fn?m(add|sub)/g)||[]).length;
+      add(mode==='d'?'asm_on':'asm_off','probe',mode==='d'?'Fused multiply-add instructions (default build)':'Fused multiply-add instructions (fusing off)','count',n,
+        mode==='d'?'How many fused a×b+c instructions the compiler emitted for the privacy-critical code with its default settings, no unsafe flags. Above 0 means fusing happens by default.':'The same code with -ffp-contract=off. This should be 0: it is the unfused reference build.');mode=null;return}
+    if(x=l.match(/^differing:\s*(\d+)\s*\/\s*(\d+)/))frac('f2','probe','Pre-snap values that differ',x[1],x[2],'Random draws where the value just before the final rounding step differs between the fused and unfused builds. Non-zero proves fusing really changes the arithmetic.');
+    if(x=l.match(/pre-snap differing\s*:\s*(\d+)\s*\/\s*(\d+)/))frac('f3pre','probe','Pre-snap values that differ (proposal experiment)',x[1],x[2],'The same comparison inside the proposal\'s own experiment. It must be above 0, otherwise that experiment measures nothing.');
+    if(x=l.match(/outputs\s+differing\s*:\s*(\d+)\s*\/\s*(\d+)/))frac('f3out','probe','Final outputs that differ',x[1],x[2],'Snapped outputs, the values an attacker sees, that differ between the two builds. 0 means fusing never changed an answer, which is why the original hypothesis was refuted.');
+    if(x=l.match(/^boundary-targeted probes:\s*(\d+)/))add('f5n','probe','Boundary-targeted probes','count',+x[1],'Draws chosen to sit right next to a rounding boundary, where a change would be most likely to show.');
+    if(x=l.match(/^([ABC])\s+(\d+)\s*\/\s*(\d+)\s+(\d+)\s*\/\s*(\d+)\s*$/))T.f5.push({v:x[1],pa:+x[2],pb:+x[3],oa:+x[4],ob:+x[5]});
+    if(x=l.match(/^(\S+)\s+(-O\w+)\s+(.*?)\s+(YES|no)\s*$/))T.matrix.push({arch:x[1],opt:x[2],ops:x[3].trim(),fused:x[4]==='YES'});
+    if(x=l.match(/contracts from (-O\w+) upward/))add('mx_lowest','matrix','Lowest optimisation level that fuses','text',x[1],'The first -O level at which this compiler emits a fused instruction for the privacy-critical code. Lower means debug builds fuse too.');
+    if(x=l.match(/^(fused strictly closer|unfused strictly closer|identical)\s*:\s*(\d+)\s*\(\s*([\d.]+)%\)/)){
+      const k={'fused strictly closer':['se_f','Fused result strictly closer to exact','Evaluations where fusing gave a more accurate answer than not fusing.'],'unfused strictly closer':['se_u','Unfused result strictly closer to exact','Evaluations where NOT fusing was more accurate. This must be 0: it is what would let fusing hurt privacy.'],'identical':['se_i','Both results identical','Evaluations where fusing made no difference at all.']}[x[1]];
+      sig[k[0]]=+x[2];add(k[0],'signed',k[1],'frac',+x[2],k[2],{total:0,sigTotal:true})}
+    if(x=l.match(/^worst relative error, (fused|unfused)\s*:\s*([\d.e+-]+)/i))add('we_'+x[1],'signed','Worst relative error, '+x[1],'text',x[2],x[1]==='fused'?'The largest error of the fused result, as a fraction of the true value. About one rounding step (1.1e-16).':'The largest error of the unfused result. It is about 20,000 times larger, because cancellation magnifies the product\'s rounding error.');
+    if(x=l.match(/^(\d+) checks, (\d+) failures/)){add('checks','tests','C unit-test checks','count',+x[1],'Assertions in the C test of the mechanism: rounding, tie handling, parameter limits.');add('check_fail','tests','C unit-test failures','count',+x[2],'Should be 0.')}
+    if(x=l.match(/^Ran (\d+) tests? in/)){tests+=+x[1];sawTests=true}
+    if(/^FAILED/.test(l))testFail++;
+    if(x=l.match(/^(\d+) finding\(s\), (\d+) fatal/)){add('findings','checker','Findings reported','count',+x[1],'Things dp-fp-check noticed in this build. Some are informational (fusing is reported as safe).');add('fatal','checker','Fatal findings','count',+x[2],'Findings that would break the privacy proof. Should be 0 for this build.')}
+    if(x=l.match(/^\s*(\w[\w ,()-]*?)\s{2,}([\d.]+) ns\/draw/)){const k=x[1].trim();const id=/reference/.test(k)?'b_ref':/naive/.test(k)?'b_naive':/same arithmetic/.test(k)?'b_same':/ZivSnap/.test(k)?'b_zs':/always/.test(k)?'b_exact':null;
+      const D={b_ref:['Reference mechanism','Mironov\'s mechanism written straight from the paper, with an MPFR high-precision log on every draw.'],b_naive:['Uncertified, written naively','Plain libm implementation with no checking, as a typical implementation is written.'],b_same:['Uncertified, same arithmetic as ZivSnap','ZivSnap\'s arithmetic with the certification removed: the fair floor for the cost of the checking.'],b_zs:['ZivSnap (certified)','The new mechanism. It returns the exact, compiler-independent output.'],b_exact:['ZivSnap, always-exact mode','Skips the fast path entirely, so no branch depends on the data. Slower, but still faster than the reference.']};
+      if(id)add(id,'bench',D[id][0],'ns',+x[2],D[id][1],{unit:'ns/draw'})}
+    if(x=l.match(/ZivSnap vs reference:\s*(\d+)x faster;.*?([+-][\d.]+) ns/))add('speedup','bench','ZivSnap speed-up over the reference','text',x[1]+'× faster','How many times faster ZivSnap is than the reference mechanism.');
+    if(x=l.match(/exact path:\s*(\d+)\s*\/\s*(\d+)\s*$/))frac('b_exactpath','bench','Draws that needed the slow exact path',x[1],x[2],'Out of all benchmark draws, how many fell too close to a rounding tie for the fast path to be certain.');
+    if(x=l.match(/slow path, when taken:\s*(\d+) ns/))add('b_slow','bench','Cost of the slow path when it is taken','text',x[1]+' ns','The exact fallback is slower than the fast path but only runs on a vanishing fraction of draws.');
+    if(x=l.match(/uncertified output moved by build ([pm]):\s*(\d+)\s*\/\s*(\d+)/))frac('mv_'+x[1],'cert','Uncertified output changed by '+(x[1]==='p'?'+':'−')+'8 ulp worst-case error',x[2],x[3],'Error injected at the edge of the allowed envelope. The uncertified code changes its answer on these probes, which shows the test can detect a difference. ZivSnap does not.');
+    if(x=l.match(/(\d+) calls: ZivSnap (\d+) ms, reference mechanism (\d+) ms/)){add('ms_zs','cert','ZivSnap time for '+nfmt(x[1])+' calls','text',x[2]+' ms','Quick timing check from the test suite.');add('ms_ref','cert','Reference time for '+nfmt(x[1])+' calls','text',x[3]+' ms','The same calls on the reference mechanism.')}
+    if(x=l.match(/exact path:\s*(\d+)\s*\/\s*(\d+) boundary probes,\s*(\d+)\s*\/\s*(\d+) real draws/)){frac('ex_b','cert','Exact path on boundary probes',x[1],x[2],'Draws placed on rounding boundaries on purpose, so the slow path should fire often. It does, so that path is tested.');frac('ex_r','cert','Exact path on realistic draws',x[3],x[4],'Ordinary random draws. The slow path should almost never be needed, and it was needed 0 times.')}
+    if(x=l.match(/large f: slow path\s*(\d+)\s*\/\s*(\d+) draws,\s*(\d+)\s*\/\s*(\d+) boundary probes/)){frac('lf_r','cert','Exact path with very large inputs',x[1],x[2],'The slow-path rate does not grow with the size of the data. That was the point of the exact reduction.')}
+    if(x=l.match(/boundaries confirmed against the 60-digit reference:\s*(\d+)/))add('conf','cert','Atom boundaries confirmed against a 60-digit reference','count',+x[1],'Output boundaries of ZivSnap checked against an independent high-precision computation of the ideal mechanism.');
+    if(x=l.match(/^\s+(\d+)\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+(\d+)\s*$/))T.eta.push({B:+x[1],lam:+x[2],ref:+x[3],zs:+x[4],claim:+x[5]});
+    if(m.length+T.matrix.length+T.f5.length+T.eta.length+tests+testFail===before&&!/^(make|\$|#|Ran |OK|FAILED|=+ |-+$|\s*$)/.test(l)){ // no specific rule understood this line
+      const slug=t=>'g_'+t.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,40),note=l=>'Read from the output line "'+l.trim().slice(0,90)+'". This tab has no specific description for it.';
+      if(/^[^=]*=\s*\d+\s+\w+\s*=/.test(l)||/^\s*\w+\s*=\s*\d+\s+\w+\s*=/.test(l)){/* a parameter header such as 'B=800 lambda=1', not a measurement */}
+      else if(x=l.match(/^\s*(.{3,60}?)\s*[:=]\s*(\d[\d,]*)\s*\/\s*(\d[\d,]*)\b/)){if(!m.some(q=>q.id===slug(x[1])))frac(slug(x[1]),'other',x[1].trim(),x[2].replace(/,/g,''),x[3].replace(/,/g,''),note(l))}
+      else if(x=l.match(/^\s*(.{3,60}?)\s*[:=]\s*(-?\d[\d,]*(?:\.\d+)?)\s*(%|ns|µs|us|ms|s|x|GB|MB|KB)?\s*$/)||l.match(/^\s*([A-Za-z][^\d]{2,58}?)\s{2,}(-?\d[\d,]*(?:\.\d+)?)\s*(%|ns|µs|us|ms|s|x|GB|MB|KB)\b/)){if(!m.some(q=>q.id===slug(x[1])))add(slug(x[1]),'other',x[1].trim(),'count',+x[2].replace(/,/g,''),note(l),{unit:x[3]||''})}
+    }
+  });
+  Object.keys(sig).length&&(()=>{const tot=(sig.se_f||0)+(sig.se_u||0)+(sig.se_i||0);m.forEach(q=>{if(q.sigTotal)q.total=tot})})();
+  if(sawTests){add('tests','tests','Python tests run','count',tests,'Tests of the exact privacy-loss oracle, ZivSnap and the tooling.');add('tests_fail','tests','Python test failures','count',testFail,'Should be 0.')}
+  return {m,T};
+}
+const CCOL=i=>'var(--c'+(i%6+1)+')';
+function barRows(items,{max,log,txt}){ // items:[{name,value,i,text}]
+  const mx=max||Math.max(...items.map(x=>x.value),1e-9);
+  const w=v=>v<=0?0:log?Math.max(3,100*Math.log10(Math.max(v,1))/Math.log10(mx*1.15)):Math.max(1.5,100*v/mx);
+  return items.map(x=>`<div class="br"><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><span class="t"><span class="f" style="display:block;width:${w(x.value)}%;background:${CCOL(x.i)}"></span></span><span class="v">${esc(x.text)}</span></div>`).join('');
+}
+const legendOf=cs=>cs.length>1?`<div class="leg">${cs.map((c,i)=>`<span><i style="background:${CCOL(i)}"></i>${esc(c.name)}</span>`).join('')}</div>`:'';
+function renderResults(){
+  const el=$('res'),ts=Object.keys(RES);
+  if(!ts.length){el.innerHTML='<div class="empty">Run a target to see its results as bar charts and a table of every value, with what each one means.</div>';return}
+  const t=RES[resTarget]?resTarget:ts[ts.length-1],R=RES[t],cs=R.compilers;
+  let h=`<div class="rtabs"><span class="note" style="margin:0 4px 0 0">Run:</span>${ts.map(x=>`<button class="btn ${x===t?'on':''}" data-rt="${esc(x)}">make ${esc(x)}</button>`).join('')}</div>`;
+  // 1 - summary
+  h+=`<div class="rcard"><h3>Run summary · make ${esc(t)}</h3><p class="d">How long each compiler took to build and run this target, and whether it passed.</p>${legendOf(cs)}
+    ${barRows(cs.map((c,i)=>({name:c.name,value:c.secs,i,text:c.secs.toFixed(1)+' s · '+(c.ok?'passed':'failed (exit '+c.code+')')})),{})}</div>`;
+  // 2 - metric groups; value lookup by id per compiler
+  const order=[],meta={};cs.forEach(c=>c.parsed.m.forEach(x=>{if(!meta[x.id]){meta[x.id]=x;order.push(x.id)}}));
+  const val=(c,id)=>c.parsed.m.find(x=>x.id===id);
+  Object.keys(GROUPS).sort((a,b)=>(a==='other')-(b==='other')).forEach(g=>{
+    const ids=order.filter(id=>meta[id].g===g);if(!ids.length)return;
+    const logMax=g==='bench'?Math.max(...ids.flatMap(id=>cs.map(c=>(val(c,id)||{}).value||0)).filter(v=>v>0)):null;
+    h+=`<div class="rcard"><h3>${esc(GROUPS[g].t)}</h3><p class="d">${esc(GROUPS[g].d)}</p>${legendOf(cs)}`;
+    ids.forEach(id=>{const mt=meta[id];
+      h+=`<h4>${esc(mt.label)}</h4><p class="d">${esc(mt.desc)}</p>`;
+      const rows=cs.map((c,i)=>{const v=val(c,id);if(!v)return{name:c.name,value:0,i,text:'not reported'};
+        if(v.kind==='frac')return{name:c.name,value:100*v.value/v.total,i,text:`${nfmt(v.value)} / ${nfmt(v.total)} · ${(100*v.value/v.total).toFixed(v.value&&100*v.value/v.total<0.01?4:2)}%`};
+        if(v.kind==='ns')return{name:c.name,value:v.value,i,text:nfmt(v.value)+' ns/draw'};
+        if(v.kind==='count')return{name:c.name,value:v.value,i,text:nfmt(v.value)};
+        return{name:c.name,value:0,i,text:String(v.value)}});
+      const kind=meta[id].kind;
+      h+=kind==='text'?rows.map(r=>`<div class="br"><span class="n">${esc(r.name)}</span><span></span><span class="v">${esc(r.text)}</span></div>`).join(''):barRows(rows,{max:kind==='frac'?100:kind==='ns'?logMax:undefined,log:kind==='ns'});
+      if(kind==='ns')h+='<div class="note">log scale</div>'});
+    h+='</div>'});
+  // 3 - tables
+  cs.forEach(c=>{const T=c.parsed.T;
+    if(T.matrix.length)h+=`<div class="rcard"><h3>Which optimisation levels fuse? · ${esc(c.name)}</h3><p class="d">The floating-point instructions the compiler emitted for the privacy-critical expression at each -O level. A fused multiply-add (fmadd) means a×b+c became one instruction with one rounding instead of two.</p>
+      <table class="t2"><tr><th>Architecture</th><th>Level</th><th>Instructions emitted</th><th>Fused?</th></tr>${T.matrix.map(r=>`<tr><td>${esc(r.arch)}</td><td><code>${esc(r.opt)}</code></td><td><code>${esc(r.ops)}</code></td><td><span class="cell ${r.fused?'yes':'no'}">${r.fused?'fused':'no'}</span></td></tr>`).join('')}</table></div>`;
+    if(T.f5.length)h+=`<div class="rcard"><h3>Does the way the code is written matter? · ${esc(c.name)}</h3><p class="d">The same maths written three ways (A, B, C), tested on draws placed next to rounding boundaries. Whether fusing changes the intermediate value depends on how the expression is spelled, but never changes the final output.</p>
+      <table class="t2"><tr><th>Variant</th><th>Pre-snap values that differ</th><th>Final outputs that differ</th></tr>${T.f5.map(r=>`<tr><td><b>${r.v}</b></td><td class="num">${nfmt(r.pa)} / ${nfmt(r.pb)}</td><td class="num">${nfmt(r.oa)} / ${nfmt(r.ob)}</td></tr>`).join('')}</table></div>`;
+    if(T.eta.length)h+=`<div class="rcard"><h3>How tight is the privacy loss? · ${esc(c.name)}</h3><p class="d">The exact privacy loss above its ideal value 1/λ, measured in units of η (2⁻⁵³, one rounding step). Lower is better. "Budget" is what the original proof allows. ZivSnap stays small and flat as B grows.</p>${legendOf([{name:'Reference'},{name:'ZivSnap'},{name:'Proof budget'}])}
+      ${T.eta.map(r=>`<h4>B = ${r.B}, λ = ${r.lam}</h4>${barRows([{name:'Reference',value:r.ref,i:0,text:r.ref+' η'},{name:'ZivSnap',value:r.zs,i:1,text:r.zs+' η'},{name:'Proof budget',value:r.claim,i:2,text:r.claim+' η'}],{log:true,max:Math.max(...T.eta.map(q=>q.claim))})}`).join('')}<div class="note">log scale</div></div>`});
+  // 4 - every value, with what it means
+  h+=`<div class="rcard"><h3>Every value</h3><p class="d">All the numbers parsed from this run, what each one is, and the value from each compiler.</p><table class="t2"><tr><th>Value</th><th>What it is</th>${cs.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr>
+    ${order.map(id=>{const mt=meta[id];return `<tr><td><b>${esc(mt.label)}</b></td><td class="what">${esc(mt.desc)}</td>${cs.map(c=>{const v=val(c,id);return `<td class="num">${!v?'—':v.kind==='frac'?nfmt(v.value)+' / '+nfmt(v.total)+' ('+(100*v.value/v.total).toFixed(2)+'%)':v.kind==='ns'?nfmt(v.value)+' ns':esc(v.kind==='count'?nfmt(v.value):v.value)}</td>`}).join('')}</tr>`}).join('')||`<tr><td colspan="${2+cs.length}" class="what">This target prints no values this tab knows how to read. Its raw text is in the Output tab.</td></tr>`}</table></div>`;
+  el.innerHTML=h;el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{resTarget=b.dataset.rt;renderResults()});
+}
+// ---- local AI (optional, opt-in). Talks only to this app's /ai/* endpoints, which talk to a local Ollama.
+const AI_TOKEN='__AI_TOKEN__';
+let lastRun=null,aiState=null,aiBusy=false;
+async function ndjson(url,body,onEv){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-FMA-Token':AI_TOKEN},body:JSON.stringify(body||{})});
+  if(!r.ok){onEv({type:'error',message:'The app refused the request ('+r.status+').'});return}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(line.trim())onEv(JSON.parse(line))}}
+}
+function mdLite(t){ // just **bold**, `code`, and "- " bullets; everything is escaped first
+  const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[S(\d+)\]/g,'<a class="cite" data-s="S$1" title="Show source S$1">$1</a>');
+  let out='',inUl=false;
+  for(const l of t.split('\n')){const m=l.match(/^\s*[-*]\s+(.*)/);
+    if(m){if(!inUl){out+='<ul>';inUl=true}out+='<li>'+inl(m[1])+'</li>'}
+    else{if(inUl){out+='</ul>';inUl=false}if(l.trim())out+='<p>'+inl(l)+'</p>'}}
+  return out+(inUl?'</ul>':'');
+}
+const gb=n=>n==null?'':(n<10?n.toFixed(1):Math.round(n))+' GB';
+async function aiLoad(){
+  try{aiState=await (await fetch('/ai/status')).json()}catch(e){aiState={error:true}}
+  aiState.ready=!!(aiState.ollama&&aiState.ollama.running&&aiState.use);aiRender();
+}
+function aiRender(){
+  const el=$('ai'),a=aiState;if(aiBusy)return;
+  if(!a||a.error){el.innerHTML='<div class="card"><h3>Could not check this machine</h3><p>The app could not read its own status.</p><div class="row"><button class="btn" id="ai-retry">Try again</button></div></div>';$('ai-retry').onclick=aiLoad;return}
+  const sys=a.system;
+  const head=`<div class="ai-note">${esc(sys.os)} · ${esc(sys.arch)} · ${sys.ram_gb} GB memory${sys.vram_gb?' · '+sys.vram_gb+' GB GPU':''} · ${sys.disk_free_gb} GB disk free</div>`;
+  if(!a.capable){el.innerHTML=`<div class="card"><h3>Local AI is not available on this machine</h3><p>${esc(a.reason)}</p><p>Everything else in the app works without it.</p></div>${head}`;return}
+  if(a.ready){
+    const can=!!lastRun,web=store.get('fma.aiweb')==='1';
+    el.innerHTML=`<div class="card"><h3>Ask about this project</h3><p>Answers come only from the project's docs and code, with the passages shown so you can check them. Runs on this machine with <code>${esc(a.use)}</code>.</p>
+      <div class="row" style="flex-wrap:nowrap"><input id="ai-q" class="aiq" maxlength="500" placeholder="e.g. Why is FMA contraction safe for the privacy proof?" autocomplete="off"><button class="btn primary" id="ai-ask">Ask</button></div>
+      <div class="row"><button class="btn" id="ai-go" ${can?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Explain make ${esc(lastRun?lastRun.target:'…')}</button>${can?'':'<span class="ai-note">Run a target first to explain it.</span>'}</div>
+      <div class="row"><label class="chk"><input type="checkbox" id="ai-web" ${web?'checked':''}><span>Also search reference pages from the web: the GCC and Clang manuals and the papers this project cites. Only those fixed pages are downloaded; your question is never sent anywhere.</span></label></div>
+      ${a.upgrade&&a.upgrade!==a.use?`<div class="row"><button class="btn ghost" id="ai-up">Get a stronger model: ${esc(a.upgrade)} (${gb(a.pull_gb)})</button></div>`:''}</div>
+      <div id="ai-status" class="ai-note"></div><div id="ai-res" class="ai-out"></div><div id="ai-ver"></div><div id="ai-src"></div>
+      <div class="ai-note">AI-generated from the sources above. The checks are mechanical: they catch numbers and citations that are not in the sources, not every wrong inference.</div>${head}`;
+    $('ai-ask').onclick=()=>aiAsk($('ai-q').value);$('ai-q').onkeydown=e=>{if(e.key==='Enter')aiAsk($('ai-q').value)};
+    if(can)$('ai-go').onclick=()=>aiAsk('');
+    $('ai-web').onchange=e=>store.set('fma.aiweb',e.target.checked?'1':'0');
+    if($('ai-up'))$('ai-up').onclick=()=>aiSetup(false,a.upgrade);return}
+  if(!a.ollama.binary){
+    const ins=a.install||{};
+    el.innerHTML=`<div class="card"><h3>Explain results with a local AI (optional)</h3>
+      <p>This can explain the output and the compiler results in plain language. It needs <b>Ollama</b>, which is not installed. Everything runs on this machine; nothing is uploaded.</p>
+      <p>Recommended for this machine: <code>${esc(a.pull||'')}</code> (${gb(a.pull_gb)} download, 4-bit quantized).</p>
+      ${ins.auto?`<p>Installing will run: <code>${esc(ins.text)}</code>, then download the model.</p>
+        <div class="row"><button class="btn primary" id="ai-install">Install Ollama and ${esc(a.pull||'a model')}</button><span class="ai-note">Not now? Just ignore this tab.</span></div>`
+      :`<p>Automatic install is not available here. ${esc(ins.text||'')}</p><div class="row"><button class="btn" id="ai-retry">I installed it, check again</button></div>`}</div>${head}`;
+    if($('ai-install'))$('ai-install').onclick=()=>aiSetup(true,a.pull);if($('ai-retry'))$('ai-retry').onclick=aiLoad;return}
+  if(!a.ollama.running){
+    el.innerHTML=`<div class="card"><h3>Ollama is installed but not running</h3><p>Starting it launches the local server on this machine.</p>
+      <div class="row"><button class="btn primary" id="ai-start">Start Ollama</button></div></div>${head}`;$('ai-start').onclick=()=>aiSetup(false,null);return}
+  el.innerHTML=`<div class="card"><h3>No suitable model installed</h3><p>Ollama is running. Recommended for this machine: <code>${esc(a.pull||'')}</code> (${gb(a.pull_gb)} download).</p>
+    <div class="row"><button class="btn primary" id="ai-pull">Download ${esc(a.pull||'')}</button></div></div>${head}`;$('ai-pull').onclick=()=>aiSetup(false,a.pull);
+}
+async function aiSetup(install,model){ // install (optional) -> start server -> download model
+  aiBusy=true;const el=$('ai');
+  el.innerHTML='<div class="card"><h3 id="ai-h">Working…</h3><p id="ai-s" class="ai-note"></p><div class="bar"><i id="ai-b"></i></div><pre class="mini" id="ai-l"></pre></div>';
+  const H=t=>$('ai-h').textContent=t,L=t=>{const l=$('ai-l');l.textContent+=t+'\n';l.scrollTop=1e9},S=t=>$('ai-s').textContent=t;
+  let failed=false;const on=ev=>{if(ev.type==='log')L(ev.text);else if(ev.type==='error'){failed=true;L('✕ '+ev.message);H('Something went wrong');S(ev.message);$('ai-s').className='ai-err'}
+    else if(ev.type==='progress'){S(ev.status+(ev.total?' · '+gb(ev.completed/1e9)+' of '+gb(ev.total/1e9):''));if(ev.total)$('ai-b').style.width=(100*ev.completed/ev.total)+'%'}};
+  if(install){H('Installing Ollama…');await ndjson('/ai/install',{},on)}
+  else if(!aiState.ollama.running){H('Starting Ollama…');await ndjson('/ai/start',{},on)}
+  if(!failed&&model){H('Downloading '+model+'…');await ndjson('/ai/pull',{model},on)}
+  aiBusy=false;if(!failed){await aiLoad()}else{const r=document.createElement('div');r.className='row';r.innerHTML='<button class="btn" id="ai-back">Back</button>';$('ai').append(r);$('ai-back').onclick=aiLoad}
+}
+function renderSources(items){
+  if(!items.length){$('ai-src').innerHTML='';return}
+  $('ai-src').innerHTML=`<details class="src" id="ai-srcbox"><summary>Sources (${items.length})</summary>${items.map(i=>`<div class="sitem" id="src-${esc(i.id)}"><div class="sh2"><span class="sid">${esc(i.id)}</span>${esc(i.label)}<span class="org ${esc(i.origin)}">${esc(i.origin==='web'?'web':i.origin==='run'?'this run':'project')}</span>${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">open</a>`:''}</div><pre>${esc(i.text)}</pre></div>`).join('')}</details>`;
+}
+function renderVerify(v){
+  const el=$('ai-ver');
+  if(v.abstained){el.innerHTML=`<div class="vb none"><div><b>No answer in the sources</b><span>${v.gate?'Nothing in the project documents matched this question, so the model was not asked.':'The model found nothing in the retrieved passages that answers it.'}</span></div></div>`;return}
+  const items=[];
+  if(v.bad_numbers.length)items.push('Numbers that are not in any source: <b>'+v.bad_numbers.map(esc).join(', ')+'</b>');
+  if(v.bad_citations.length)items.push('Citations that do not exist: '+v.bad_citations.map(i=>'S'+i).join(', '));
+  if(v.uncited.length)items.push(v.uncited.length+' sentence(s) with no citation');
+  if(v.weak.length)items.push(v.weak.length+' sentence(s) that share few words with the source they cite');
+  el.innerHTML=v.ok?`<div class="vb ok"><div><b>Checked against the sources</b><span>Every number and citation appears in the passages below${v.attempts>1?' (the first draft failed a check and was rewritten once)':''}.</span></div></div>`
+    :`<div class="vb warn"><div><b>Verify before trusting this</b><ul>${items.map(x=>'<li>'+x+'</li>').join('')}</ul></div></div>`;
+}
+async function aiAsk(q){
+  if(aiBusy)return;q=(q||'').trim();if(!q&&!lastRun)return;
+  aiBusy=true;['ai-go','ai-ask'].forEach(i=>{if($(i))$(i).disabled=true});
+  const res=$('ai-res');let txt='';res.innerHTML='';$('ai-ver').innerHTML='';$('ai-src').innerHTML='';
+  $('ai-status').textContent='Searching the project documents…';
+  const web=!!($('ai-web')&&$('ai-web').checked);
+  await ndjson('/ai/ask',{question:q,run:lastRun,web},ev=>{
+    if(ev.type==='status')$('ai-status').textContent=ev.text;
+    else if(ev.type==='sources')renderSources(ev.items);
+    else if(ev.type==='token'){$('ai-status').textContent='';txt+=ev.text;res.innerHTML=mdLite(txt)}
+    else if(ev.type==='retry'){txt='';res.innerHTML='';$('ai-status').textContent='A check failed, so the answer is being rewritten: '+ev.reason}
+    else if(ev.type==='verify')renderVerify(ev);
+    else if(ev.type==='error')res.innerHTML+='<p class="ai-err">'+esc(ev.message)+'</p>'});
+  $('ai-status').textContent='';
+  res.querySelectorAll('a.cite').forEach(a=>a.onclick=()=>{const b=$('ai-srcbox');if(!b)return;b.open=true;
+    document.querySelectorAll('.sitem.hl').forEach(x=>x.classList.remove('hl'));const t=$('src-'+a.dataset.s);if(t){t.classList.add('hl');t.scrollIntoView({block:'nearest'})}});
+  aiBusy=false;['ai-go','ai-ask'].forEach(i=>{if($(i))$(i).disabled=i==='ai-go'&&!lastRun});
+}
+aiLoad();renderResults();
+// light / dark theme: explicit choice is remembered, otherwise follow the system
+function setTheme(t,save){
+  document.documentElement.dataset.theme=t;if(save)store.set('fma.theme',t);
+  const to=t==='dark'?'light':'dark';$('theme').title='Switch to '+to+' theme';$('theme').setAttribute('aria-label','Switch to '+to+' theme');
+}
+$('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
+setTheme(document.documentElement.dataset.theme,false);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{if(!store.get('fma.theme'))setTheme(e.matches?'dark':'light',false)});
+// minimize / restore the two floating panels; remembered between launches
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+function apply(id,min){
+  $(id).classList.toggle('min',min);$('fab-'+id).classList.toggle('on',min);store.set('fma.'+id,min?'min':'open');
+  const open=x=>!$(x).classList.contains('min');
+  $('stage').className=open('side')?'o-side':open('pipe')?'o-pipe':'o-none';
+}
+function panel(id,min,refit=true){ // accordion: opening one minimizes the other
+  apply(id,min);if(!min)apply(id==='pipe'?'side':'pipe',true);
+  if(refit)setTimeout(()=>window.fitGraph&&window.fitGraph(),260);
+}
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>panel(b.dataset.min,true));
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>panel(b.dataset.open,false));
+{ // restore saved state; if both were saved open (older state), the controls win
+  const was=id=>store.get('fma.'+id)==='min',side=was('side');
+  apply('side',side);apply('pipe',was('pipe')||!side);
+}
+// terminal: four sub-menus (tabs) in one bottom-left panel
+function termTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===name));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='t-'+name));store.set('fma.tab',name);
+}
+function termMin(min,refit=true){
+  $('term').classList.toggle('min',min);$('fab-term').classList.toggle('on',min);
+  $('stage').dataset.term=min?'min':'open';store.set('fma.term',min?'min':'open');
+  if(refit)setTimeout(()=>window.fitGraph&&window.fitGraph(),260);
+}
+// drag the top edge to make the terminal taller or shorter; remembered; double-click resets
+(function(){
+  const g=$('grip'),term=$('term'),root=document.documentElement,MIN=170,top=()=>Math.max(MIN,innerHeight-128);
+  const set=h=>{h=Math.round(Math.min(top(),Math.max(MIN,h)));root.style.setProperty('--th',h+'px');return h};
+  let sy=0,sh=0,raf=0;
+  const refit=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>window.fitGraph&&window.fitGraph())};
+  g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);sy=e.clientY;sh=term.offsetHeight;term.classList.add('drag');document.body.classList.add('resizing')};
+  g.onpointermove=e=>{if(!g.hasPointerCapture(e.pointerId))return;set(sh+(sy-e.clientY));refit()};
+  const end=e=>{if(!term.classList.contains('drag'))return;term.classList.remove('drag');document.body.classList.remove('resizing');store.set('fma.th',String(term.offsetHeight));refit()};
+  g.onpointerup=end;g.onpointercancel=end;
+  g.ondblclick=()=>{root.style.removeProperty('--th');store.set('fma.th','');setTimeout(()=>window.fitGraph&&window.fitGraph(),50)};
+  g.onkeydown=e=>{const d=e.key==='ArrowUp'?24:e.key==='ArrowDown'?-24:0;if(!d)return;e.preventDefault();store.set('fma.th',String(set(term.offsetHeight+d)));refit()};
+  const saved=+store.get('fma.th');if(saved)set(saved);
+  addEventListener('resize',()=>{if(root.style.getPropertyValue('--th'))set(term.offsetHeight);window.fitGraph&&window.fitGraph()});
+})();
+function openTerm(tab){if(tab)termTab(tab);if($('term').classList.contains('min'))termMin(false)}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>termTab(t.dataset.tab));
+$('termmin').onclick=()=>termMin(true);$('fab-term').onclick=()=>openTerm();
+termTab(store.get('fma.tab')||'sel');termMin(store.get('fma.term')!=='open',false);
+function set(id,step,txt){$(id).textContent=txt;$(step).classList.add('done')}
+function metrics(l){let m;
+  if(m=l.match(/^differing:\s*(\d+)\s*\/\s*(\d+)/))set('m-f2','s3',`${(100*m[1]/m[2]).toFixed(2)}% of draws differ`);
+  if(m=l.match(/outputs\s+differing\s*:\s*(\d+)\s*\/\s*(\d+)/))set('m-f3','s4',`${m[1]} / ${Number(m[2]).toLocaleString()} outputs differ`);
+  if(m=l.match(/unfused strictly closer:\s*(\d+)/))set('m-se','s5',`unfused closer: ${m[1]} times`);
+  if(/fmadd/.test(l)&&!l.startsWith('off'))set('m-f1','s2','fmadd emitted');
+  if(m=l.match(/(\d+) checks, (\d+) failures/))set('m-or','s6',`${m[1]} checks, ${m[2]} failures`);
+  if(m=l.match(/exact path:\s*(\d+)\s*\/\s*(\d+) boundary probes,\s*(\d+)\s*\/\s*(\d+) real draws/))
+    set('m-zs','s7',`${m[3]} / ${Number(m[4]).toLocaleString()} real draws used the slow path`);
+  if(/Ran \d+ tests/.test(l))set('m-or','s6',l.trim());
+}
+</script>
+</body>
+</html>

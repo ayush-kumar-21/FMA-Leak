@@ -7,6 +7,22 @@ Compiler Design project. Proposal: `docs/proposal/Review-1_FMA-Leak.docx`.
 
 ---
 
+## Scope: what this project is
+
+The research question is how a **compiler floating-point transformation affects a differential-privacy guarantee**.
+Everything on the main line serves it: the experiments (`make probe`, `make signed`), the exact realized-ε oracle
+(`make oracle`), the signed-error criterion and its checker (`make check`), the audits of deployed libraries, **ZivSnap**
+(a snapping mechanism whose output does not depend on the compiler, `make certified`, `make bench`), and compiler
+discovery to run all of it on every compiler on a machine. The graph UI only *shows* those results.
+
+A general-purpose editor (project explorer, a make-rules editor, a graph of any project) was built and then deliberately
+**kept off the main line** because it is not about the research. It is preserved, unmodified, on the branch
+`extras/editor` (`git checkout extras/editor`), and can be brought back with `git revert` of the four revert commits.
+
+Demo outline that stays on the claim: `docs/66-demo.md`.
+
+---
+
 ## The claim
 
 **Differential privacy needs a *signed* error criterion, and every existing
@@ -20,6 +36,31 @@ Accuracy tooling (BMOA, FLiT, Verificarlo, VERROU) measures `|error|`. For
 privacy the sign decides everything: error-*decreasing* transformations are
 safe, error-*increasing* ones are not. Privacy researchers never ask what the
 toolchain delivers; numerics researchers never sign the error.
+
+## Live project graph (the UI)
+
+```sh
+make graph      # http://localhost:8777 in your browser
+make app        # the same UI in its own window (needs `uv`; falls back to the browser if no native web view)
+```
+
+Every file, make target and phase is a node, with what it is. The buttons run the real targets and stream
+their output. You get: a step-by-step execution trace over the graph; a **Detailed results** tab with bar
+charts and a table of every value and what it means; **compiler discovery** (every C compiler on the machine,
+run the same target on several and compare); a light/dark theme; a terminal you can drag taller.
+
+An optional **Explain with AI** tab answers questions about the project with a local model through Ollama, from
+the project's own documents, with citations and mechanical checks. It is off until you ask, it installs nothing
+without a confirmation showing the exact command, and its accuracy has been measured and is limited:
+`docs/63-local-ai.md`, `docs/64-rag.md`.
+
+**Windows.** Build and run from an MSYS2 UCRT64 shell (`pacman -S make mingw-w64-ucrt-x86_64-gcc
+mingw-w64-ucrt-x86_64-mpfr mingw-w64-ucrt-x86_64-python`), then `make graph` or `make app`. MinGW-w64 GCC and clang
+are discovered; MSVC is listed but unsupported (the Makefiles use GCC/Clang options). The step-by-step trace needs
+MSYS `make`; with another `make` the run still works, without the trace. Compilers installed under a path with a
+space are listed as unusable, because the Makefiles do not quote `$(GCC)`. Local-AI install uses `winget`.
+*Honest status: this support was written and unit-tested by simulation on macOS. It has not been run on a Windows
+machine by the author; the `reproduce-windows` CI job is the first real test and is informational until it passes.*
 
 ## Status
 

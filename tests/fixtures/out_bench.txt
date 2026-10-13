@@ -1,0 +1,8 @@
+B=800 lambda=1
+  reference (MPFR log every call)      1676.2 ns/draw
+  fast, uncertified, naive               14.8 ns/draw
+  fast, uncertified, same arithmetic      7.9 ns/draw
+  ZivSnap (certified)                     5.8 ns/draw   exact path: 0 / 20971520
+  always-exact mode                     888.6 ns/draw   (no certification branch)
+  ZivSnap vs reference: 290x faster;  certification overhead (vs same arithmetic): -2.1 ns (-27%)
+  slow path, when taken: 2060 ns per call (2660 of 400020 near-tie draws)

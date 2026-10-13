@@ -1,0 +1,138 @@
+[
+ {
+  "q": "Which disclosure finding should be sent first, and why?",
+  "kind": "answer",
+  "expect": [
+   "diffprivlib|support mismatch",
+   "void|only one|first"
+  ]
+ },
+ {
+  "q": "What eta does smartnoise-core's redefine_epsilon use, and what does the addition actually deliver?",
+  "kind": "answer",
+  "expect": [
+   "118",
+   "53"
+  ]
+ },
+ {
+  "q": "How many atom boundaries moved under reassociation?",
+  "kind": "answer",
+  "expect": [
+   "2\\s*/\\s*16|2 of 16"
+  ]
+ },
+ {
+  "q": "Is there a live exploit for the diffprivlib support mismatch?",
+  "kind": "answer",
+  "expect": [
+   "\\bnot\\b|\\bno\\b|n't",
+   "exploit"
+  ]
+ },
+ {
+  "q": "Which two compilers does the ledger compare for contraction behaviour?",
+  "kind": "answer",
+  "expect": [
+   "GCC",
+   "clang"
+  ]
+ },
+ {
+  "q": "Does the signed-error criterion predict reassociation to be safe or unsafe?",
+  "kind": "answer",
+  "expect": [
+   "unsafe|error-increasing"
+  ]
+ },
+ {
+  "q": "Who is the first disclosure draft addressed to?",
+  "kind": "answer",
+  "expect": [
+   "diffprivlib|IBM"
+  ]
+ },
+ {
+  "q": "At what ratio of B to lambda does the eta gap in finding 3 stop being negligible?",
+  "kind": "answer",
+  "expect": [
+   "10⁹|10\\^9|10\\*\\*9|10 ?9"
+  ]
+ },
+ {
+  "q": "How does the disclosure draft describe the severity of the support mismatch?",
+  "kind": "answer",
+  "expect": [
+   "not exploitable|not urgent|void|not a live exploit"
+  ]
+ },
+ {
+  "q": "In which direction does smartnoise-core's get_closest_multiple_of_lambda round ties?",
+  "kind": "answer",
+  "expect": [
+   "away from zero"
+  ]
+ },
+ {
+  "q": "What is the probability of the distinguishing output in the first finding?",
+  "kind": "answer",
+  "expect": [
+   "10⁻³²³|10\\^-323|10\\^\\{-323\\}"
+  ]
+ },
+ {
+  "q": "Does anything in the disclosure drafts warrant requesting an embargo?",
+  "kind": "answer",
+  "expect": [
+   "\\bnone\\b|\\bno\\b|not"
+  ]
+ },
+ {
+  "q": "What CVE identifier was assigned to the diffprivlib issue?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How many days did the maintainers take to reply to the first disclosure?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Which MSVC version was the project tested with?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What is the realized epsilon of smartnoise-core at B=5000?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How many output atoms does ZivSnap produce at B=50 and lambda=5?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How long did the exact oracle take on a 64-core server?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What speed-up did ZivSnap achieve on an NVIDIA GPU?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What is the email address of the diffprivlib maintainers?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What is the reported epsilon of Google's library at B=100?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What is Covington's implementation speed in nanoseconds per draw?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What did the smartnoise-core maintainers say in their reply?",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Which university does the author study at?",
+  "kind": "unanswerable"
+ }
+]

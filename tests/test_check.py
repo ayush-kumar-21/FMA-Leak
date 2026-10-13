@@ -80,6 +80,10 @@ class BuildCheck(unittest.TestCase):
         self.assertIn("X87_EXCESS_PRECISION", [x.code for x in f])
         self.assertTrue(any(x.fatal for x in f))
 
+    def test_arm64_scalar_float_is_not_x87(self):
+        f = check.check_build_asm("\tfmul\td0, d1, d2\n\tfadd\td0, d0, d3\n")
+        self.assertEqual(f, [])
+
     def test_fast_math_flag_is_flagged(self):
         f = check.check_flags(["-O2", "-ffast-math"])
         self.assertIn("FAST_MATH", [x.code for x in f])

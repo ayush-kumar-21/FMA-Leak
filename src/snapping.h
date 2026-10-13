@@ -62,4 +62,42 @@ unsigned snap_check_params(double B, double lambda);
 double snap_sum(const double *x, int n, double B, double lambda,
                 double Lambda, int S, double U);
 
+/* ---- ZivSnap: a compiler-invariant snapping mechanism ------------------------
+
+   snap_mechanism above is a transcription of the spec, and so inherits the spec's
+   slack: its output depends on how the compiler rounded the pre-snap value, and
+   the proof accounts for that with eta terms. ZivSnap removes the dependence.
+
+   It returns the output of the IDEAL mechanism -- clamp(round(clamp(f) + S*lambda*ln U))
+   evaluated in exact real arithmetic -- for every input, under any build whose
+   arithmetic stays inside a stated error envelope (see SNAP_ENV in snapping.c:
+   libm log within 8 ulp, every + and * within 1 ulp, which covers contraction,
+   x87 excess precision, and double rounding).
+
+   How: f is split exactly into Lambda*c_int + c_frac, so only w = c_frac + noise
+   (c_frac < Lambda) is computed in floating point, together with an absolute
+   error bound err. If w is farther than err from a rounding tie the answer is
+   certified. Otherwise (probability ~ 2^-46 per call, for ANY f and B) it is
+   decided exactly, with
+   MPFR interval arithmetic and directed rounding, doubling precision until the
+   interval rounds to a single value. y is irrational, so it never sits exactly
+   on a rounding boundary and the loop terminates.
+
+   *exact is set to 1 when the slow path was taken (NULL allowed).
+   Preconditions: snap_check_params(B, lambda) == 0 and Lambda a power of two. */
+double snap_mechanism_zs(double f, double B, double lambda, double Lambda,
+                         int S, double U, int *exact);
+
+/* Always the exact path: identical output to snap_mechanism_zs, but every call goes
+   through MPFR, so there is no certification branch whose outcome depends on f(D).
+   ~100x slower than the fast path. MPFR's own timing is not guaranteed constant, so
+   this removes the designed data-dependent branch, not every timing variation. */
+double snap_mechanism_exact(double f, double B, double lambda, double Lambda,
+                            int S, double U);
+
+/* The same fast path with NO certification: what a plain libm implementation
+   does. Present so the experiments can show the difference, not for use. */
+double snap_mechanism_fast(double f, double B, double lambda, double Lambda,
+                           int S, double U);
+
 #endif

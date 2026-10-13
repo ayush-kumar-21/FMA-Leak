@@ -1,0 +1,5 @@
+B=800 lambda=1
+frobnicator speed: 123 ms
+widgets processed: 40 / 50
+some prose with no numbers at all
+Ran 3 tests in 0.1s

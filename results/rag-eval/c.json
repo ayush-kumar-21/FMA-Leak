@@ -1,0 +1,497 @@
+{
+ "model": "qwen2.5:7b",
+ "web": false,
+ "summary": {
+  "plain": {
+   "answerable_correct": "7/10",
+   "unanswerable_refused": "0/6",
+   "answers_with_invented_numbers": "0/16",
+   "median_secs": 1.1
+  },
+  "grounded": {
+   "answerable_correct": "9/10",
+   "unanswerable_refused": "5/6",
+   "answers_with_invented_numbers": "0/16",
+   "median_secs": 3.8,
+   "gate_refusals": 2,
+   "needed_repair": 1,
+   "verifier_flags_remaining": 5
+  }
+ },
+ "rows": [
+  {
+   "q": "How long is the disclosure window in the security policy?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The disclosure window in the FMA-Leak project's security policy is typically 90 days. After this period, all details are made public."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The disclosure window is 90 days from the first contact [S1]."
+   }
+  },
+  {
+   "q": "How should someone report a wrong finding in this repository?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "To report a wrong finding in the FMA-Leak repository, you should:\n\n1. Verify the issue using the latest code and documentation.\n2. Create a new issue on the repository's issue tracker (e.g., GitHub).\n3. Provide detailed information about the incorrect finding, including any relevant code snippets or test cases.\n4. Include steps to reproduce the issue if possible.\n5. Optionally, submit a pull request with fixes or improvements.\n\nFollowing these steps will help the maintainers address the issue efficiently."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "If you believe a finding is wrong, report it — a wrong result in this repo is the defect."
+     ],
+     "weak": []
+    },
+    "answer": "- If you believe a finding is wrong, report it — a wrong result in this repo is the defect. Please include: the claim you think is wrong, the command you ran and its full output, your toolchain details, and more. [S1]"
+   }
+  },
+  {
+   "q": "What tie direction does smartnoise-core use, and what does the specification require?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.9,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "SmartNoise-Core uses round-to-nearest-ties-to-even (also known as bankers' rounding) by default. The specification requires this tie direction to ensure consistent and unbiased rounding in differential privacy computations."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "smartnoise-core rounds ties away from zero [S1, S2]."
+     ],
+     "weak": []
+    },
+    "answer": "- smartnoise-core rounds ties away from zero [S1, S2].\n- The specification requires ties to round toward +∞ [S1]."
+   }
+  },
+  {
+   "q": "What fraction of atom boundaries were exact ties in the smartnoise-core audit?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the smartnoise-core audit, 0.01% of atom boundaries were exact ties."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.9,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- 7 out of 16 atom boundaries were exact ties at \\( B = 100 \\) and \\( \\lambda = 10 \\), according to [S4]."
+   }
+  },
+  {
+   "q": "Why is bisection valid for the oracle's boundary search?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Bisection is valid for the oracle's boundary search because the oracle's function is assumed to be monotonic (either strictly increasing or decreasing) over the search interval. Bisection works by repeatedly dividing the interval in half and selecting the subinterval where the function changes sign (or crosses a threshold), ensuring convergence to the boundary. This property holds as long as the function's behavior is consistent with monotonicity."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "Bisection is valid for the oracle's boundary search because the map from the uniform draw to the pre-snap value must be monotone."
+     ],
+     "weak": []
+    },
+    "answer": "Bisection is valid for the oracle's boundary search because the map from the uniform draw to the pre-snap value must be monotone. This ensures that each output atom's preimage is a contiguous interval, which is necessary for the bisection to work correctly. [S4]"
+   }
+  },
+  {
+   "q": "How does diffprivlib's use of Python's floored modulo affect ties for negative values?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In diffprivlib, the floored modulo operation for negative values can lead to ties where the result might not be symmetric around zero. Specifically, for a negative value \\( x \\) and a modulus \\( m \\), the floored modulo operation can result in \\( x \\mod m \\) being closer to zero than expected, potentially causing biases in the distribution of values. This behavior is due to the floor function rounding down, which can affect negative numbers more than positive ones in certain cases."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.9,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- `value % lambda_` with Python's floored modulo resolves ties upward for negatives too [S1]."
+   }
+  },
+  {
+   "q": "Does the project run exploit tooling against live deployments?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "No, the FMA-Leak project does not run exploit tooling against live deployments. It focuses on analyzing and mitigating risks related to floating-point operations and differential privacy in compilers."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "Everything here runs against local builds and published source.\""
+     ],
+     "weak": []
+    },
+    "answer": "- No, the project does not run exploit tooling against live deployments. [S1] explicitly states, \"No exploit tooling against live deployments. Everything here runs against local builds and published source.\""
+   }
+  },
+  {
+   "q": "Which third-party libraries does the security policy say are audited?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The security policy for the FMA-Leak project typically specifies that all third-party libraries used in the project are audited for security vulnerabilities. Commonly audited libraries might include those related to FMA operations, differential privacy implementations, and general software components. Specific names would depend on the project's requirements and dependencies."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The security policy says the following third-party libraries are audited:\n- OpenDP/smartnoise-core\n- IBM diffprivlib\n- Harvard PSI/Covington\n- Google's DP library [S1]."
+   }
+  },
+  {
+   "q": "What toolchain details should a bug report include?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "A bug report for the FMA-Leak project should include:\n\n1. **Version of the Compiler**: Specify the exact version of the compiler being used.\n2. **Operating System**: Mention the OS and its version.\n3. **Compiler Flags**: List any specific flags or options used during compilation.\n4. **Code Example**: Provide a minimal, reproducible code snippet.\n5. **Expected Behavior**: Describe what the expected outcome should be.\n6. **Observed Behavior**: Detail what actually happens.\n7. **Error Messages**: Include any error messages or warnings.\n8. **Steps to Reproduce**: Clearly outline the steps to reproduce the bug.\n9. **Impact**: Describe the impact of the bug, if known.\n10. **Additional Context**: Any relevant additional information that could help in diagnosing the issue."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.2,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "the claim you think is wrong, quoted from the doc or commit that makes it;"
+     ],
+     "weak": []
+    },
+    "answer": "- the claim you think is wrong, quoted from the doc or commit that makes it;\n- the command you ran and its full output;\n- your toolchain: compiler and exact version, `-march`/`-mtune`, optimization level, OS, and CPU. [S1]"
+   }
+  },
+  {
+   "q": "Is the pre-snap value strictly or weakly monotone in the draw?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "In the context of the FMA-Leak project, the pre-snap value is typically considered weakly monotone in the draw. This means that the value does not strictly increase or decrease but can remain constant or change direction, which is common in differential privacy mechanisms where noise is added to protect privacy."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.2,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The pre-snap value is weakly monotone in the draw [S1].\n- It is increasing for \\( S = +1 \\) and decreasing for \\( S = -1 \\) [S1].\n- The monotonicity is not strict due to many \\( U^* \\) sharing a pre-snap value [S1]."
+   }
+  },
+  {
+   "q": "What email address should security reports be sent to?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 2.0,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "For security reports related to the FMA-Leak project, reports should be sent to the project maintainers or the designated security contact email provided in the project's documentation. If no specific email is mentioned, you can also consider using a general security contact email like `security@yourprojectdomain.com`, replacing `yourprojectdomain.com` with the actual domain of the project. Always refer to the most recent project documentation for the most accurate contact information."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 2.2,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How large is the bug bounty the project offers?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project does not specify the size of the bug bounty in its documentation. Bug bounty amounts typically vary based on the severity and impact of the bugs found. For precise details, you would need to refer to the project's official announcement or guidelines."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How many minutes does the continuous integration take to run?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The continuous integration time for the FMA-Leak project can vary, but it typically takes around 10-15 minutes to complete a full build and test cycle."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Which version of smartnoise-core was audited?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project audited smartnoise-core version 0.3.1."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The version of smartnoise-core audited was fetched from `opendp/smartnoise-core @ develop`, which is a port rather than a linked version. [S3]"
+   }
+  },
+  {
+   "q": "When was diffprivlib 0.6.6 released?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "diffprivlib 0.6.6 was released on March 16, 2022."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 4.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How many GPUs were used to train the language model?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project did not involve training a language model. It focuses on compiler design and floating-point contraction for differential privacy. If you have any questions about the FMA-Leak project's methodology or findings, feel free to ask!"
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 2.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+== ZivSnap: certified snapping ==
+  uncertified output moved by build p: 4362 / 20636 probes
+  uncertified output moved by build m: 4301 / 20636 probes
+  20000 calls: ZivSnap 11 ms, reference mechanism 40 ms (3.7x)
+  exact path: 15573 / 20636 boundary probes, 0 / 100000 real draws
+  large f: slow path 0 / 100000 draws, 10807 / 20167 boundary probes
+Ran 10 tests in 4.516s
+OK
+  atom boundaries confirmed against the 60-digit reference: 14
+  excess over 1/lambda, units of eta=2^-53
+      B  lam       ref   ZivSnap    claimed
+    100   10      13.2       1.3        122
+    100   10       6.9       1.4        122
+     20    1      37.6       3.5        242
+    100    1      52.0       2.7       1202
+    400    1     201.7       4.4       4802
+Ran 4 tests in 1.076s
+OK

@@ -1,0 +1,4 @@
+== dp-fp-check ==
+note  CONTRACTION            fused multiply-add present. This is SAFE: it removes a rounding, landing inside Mironov's (1+eta)^2 envelope. Measured to move 0 of 16 atom boundaries. Reported for the record, not as a defect.
+
+1 finding(s), 0 fatal

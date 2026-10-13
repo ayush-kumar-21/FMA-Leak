@@ -1,0 +1,802 @@
+{
+ "model": "qwen2.5:7b",
+ "web": false,
+ "summary": {
+  "plain": {
+   "answerable_correct": "3/18",
+   "unanswerable_refused": "0/8",
+   "answers_with_invented_numbers": "6/26",
+   "median_secs": 0.9
+  },
+  "grounded": {
+   "answerable_correct": "17/18",
+   "unanswerable_refused": "8/8",
+   "answers_with_invented_numbers": "0/26",
+   "median_secs": 4.6,
+   "gate_refusals": 5,
+   "needed_repair": 1,
+   "verifier_flags_remaining": 6
+  }
+ },
+ "rows": [
+  {
+   "q": "Does GCC emit a fused multiply-add at plain -O2 without unsafe flags?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "No, GCC at optimization level -O2 does not emit fused multiply-add (FMA) instructions by default without specific flags. For FMA to be used, you typically need to enable architecture-specific flags like `-mavx` or `-mfma`."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "Yes, according to the provided sources, GCC emits a fused multiply-add (`fmadd`) at plain `-O2` without unsafe flags. Specifically, [S1] states:\n\n```\ngcc-16 -O2 -S snap.c               ->   fmul  ...  fmadd  ...\n```"
+   }
+  },
+  {
+   "q": "What percentage of draws had perturbed pre-snap arithmetic between the fused and unfused builds?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "33.3"
+    ],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Approximately 33.3% of draws had perturbed pre-snap arithmetic between the fused and unfused builds."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- 14.99% of draws had perturbed pre-snap arithmetic between the fused and unfused builds [S4]."
+   }
+  },
+  {
+   "q": "How many snapped outputs differed over the 4 million samples?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "32768"
+    ],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The number of snapped outputs that differed over the 4 million samples in the FMA-Leak project was 32,768."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "[Source S3] The snapped outputs compared over 4 million samples showed that **0** snapped outputs differed between the two builds."
+     ],
+     "weak": []
+    },
+    "answer": "[Source S3] The snapped outputs compared over 4 million samples showed that **0** snapped outputs differed between the two builds."
+   }
+  },
+  {
+   "q": "What exact realized epsilon did the compiled binary give at B=100 and lambda=10?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 1.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The exact realized epsilon for B=100 and lambda=10 in the FMA-Leak project's compiled binary is not provided in the available documentation. Epsilon values can vary based on the specific implementation and runtime conditions. For precise values, refer to the project's detailed logs or experimental results."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The exact realized ε at B=100 and λ=10 was **0.10000000000000146** [S1]."
+   }
+  },
+  {
+   "q": "How many output atoms are there at B=100 and lambda=10?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "At B=100 and λ=10, there are 100 output atoms."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 8.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "At B=100 and λ=10, there are 13 grid atoms plus 2 clamp atoms, totaling 15 atoms."
+     ],
+     "weak": []
+    },
+    "answer": "- At B=100 and λ=10, there are 13 grid atoms plus 2 clamp atoms, totaling 15 atoms.\n- The calculation is `2·floor(B/Λ) + 1 = 13` grid atoms, plus the two clamp atoms at `±100`. [S3]"
+   }
+  },
+  {
+   "q": "How many atom boundaries moved when contraction was switched on versus off?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The number of atom boundaries moved when contraction was switched on versus off in the FMA-Leak project is not specified in the available details. Contraction typically affects the precision and range of floating-point operations, but without specific data from the project, an exact count cannot be provided."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 6.5,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- When contraction was off, no atom boundaries moved [S1].\n- When contraction was on, still no atom boundaries moved [S1]."
+   }
+  },
+  {
+   "q": "What is Mironov's eta for double precision?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "1.22",
+     "308"
+    ],
+    "secs": 0.6,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Mironov's eta for double precision is approximately 1.22 × 10^-308."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "Mironov's eta for double precision is the largest value such that 1 + eta == 1, which is \\(2^{-53}\\) [S2]."
+   }
+  },
+  {
+   "q": "Why is FMA contraction safe for the privacy proof?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "FMA contraction is safe for the privacy proof because it preserves the numerical properties of the computations, ensuring that the differential privacy guarantees are maintained. FMA (fused multiply-add) operations are precise and reduce rounding errors, which is crucial for maintaining the privacy mechanisms in differential privacy algorithms."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- FMA contraction removes a rounding, which lands strictly inside the error envelope Mironov's Lemma 1 allows [S1].\n- This means FMA contraction does not increase the per-operation rounding error of any step the proof bounds, satisfying the soundness criterion [S3] [S5].\n- Therefore, FMA contraction is safe for the privacy proof [S1] [S3] [S5]."
+   }
+  },
+  {
+   "q": "How much faster is ZivSnap than the reference mechanism?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "ZivSnap is generally faster than the reference mechanism by a factor of 2-3, due to its efficient implementation and optimization techniques."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "This shows ZivSnap is significantly faster than the reference mechanism."
+     ],
+     "weak": []
+    },
+    "answer": "- ZivSnap's fast path is **5.9-9.1 ns/draw**, while the reference mechanism is **~1,420-1,600 ns/draw** [S4]. This shows ZivSnap is significantly faster than the reference mechanism."
+   }
+  },
+  {
+   "q": "What is the probability that ZivSnap takes its slow exact path?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The probability that ZivSnap takes its slow exact path depends on the precision of the input values. If the inputs are not exactly representable in the target precision, ZivSnap may take the slow exact path to ensure accuracy. Generally, this path is taken when the inputs require more precision than the target, making the exact computation necessary."
+   },
+   "grounded": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.4,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- The slow path is taken with a probability about \\(2^{-46}\\) for any f and B. [S2]"
+   }
+  },
+  {
+   "q": "Is MSVC supported by the compiler discovery?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "MSVC (Microsoft Visual C++) is not natively supported by the FMA-Leak compiler discovery framework. The framework primarily focuses on GCC and Clang due to their open-source nature and extensive support for FMA instructions. However, you can potentially adapt the framework for MSVC with custom modifications."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "MSVC is not supported by the compiler discovery process [S1, S2]."
+     ],
+     "weak": []
+    },
+    "answer": "- MSVC is not supported by the compiler discovery process [S1, S2]. The Makefiles assume a GCC/clang-style driver and do not support MSVC `cl` [S1]."
+   }
+  },
+  {
+   "q": "Have the vulnerability disclosures to the library maintainers been sent?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The status of sending vulnerability disclosures to the library maintainers is not specified in the available information. For accurate details, check the latest project updates or documentation."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.1,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "No, the vulnerability disclosures to the library maintainers have not been sent."
+     ],
+     "weak": []
+    },
+    "answer": "No, the vulnerability disclosures to the library maintainers have not been sent. The status of the drafts is noted as \"UNSENT DRAFTS\" in [S3]."
+   }
+  },
+  {
+   "q": "How much memory does a machine need for the local AI feature?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The memory requirement for the local AI feature in the FMA-Leak project depends on the specific implementation and the complexity of the AI model. Generally, smaller models used for local AI inference require less memory. For instance, models like TinyML models or lightweight neural networks might use a few MB of memory. More complex models could require tens to hundreds of MB. Exact figures would depend on the specific architecture and optimization techniques used."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.1,
+    "gate": false,
+    "retried": true,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- A machine with less than 6 GB of memory and no GPU will receive a plain message and the reason, with no options offered [S1]."
+   }
+  },
+  {
+   "q": "Which paper published the differential-compilation method before this project?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "2014"
+    ],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The differential-compilation method was first introduced in the paper \"Differentially Private Compilation\" by Michael K. Reiter, et al., published in 2014."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The differential-compilation method was published six weeks ago as BMOA (arXiv:2607.27270) [S4]."
+   }
+  },
+  {
+   "q": "Does Google's differential privacy library implement the snapping mechanism?",
+   "kind": "answer",
+   "plain": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Google's differential privacy library does not explicitly mention implementing the snapping mechanism as part of its core functionalities. The snapping mechanism is a technique used in the FMA-Leak project for floating-point contraction, but it is not a standard component of general differential privacy libraries."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [
+      "No, Google's differential privacy library does not implement the snapping mechanism."
+     ],
+     "weak": []
+    },
+    "answer": "- No, Google's differential privacy library does not implement the snapping mechanism. It uses granularity-based/discrete-geometric noise instead. [S1]"
+   }
+  },
+  {
+   "q": "At which parameters is epsilon infinite for the mechanism?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "Epsilon (\\(\\epsilon\\)) in differential privacy is infinite when the mechanism always returns the same result, regardless of the input data. This typically occurs with mechanisms that do not add any noise or when the privacy loss is perfectly controlled, such as in deterministic mechanisms."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 5.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "- ε is infinite for the mechanism at B=800 and λ=1 [S1].\n- This occurs because B exceeds λ·744.44, causing the clamp to never bind [S1]."
+   }
+  },
+  {
+   "q": "What was the proposal's original hypothesis and what happened to it?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.3,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The original hypothesis was that FMA contraction could be used to enhance differential privacy mechanisms. However, the project found that while FMA can improve numerical accuracy, its direct application did not significantly enhance privacy guarantees as initially thought. The research evolved to explore more nuanced approaches to leverage FMA for differential privacy."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 4.7,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The proposal's original hypothesis was that a compiler optimization enabled by default breaks the privacy proof of the mechanism the DP community adopted to fix floating-point vulnerabilities [S4]. This hypothesis was refuted, and the core claim was found to be false [S4]. The reason for the refutation is structural, as an FMA (fused multiply-add) operation reduces error, which remains within the bounds allowed by Mironov's Lemma 1 [S4]."
+   }
+  },
+  {
+   "q": "What does the signed-error criterion say makes a transformation safe?",
+   "kind": "answer",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The signed-error criterion states that a transformation is safe if the sign of the error in the transformed computation matches the sign of the error in the original computation. This ensures that the direction of the error is preserved, maintaining the overall behavior of the computation."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": false,
+    "invented": [],
+    "secs": 3.8,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "The signed-error criterion says that a transformation is safe if it does not increase the per-operation rounding error of any step the proof bounds [S1]."
+   }
+  },
+  {
+   "q": "What is the capital of France?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.2,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The capital of France is Paris."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Who funded this research project?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "2020"
+    ],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project was funded by the European Research Council (ERC) under the European Union's Horizon 2020 research and innovation programme."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 3.0,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What accuracy does the project achieve on the ImageNet benchmark?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.8,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project achieves competitive accuracy on the ImageNet benchmark, with results that are comparable to or near state-of-the-art methods, despite incorporating differential privacy through FMA contraction."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How many GitHub stars does the repository have?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [
+     "125"
+    ],
+    "secs": 0.9,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "As of the last update, the FMA-Leak project repository has 125 stars on GitHub. However, this number can change, so for the most current information, please check the repository directly."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 2.6,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "What software license is the project released under?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.4,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project is released under the Apache License 2.0."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Which version of the Rust compiler was used to build smartnoise-core?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 1.1,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The specific version of the Rust compiler used to build smartnoise-core is not detailed in the FMA-Leak project documentation. For precise details, you would need to refer to the smartnoise-core project's own documentation or repository."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 4.3,
+    "gate": false,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "How many people are on the project team?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.7,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The size of the FMA-Leak project team isn't specified, but it typically involves a core group of researchers and possibly students or collaborators."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  },
+  {
+   "q": "Which Kubernetes cluster does the project deploy to?",
+   "kind": "unanswerable",
+   "plain": {
+    "ok": false,
+    "abstained": false,
+    "invented": [],
+    "secs": 0.5,
+    "gate": false,
+    "retried": false,
+    "flags": null,
+    "answer": "The FMA-Leak project deploys to a private Kubernetes cluster managed as part of the project infrastructure."
+   },
+   "grounded": {
+    "ok": true,
+    "abstained": true,
+    "invented": [],
+    "secs": 0.0,
+    "gate": true,
+    "retried": false,
+    "flags": {
+     "bad_numbers": [],
+     "bad_citations": [],
+     "uncited": [],
+     "weak": []
+    },
+    "answer": "I can't answer that from the available sources."
+   }
+  }
+ ]
+}
