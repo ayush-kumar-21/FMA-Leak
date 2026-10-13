@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import ai, compilers, plat, rules, workspace
+import ai, compilers, plat, rules
 PORT = int(os.environ.get("PORT", 8777))
 SKIP = {".git", ".build", "__pycache__", "node_modules"}
 TARGETS = ["test", "probe", "signed", "oracle", "check", "matrix", "certified", "bench", "reproduce"]  # whitelist
@@ -155,11 +155,9 @@ def find_gcc():
 MARK = "@@TRACE@@ "
 
 
-def tracer(ids=None):
-    """cmd -> ids of the files that recipe line touches, matched by file name. `ids` are relative file paths: by
-    default this project's graph nodes, or any workspace's files."""
-    if ids is None:
-        ids = [n["id"] for n in build()["nodes"] if n["type"] not in ("target", "phase")]
+def tracer():
+    """cmd -> ids of the graph nodes that recipe line touches, matched by file name."""
+    ids = [n["id"] for n in build()["nodes"] if n["type"] not in ("target", "phase")]
     pats = []
     for i in ids:
         base = Path(i).name
@@ -180,8 +178,6 @@ def tracer(ids=None):
 # the page we serve contains. Without it, any web page open in the user's browser could POST
 # to localhost and trigger an install.
 TOKEN = secrets.token_urlsafe(24)
-WS_LOCK = threading.Lock()
-WS = workspace.Workspace(ROOT)          # the folder the editor works in; starts as this project
 _cc_cache, _cc_lock = None, threading.Lock()
 RUN_LOCK = threading.Lock()   # runs share .build/ (the Python tests load libraries from it), so one at a time
 
@@ -219,56 +215,6 @@ class H(BaseHTTPRequestHandler):
         # blocks DNS-rebinding: the Host header must name this machine
         return (self.headers.get("Host") or "").split(":")[0] in ("127.0.0.1", "localhost", "[::1]")
 
-    def _json(self, status, obj):
-        b = json.dumps(obj).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b)))
-        self.send_header("Cache-Control", "no-store"); self.end_headers()
-        self.wfile.write(b)
-
-    def _fs(self, path, body):
-        """/fs/*: the editor's file operations. Every one goes through Workspace, which refuses anything outside the
-        open folder; the caller has already checked the token and Host."""
-        global WS
-        try:
-            if path == "/fs/state":
-                return self._json(200, {"root": str(WS.root), "name": WS.name, "isProject": WS.root == ROOT.resolve(), "project": str(ROOT.resolve()),
-                                        "recents": workspace.recents(), "templates": {k: {"label": v["label"], "about": v["about"]}
-                                                                                      for k, v in workspace.TEMPLATES.items()},
-                                        "home": str(Path.home()), "sep": os.sep})
-            if path == "/fs/browse":
-                return self._json(200, workspace.browse(body.get("path") or None, bool(body.get("hidden"))))
-            if path == "/fs/open":
-                ws = workspace.Workspace(body.get("path", ""))
-                with WS_LOCK:
-                    WS = ws
-                return self._json(200, {"root": str(ws.root), "name": ws.name, "recents": workspace.remember(ws.root)})
-            if path == "/fs/new":
-                dest = workspace.new_project(body.get("parent", ""), body.get("name", ""), body.get("template", ""))
-                ws = workspace.Workspace(dest)
-                with WS_LOCK:
-                    WS = ws
-                return self._json(200, {"root": str(ws.root), "name": ws.name, "recents": workspace.remember(ws.root)})
-            ws = WS
-            if path == "/fs/list":
-                return self._json(200, {"path": body.get("path", ""), "entries": ws.list(body.get("path", ""))})
-            if path == "/fs/read":
-                return self._json(200, ws.read(body.get("path", "")))
-            if path == "/fs/write":
-                return self._json(200, ws.write(body.get("path", ""), body.get("content"), body.get("eol", "lf"),
-                                                body.get("mtime"), bool(body.get("force")), bool(body.get("bom"))))
-            if path == "/fs/create":
-                return self._json(200, ws.create(body.get("path", ""), body.get("type", "")))
-            if path == "/fs/rename":
-                return self._json(200, ws.rename(body.get("path", ""), body.get("to", "")))
-            if path == "/fs/delete":
-                return self._json(200, ws.delete(body.get("path", "")))
-            return self._json(404, {"error": "No such operation."})
-        except workspace.WorkspaceError as e:
-            return self._json(e.status, {"error": e.message})
-        except OSError as e:
-            return self._json(500, {"error": "%s: %s" % (type(e).__name__, e.strerror or e)})
-
     def _stream(self, events):
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson"); self.send_header("Cache-Control", "no-cache")
@@ -281,22 +227,15 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
-        if not u.path.startswith(("/ai/", "/custom/", "/fs/")):
+        if not u.path.startswith(("/ai/", "/custom/")):
             self.send_error(404); return
         if not self._local_host() or not secrets.compare_digest(self.headers.get("X-FMA-Token", ""), TOKEN):
             self.send_error(403); return
         n = int(self.headers.get("Content-Length") or 0)
-        limit = (workspace.MAX_FILE * 2 + 4096) if u.path == "/fs/write" else (1 << 20)
-        if n > limit:
-            self.send_error(413); return
         try:
-            body = json.loads(self.rfile.read(n) or b"{}")
+            body = json.loads(self.rfile.read(min(n, 1 << 20)) or b"{}")
         except ValueError:
             self.send_error(400); return
-        if not isinstance(body, dict):
-            self.send_error(400); return
-        if u.path.startswith("/fs/"):
-            return self._fs(u.path, body)
         if u.path == "/custom/run":
             text, goals = body.get("rules"), body.get("goals", [])
             if not isinstance(text, str) or not isinstance(goals, list) or not all(isinstance(g, str) for g in goals):
@@ -310,14 +249,10 @@ class H(BaseHTTPRequestHandler):
                 tmo = int(body.get("timeout") or rules.DEFAULT_TIMEOUT)
             except (TypeError, ValueError):
                 tmo = rules.DEFAULT_TIMEOUT
-            ws = WS
-            label = str(body.get("label") or "Makefile")[:80]
             self._stream(rules.execute(
-                text=text, goals=[g.strip() for g in goals], include=None, make=make, label=label,
-                shell=plat.trace_shell(ROOT, make), gcc=chosen, env=cc_env(cc) if cc else None, root=ws.root,
-                match=tracer(ws.files()) if ws.root != ROOT.resolve() else tracer(),
-                project_targets=({n["id"][5:] for n in build()["nodes"] if n["id"].startswith("make:")}
-                                 if ws.root == ROOT.resolve() else set()),
+                text=text, goals=[g.strip() for g in goals], include=bool(body.get("include", True)), make=make,
+                shell=plat.trace_shell(ROOT, make), gcc=chosen, env=cc_env(cc) if cc else None, root=ROOT, match=tracer(),
+                project_targets={n["id"][5:] for n in build()["nodes"] if n["id"].startswith("make:")},
                 dry=bool(body.get("dry")), timeout=tmo, lock=RUN_LOCK))
         elif u.path == "/custom/stop":
             self._stream(iter([{"type": "stopped" if rules.stop(str(body.get("id", ""))) else "error",
