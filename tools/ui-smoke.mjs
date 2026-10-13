@@ -43,20 +43,5 @@ try {
     setTheme('dark',true);setTheme('light',true);panel('pipe',false);panel('side',false);return JSON.stringify({o,errs:__errs.slice()})})()`));
   const tabsOk = Object.values(tabs.o).every(Boolean) && tabs.errs.length === 0;
   console.log((tabsOk ? 'ok   ' : 'FAIL ') + 'tabs, theme, panels' + (tabs.errs.length ? '  JS errors: ' + tabs.errs.join('; ') : ''));
-  // the rules editor: write rules, run them, check the path, the error line, the dry run and Stop
-  const edr = JSON.parse(await ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),idle=async()=>{for(let i=0;i<120&&ED.busy;i++)await w(250)};
-    const set=(t,g,inc)=>{const a=document.getElementById('ed-ta');a.value=t;a.dispatchEvent(new Event('input'));document.getElementById('ed-goals').value=g;document.getElementById('ed-inc').checked=!!inc};
-    const o={};document.getElementById('edbtn').click();await w(500);o.opened=edOpen();
-    set('a:\\n\\t@echo A\\nb: a\\n\\t@echo B\\nc: b\\n\\t@echo C\\n','c',false);
-    document.getElementById('ed-run').click();await idle();o.order=ED.order.join('>');o.states=Object.values(ED.state).join(',');o.pill=document.getElementById('ed-pill').textContent;
-    document.getElementById('ed-dry').click();await idle();o.dry=document.getElementById('ed-pill').textContent;
-    set('first:\\n    echo spaces\\n','first',false);document.getElementById('ed-run').click();await idle();
-    o.diagLine=ED.diags.length&&ED.diags[0].line;o.errPill=document.getElementById('ed-pill').textContent;
-    set('slow:\\n\\t@sleep 61\\n','slow',false);document.getElementById('ed-run').click();await w(1200);o.busy=ED.busy;
-    document.getElementById('ed-stop').click();await idle();o.stopped=document.getElementById('ed-pill').textContent;
-    document.getElementById('ed-close').click();o.closed=!edOpen();o.errs=__errs.slice();return JSON.stringify(o)})()`));
-  const edOk = edr.opened && edr.order === 'a>b>c' && /^done(,done)*$/.test(edr.states) && edr.pill === 'Passed' && edr.dry === 'Preview ready'
-    && edr.diagLine === 2 && /Failed/.test(edr.errPill) && edr.busy === true && edr.stopped === 'Stopped' && edr.closed && edr.errs.length === 0;
-  console.log((edOk ? 'ok   ' : 'FAIL ') + 'rules editor' + (edOk ? '' : '  ' + JSON.stringify(edr)));
-  done(bad || !tabsOk || !edOk ? 1 : 0);
+  done(bad || !tabsOk ? 1 : 0);
 } catch (e) { console.error('FAIL', e.message); done(1); }

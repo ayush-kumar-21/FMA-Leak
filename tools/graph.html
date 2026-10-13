@@ -142,45 +142,6 @@ button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1
 #info li:hover{background:var(--line2);color:var(--fg)}#info li b{font-weight:500;color:var(--faint);margin-right:4px}
 pre{margin:0;flex:1;min-height:120px;background:var(--term);color:var(--term-fg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
  font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto;white-space:pre-wrap}
-/* rules editor */
-#editor{left:24px;right:24px;top:84px;bottom:24px;z-index:9;display:flex;flex-direction:column;min-height:0;transform-origin:top center}
-#editor.min{opacity:0;pointer-events:none;transform:scale(.98) translateY(-8px)}
-#editor .ph{gap:10px}#editor .ph h2{flex:none;margin:0}
-.edwarn{padding:7px 16px;background:#fef3c7;color:#92400e;font-size:11.5px;border-bottom:1px solid var(--line)}
-:root[data-theme=dark] .edwarn{background:#3a2a0a;color:#fbbf24}
-.edbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
-.edbar label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:11.5px}
-.edbar select{max-width:210px}.edbar select,.edbar input[type=text]{height:30px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:12px -apple-system,system-ui,sans-serif;outline:none}
-.edbar input[type=text]{width:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.edbar select:focus,.edbar input:focus{border-color:var(--accent)}
-.edbar .grow{flex:1}.edbar input[type=checkbox]{accent-color:var(--accent)}
-.edbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.edL{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line)}
-.edwrap{flex:1;min-height:0;display:flex;position:relative;background:var(--term)}
-#ed-gut{flex:none;width:50px;padding:12px 0;overflow:hidden;text-align:right;color:var(--faint);font:12px/20px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--line2);user-select:none;border-right:1px solid var(--line)}
-#ed-gut .ln{height:20px;padding-right:8px;white-space:nowrap}#ed-gut .ln i{font-style:normal;margin-right:4px;display:inline-block;width:10px;text-align:center}
-#ed-gut .ln.warn{color:#b45309}#ed-gut .ln.bad{color:var(--bad);font-weight:700}#ed-gut .ln.run{color:var(--accent);font-weight:700}#ed-gut .ln.ok{color:var(--ok)}#ed-gut .ln.fail{color:var(--bad);font-weight:700}
-#ed-ta{flex:1;min-width:0;resize:none;border:0;outline:0;padding:12px 14px;background:transparent;color:var(--term-fg);font:13px/20px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;tab-size:4}
-.eddiag{max-height:116px;overflow:auto;border-top:1px solid var(--line);font-size:11.5px}.eddiag:empty{display:none}
-.eddiag div{padding:5px 14px;display:flex;gap:8px;cursor:pointer}.eddiag div:hover{background:var(--line2)}.eddiag .bad{color:var(--bad)}.eddiag .warn{color:#b45309}.eddiag b{flex:none}
-.edR{display:flex;flex-direction:column;min-height:0;min-width:0}
-.edtabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line)}.edtabs .tab{display:inline-flex}
-.edpane{display:none;flex:1;min-height:0;overflow:auto}.edpane.on{display:flex;flex-direction:column}
-#ed-path{flex:1;min-height:150px;overflow:auto;padding:10px}#ed-path svg{display:block}
-#ed-path .nd rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}#ed-path .nd text{fill:var(--fg);font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace}
-#ed-path .nd.rule rect{stroke:var(--accent)}#ed-path .nd.project rect{stroke:var(--accent);stroke-dasharray:4 3}#ed-path .nd.file rect{stroke-dasharray:2 3}#ed-path .nd.file text{fill:var(--mute);font-weight:500}
-#ed-path .nd.run rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5;animation:ring 1s infinite}
-#ed-path .nd.done rect{fill:var(--ok-soft);stroke:var(--ok)}#ed-path .nd.fail rect{fill:var(--bad-soft);stroke:var(--bad);stroke-width:2.5}#ed-path .nd.skip{opacity:.5}
-#ed-path .bg circle{fill:var(--accent)}#ed-path .bg text{fill:#fff;font:700 9px -apple-system,system-ui,sans-serif;text-anchor:middle;stroke:none}
-#ed-path .chip rect{fill:var(--line2);stroke:none}#ed-path .chip text{fill:var(--mute);font:500 9.5px ui-monospace,SFMono-Regular,Menlo,monospace}
-#ed-path path.ed{fill:none;stroke:var(--line);stroke-width:1.6}#ed-path path.ed.on{stroke:var(--accent);stroke-width:2}
-#ed-path marker path{fill:var(--faint)}
-#ed-steps{margin:0;padding:6px 14px 12px;list-style:none;font-size:11.5px;border-top:1px solid var(--line);max-height:42%;overflow:auto}
-#ed-steps li{display:flex;gap:9px;padding:2px 0}#ed-steps .n{flex:none;width:20px;color:var(--faint);text-align:right}#ed-steps .t{flex:none;color:var(--accent);font-weight:600;min-width:70px}
-#ed-steps code{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);word-break:break-all}
-#ed-out{margin:0;flex:1;border:0;border-radius:0}
-.edfoot{display:flex;gap:10px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}
-.edfoot .pill{padding:2px 10px;border-radius:99px;background:var(--line2);font-weight:600}.edfoot .pill.run{background:var(--accent-soft);color:var(--accent)}.edfoot .pill.ok{background:var(--ok-soft);color:var(--ok)}.edfoot .pill.bad{background:var(--bad-soft);color:var(--bad)}
-@media (max-width:900px){.edbody{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.edL{border-right:0;border-bottom:1px solid var(--line)}}
 /* resizable terminal */
 #term{height:var(--th,min(340px,46vh));max-height:calc(100vh - 128px)}
 #term.drag{transition:none!important}
@@ -275,7 +236,6 @@ svg.lo text.f:not(.show){opacity:0}
   <div><h1>FMA-Leak</h1><p>Breaking differential privacy through default compiler floating-point contraction</p></div>
  </div>
   <div class="legend" id="legend"></div>
-  <button class="ib" id="edbtn" title="Rules editor: write your own make rules and watch the path" aria-label="Open the rules editor" style="width:36px;height:36px;border-radius:10px;box-shadow:var(--shadow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 10l-2 2 2 2M14 10l2 2-2 2"/></svg></button>
   <button class="ib" id="theme" title="Switch theme" aria-label="Switch theme"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
  </div><div class="hint">Scroll to zoom · drag to pan · double-click to reset</div>
 
@@ -333,31 +293,6 @@ svg.lo text.f:not(.show){opacity:0}
    <div class="pane" id="t-out"><pre id="log"></pre></div>
    <div class="pane" id="t-ai"><div id="ai"><div class="ai-note">Checking this machine…</div></div></div>
   </div>
- </div>
- <div class="panel min" id="editor" role="dialog" aria-label="Rules editor">
-  <div class="ph"><h2>Rules editor</h2><span class="ai-note" style="flex:1">Write make rules. Run them and see the path they take.</span>
-   <button class="ib" id="ed-close" title="Close (Esc)" aria-label="Close the rules editor"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
-  <div class="edwarn">These rules run as shell commands on this computer, with your permissions, in the project folder. Only run rules you understand.</div>
-  <div class="edbar">
-   <label>Example <select id="ed-ex"></select></label>
-   <label>Run <input type="text" id="ed-goals" placeholder="first rule" spellcheck="false" autocomplete="off" title="Rule names to run, separated by spaces. Empty runs the first rule."></label>
-   <label>Compiler <select id="ed-cc" title="Sets $(GCC) for the rules"></select></label>
-   <label title="Adds the project's Makefile: its variables ($(GCC), $(CF), $(OUT)) and targets (test, probe, ...) become available to your rules"><input type="checkbox" id="ed-inc" checked> Use the project's Makefile</label>
-   <label>Limit <select id="ed-tmo"><option value="30">30 s</option><option value="120" selected>2 min</option><option value="600">10 min</option></select></label>
-   <span class="grow"></span>
-   <button class="btn" id="ed-dry" title="Show the path without running the commands. (make still evaluates $(shell ...) calls, and runs lines that call $(MAKE).)">Dry run</button>
-   <button class="btn" id="ed-stop" disabled><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop</button>
-   <button class="btn primary" id="ed-run" title="Run (Cmd/Ctrl+Enter)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Run</button>
-  </div>
-  <div class="edbody">
-   <div class="edL"><div class="edwrap"><div id="ed-gut"></div><textarea id="ed-ta" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Makefile rules"></textarea></div><div class="eddiag" id="ed-diag"></div></div>
-   <div class="edR">
-    <div class="edtabs"><button class="tab on" data-ed="path">Path</button><button class="tab" data-ed="out">Output</button><span class="grow" style="flex:1"></span><button class="btn ghost" id="ed-fix" title="Turn leading spaces on recipe lines into a Tab" style="display:none;padding:3px 10px">Fix indentation</button></div>
-    <div class="edpane on" id="edp-path"><div id="ed-path"></div><ol id="ed-steps"></ol></div>
-    <div class="edpane" id="edp-out"><pre id="ed-out"></pre></div>
-   </div>
-  </div>
-  <div class="edfoot"><span class="pill" id="ed-pill">Ready</span><span id="ed-msg">A rule is a name, a colon, its prerequisites, then commands indented with a Tab.</span></div>
  </div>
  <button class="ib fab on" id="fab-term" title="Show terminal" aria-label="Show terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2.5L7 15"/><path d="M13 15h4"/></svg></button>
  </div>
@@ -755,140 +690,6 @@ async function aiAsk(q){
   aiBusy=false;['ai-go','ai-ask'].forEach(i=>{if($(i))$(i).disabled=i==='ai-go'&&!lastRun});
 }
 aiLoad();renderResults();
-// ---- rules editor: write make rules, run them, watch the path
-const EXAMPLES=[
- {name:'Hello: a path of three rules',goals:'report',inc:false,text:['# Each rule depends on the one before it. make runs them in dependency order.','greet:','\t@echo "hello from greet"','','build: greet','\t@echo "building"','','report: build','\t@echo "done"',''].join('\n')},
- {name:'Fused vs unfused assembly',goals:'compare',inc:true,text:['# Compile the privacy-critical code twice and compare the instructions the compiler emitted.','# $(GCC) is the compiler chosen above; $(BREW_CF) comes from the project Makefile.','fused:','\t$(GCC) -O2 -Isrc $(BREW_CF) -S src/snapping.c -o .build/my_fused.s','','unfused:','\t$(GCC) -O2 -ffp-contract=off -Isrc $(BREW_CF) -S src/snapping.c -o .build/my_unfused.s','','compare: fused unfused','\t@echo "fused ops:   $$(grep -ciE \'fmadd|fmsub|vfmadd\' .build/my_fused.s)"','\t@echo "unfused ops: $$(grep -ciE \'fmadd|fmsub|vfmadd\' .build/my_unfused.s)"',''].join('\n')},
- {name:'Run project targets in my own order',goals:'experiments',inc:true,text:['# test, probe and signed are targets from the project Makefile (turn on "Use the project\'s Makefile").','experiments: test probe signed','\t@echo "all three experiments finished"',''].join('\n')},
- {name:'Two paths that join',goals:'ship',inc:false,text:['left:','\t@echo "left branch"','','right:','\t@echo "right branch"','','ship: left right','\t@echo "joined"',''].join('\n')},
-];
-const ED={runId:null,busy:false,nodes:{},edges:[],order:[],steps:[],state:{},files:{},diags:[],lines:{},goals:[],dry:false,out:''};
-const edOpen=()=>!$('editor').classList.contains('min');
-function edOpenWin(open){
-  $('editor').classList.toggle('min',!open);
-  if(open){if(!ED.init)edInit();setTimeout(()=>$('ed-ta').focus(),60)}
-}
-function edInit(){
-  ED.init=true;const g=k=>store.get('fma.rules.'+k);
-  $('ed-ex').innerHTML='<option value="">Load an example…</option>'+EXAMPLES.map((e,i)=>`<option value="${i}">${esc(e.name)}</option>`).join('');
-  const usable=CC.filter(c=>c.usable),first=[...ccSel][0];
-  $('ed-cc').innerHTML='<option value="">Project default</option>'+usable.map(c=>`<option value="${esc(c.id)}" title="${esc(c.path)}">${esc(c.name)} (${esc(c.path.split(/[\\/]/).slice(-3,-1).join('/'))})</option>`).join('');
-  $('ed-cc').value=usable.some(c=>c.id===first)?first:'';
-  const saved=g('text');$('ed-ta').value=saved!=null?saved:EXAMPLES[0].text;
-  $('ed-goals').value=g('goals')!=null?g('goals'):(saved==null?EXAMPLES[0].goals:'');
-  $('ed-inc').checked=saved==null?EXAMPLES[0].inc:g('inc')!=='0';$('ed-tmo').value=g('tmo')||'120';
-  edGutter();edDrawPath();
-}
-function edSave(){store.set('fma.rules.text',$('ed-ta').value);store.set('fma.rules.goals',$('ed-goals').value);store.set('fma.rules.inc',$('ed-inc').checked?'1':'0');store.set('fma.rules.tmo',$('ed-tmo').value)}
-// instant checks: a recipe line indented with spaces is the classic mistake ("missing separator")
-const RULE_RE=/^([^\s#:=\t\\][^:=#]*?)\s*:(?![:=])\s*(.*)$/,ASSIGN_RE=/^\s*[\w.]+\s*[:+?!]?=/;
-function edAnalyse(text){
-  const lines=text.split('\n'),warn={},rules={};let inRule=false,cont=false;
-  lines.forEach((l,i)=>{const n=i+1;
-    if(cont){cont=/\\\s*$/.test(l);return}
-    if(l.startsWith('\t')){cont=/\\\s*$/.test(l);return}
-    const m=RULE_RE.exec(l);
-    if(m&&!ASSIGN_RE.test(m[2])){inRule=true;m[1].split(/\s+/).forEach(t=>{if(!(t in rules))rules[t]=n});cont=/\\\s*$/.test(l);return}
-    if(inRule&&/^ +\S/.test(l)&&!/^ *#/.test(l)){warn[n]='starts with spaces. A recipe line (a command under a rule) must start with a Tab.';return}
-    if(l.trim()&&!/^\s*#/.test(l))inRule=false;
-  });
-  return {warn,rules};
-}
-function edGutter(){
-  const ta=$('ed-ta'),n=ta.value.split('\n').length,A=edAnalyse(ta.value);ED.lines=A.rules;ED.warn=A.warn;
-  const bad=new Set(ED.diags.map(d=>d.line));let h='';
-  for(let i=1;i<=n;i++){const st=ED.lineState&&ED.lineState[i];
-    const cls=bad.has(i)?'bad':st||(A.warn[i]?'warn':'');
-    const sym=cls==='bad'||cls==='fail'?'●':cls==='warn'?'!':cls==='run'?'▶':cls==='ok'?'✓':'';
-    h+=`<div class="ln ${cls}"><i>${sym}</i>${i}</div>`}
-  $('ed-gut').innerHTML=h;$('ed-gut').scrollTop=ta.scrollTop;
-  const items=[...ED.diags.map(d=>['bad',d.line,d.text]),...Object.entries(A.warn).filter(([l])=>!bad.has(+l)).map(([l,t])=>['warn',+l,t])];
-  $('ed-diag').innerHTML=items.slice(0,40).map(([k,l,t])=>`<div class="${k}" data-l="${l}"><b>Line ${l}</b><span>${esc(t)}</span></div>`).join('');
-  $('ed-diag').querySelectorAll('div').forEach(d=>d.onclick=()=>{const L=+d.dataset.l,ls=ta.value.split('\n');let pos=0;for(let i=0;i<L-1;i++)pos+=ls[i].length+1;ta.focus();ta.setSelectionRange(pos,pos+ls[L-1].length)});
-  $('ed-fix').style.display=Object.keys(A.warn).length?'':'none';
-}
-function edFix(){
-  const ta=$('ed-ta'),A=edAnalyse(ta.value),ls=ta.value.split('\n');
-  Object.keys(A.warn).forEach(n=>{ls[n-1]=ls[n-1].replace(/^ +/,'\t')});
-  ta.value=ls.join('\n');ED.diags=[];edGutter();edSave();
-}
-// ---- the path diagram
-function edGraph(g){ED.nodes={};ED.edges=g.edges.slice();g.nodes.forEach(n=>ED.nodes[n.id]=Object.assign({},n));ED.order=[];ED.state={};ED.files={};ED.steps=[]}
-function edAdd(id,kind){if(!ED.nodes[id])ED.nodes[id]={id,label:id,kind:kind||'rule'}}
-function edDrawPath(){
-  const ids=Object.keys(ED.nodes);
-  if(!ids.length){$('ed-path').innerHTML='<div class="ai-note" style="padding:8px">Run or dry-run to see the path: each rule lights up as it runs, in order, with the project files its commands touch.</div>';return}
-  const into={};ED.edges.forEach(e=>{if(ED.nodes[e.from]&&ED.nodes[e.to])(into[e.to]??=[]).push(e.from)});
-  const depth={},stack=new Set(),d=id=>{if(id in depth)return depth[id];if(stack.has(id))return 0;stack.add(id);const v=(into[id]||[]).length?1+Math.max(...into[id].map(d)):0;stack.delete(id);return depth[id]=v};
-  ids.forEach(d);
-  const cols={};ids.forEach(id=>(cols[depth[id]]??=[]).push(id));
-  const W=id=>Math.max(70,Math.min(190,ED.nodes[id].label.length*7.4+26)),H=30,GAPX=56;
-  const chipsOf=id=>{const n=(ED.files[id]||new Set()).size;return Math.min(n,3)+(n>3?1:0)};      // a node's height grows with the files listed under it
-  const maxW=Math.max(...ids.map(W)),pos={};let width=24,height=24;
-  Object.keys(cols).map(Number).sort((a,b)=>a-b).forEach(c=>{let y=20;cols[c].forEach(id=>{pos[id]={x:24+c*(maxW+GAPX),y};y+=H+chipsOf(id)*14+28});width=Math.max(width,24+c*(maxW+GAPX)+maxW+24);height=Math.max(height,y)});
-  let svg=`<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>`;
-  ED.edges.forEach(e=>{const a=pos[e.from],b=pos[e.to];if(!a||!b)return;const x1=a.x+W(e.from),y1=a.y+H/2,x2=b.x,y2=b.y+H/2,mx=(x1+x2)/2,on=ED.state[e.to]&&ED.state[e.to]!=='skip'&&(ED.state[e.from]==='done'||ED.nodes[e.from].kind!=='rule');
-    svg+=`<path class="ed ${on?'on':''}" marker-end="url(#arr)" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`});
-  ids.forEach(id=>{const n=ED.nodes[id],p=pos[id],w=W(id),st=ED.state[id]||'',ord=ED.order.indexOf(id)+1,files=[...(ED.files[id]||[])];
-    svg+=`<g class="nd ${n.kind} ${st}"><rect x="${p.x}" y="${p.y}" width="${w}" height="${H}" rx="9"/><text x="${p.x+w/2}" y="${p.y+19}" text-anchor="middle">${esc(n.label.length>24?n.label.slice(0,23)+'…':n.label)}</text></g>`;
-    if(ord)svg+=`<g class="bg"><circle cx="${p.x}" cy="${p.y}" r="9"/><text x="${p.x}" y="${p.y+3.2}">${ord}</text></g>`;
-    files.slice(0,3).forEach((f,i)=>{const fw=Math.min(w,f.length*5.6+14);svg+=`<g class="chip"><rect x="${p.x}" y="${p.y+H+4+i*14}" width="${fw}" height="12" rx="4"/><text x="${p.x+5}" y="${p.y+H+13.5+i*14}">${esc(f.length>26?'…'+f.slice(-25):f)}</text></g>`});
-    if(files.length>3)svg+=`<g class="chip"><text x="${p.x+2}" y="${p.y+H+13.5+3*14}">+${files.length-3} more files</text></g>`});
-  $('ed-path').innerHTML=svg+'</svg>';
-}
-function edSteps(){
-  $('ed-steps').innerHTML=ED.steps.slice(-400).map(s=>`<li><span class="n">${s.n}</span><span class="t">${esc(s.target||'(before the first rule)')}</span><code title="${esc(s.cmd)}">${esc(s.cmd.length>240?s.cmd.slice(0,239)+'…':s.cmd)}</code></li>`).join('');
-  $('ed-steps').scrollTop=1e9;
-}
-function edLineState(map){ED.lineState=map;edGutter()}
-function edPill(txt,cls){const p=$('ed-pill');p.textContent=txt;p.className='pill '+(cls||'')}
-function edBusy(b){ED.busy=b;['ed-run','ed-dry'].forEach(i=>$(i).disabled=b);$('ed-stop').disabled=!b}
-async function edRun(dry){
-  if(ED.busy)return;edSave();
-  const text=$('ed-ta').value,goals=$('ed-goals').value.trim().split(/\s+/).filter(Boolean);
-  ED.diags=[];ED.lineState={};ED.out='';$('ed-out').textContent='';ED.dry=dry;edBusy(true);edPill(dry?'Previewing…':'Running…','run');$('ed-msg').textContent=dry?'Dry run: the commands are shown, not executed.':'';
-  edGutter();let lastT=null,failed=false,gotStart=false;
-  const setLine=(t,st)=>{const l=ED.lines[t];if(l){ED.lineState=Object.assign({},ED.lineState,{[l]:st});edGutter()}};
-  const finishPrev=()=>{if(lastT&&ED.state[lastT]==='run'){ED.state[lastT]='done';setLine(lastT,'ok')}};
-  await ndjson('/custom/run',{rules:text,goals,include:$('ed-inc').checked,cc:$('ed-cc').value||null,dry,timeout:+$('ed-tmo').value},ev=>{
-    if(ev.type==='start'){gotStart=true;ED.runId=ev.id;edGraph(ev.graph);ED.goals=ev.goals;edDrawPath();edSteps();edTab('path');if(!ev.traced&&!ev.dry)$('ed-msg').textContent='The per-command step list is unavailable with this make (it needs MSYS2 make and sh). The path of rules still works.'}
-    else if(ev.type==='target'){finishPrev();edAdd(ev.name);ED.edges.filter(e=>e.to===ev.name).forEach(e=>{if(ED.nodes[e.from]&&ED.nodes[e.from].kind!=='rule')ED.state[e.from]='done'});
-      ED.state[ev.name]='run';ED.order.push(ev.name);lastT=ev.name;setLine(ev.name,'run');edDrawPath()}
-    else if(ev.type==='step'){ED.steps.push({n:ED.steps.length+1,target:ev.target,cmd:ev.cmd});
-      if(ev.target&&ev.nodes.length){edAdd(ev.target);const set=(ED.files[ev.target]??=new Set());ev.nodes.forEach(f=>set.add(f));edDrawPath()}edSteps()}
-    else if(ev.type==='out'){ED.out+=ev.text+'\n';if(ED.out.length>400000)ED.out=ED.out.slice(-300000);$('ed-out').textContent=ED.out;$('ed-out').scrollTop=1e9}
-    else if(ev.type==='diag'){ED.diags.push(ev);edGutter()}
-    else if(ev.type==='error'){failed=true;edPill('Not run','bad');$('ed-msg').textContent=ev.message}
-    else if(ev.type==='done'){
-      const ok=ev.code===0&&!ev.reason;
-      if(lastT&&ED.state[lastT]==='run'){ED.state[lastT]=ok||dry?'done':'fail';setLine(lastT,ok||dry?'ok':'fail')}
-      ED.edges.forEach(e=>{if(ED.nodes[e.from]&&ED.nodes[e.from].kind!=='rule'&&ED.state[e.to]==='done'&&!ED.state[e.from])ED.state[e.from]='done'});
-      Object.keys(ED.nodes).forEach(id=>{if(!ED.state[id])ED.state[id]='skip'});
-      const why={timeout:'Timed out',stopped:'Stopped','output limit':'Stopped: too much output'}[ev.reason];
-      edPill(why||(dry?'Preview ready':ok?'Passed':'Failed (exit '+ev.code+')'),why||!ok&&!dry?'bad':'ok');
-      const ran=ED.order.length?` · ${ED.order.length} rule${ED.order.length>1?'s':''} ${dry?'would run':'ran'}: ${ED.order.join(' → ')}`
-        :ok||dry?' · no rule ran (everything is up to date, or the goal has no commands)'
-        :ED.diags.length?` · make stopped before running anything: line ${ED.diags[0].line}, ${ED.diags[0].text}`:' · make stopped before running anything; see Output';
-      $('ed-msg').textContent=(dry?'Dry run, the commands were shown, not executed. ':'')+ev.secs+' s'+ran;
-      if(!ok&&!dry&&ED.diags.length===0)edTab('out');edDrawPath()}
-  });
-  ED.runId=null;edBusy(false);if(!gotStart&&!failed)edPill('Not run','bad');edGutter();
-}
-async function edStop(){if(!ED.runId)return;$('ed-stop').disabled=true;await ndjson('/custom/stop',{id:ED.runId},()=>{})}
-function edTab(t){document.querySelectorAll('[data-ed]').forEach(b=>b.classList.toggle('on',b.dataset.ed===t));['path','out'].forEach(k=>$('edp-'+k).classList.toggle('on',k===t))}
-$('edbtn').onclick=()=>edOpenWin(!edOpen());$('ed-close').onclick=()=>edOpenWin(false);
-$('ed-run').onclick=()=>edRun(false);$('ed-dry').onclick=()=>edRun(true);$('ed-stop').onclick=edStop;$('ed-fix').onclick=edFix;
-document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>edTab(b.dataset.ed));
-$('ed-ex').onchange=e=>{const x=EXAMPLES[+e.target.value];if(!x)return;$('ed-ta').value=x.text;$('ed-goals').value=x.goals;$('ed-inc').checked=x.inc;ED.diags=[];ED.lineState={};ED.nodes={};ED.edges=[];edGutter();edDrawPath();edSave();e.target.value=''};
-const ta=$('ed-ta');
-ta.addEventListener('input',()=>{ED.diags=[];edGutter();edSave()});ta.addEventListener('scroll',()=>{$('ed-gut').scrollTop=ta.scrollTop});
-ta.addEventListener('keydown',e=>{
-  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();edRun(false);return}
-  const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
-  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ta.setRangeText('\t',a,b,'end');ta.dispatchEvent(new Event('input'))}
-  else if(e.key==='Enter'){const ls=v.lastIndexOf('\n',a-1)+1,line=v.slice(ls,a);if(line.startsWith('\t')){e.preventDefault();ta.setRangeText('\n\t',a,b,'end');ta.dispatchEvent(new Event('input'))}}   // a recipe line continues on a recipe line
-});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&edOpen()&&document.activeElement!==$('ed-ex')&&document.activeElement!==$('ed-cc'))edOpenWin(false)});
 // light / dark theme: explicit choice is remembered, otherwise follow the system
 function setTheme(t,save){
   document.documentElement.dataset.theme=t;if(save)store.set('fma.theme',t);
