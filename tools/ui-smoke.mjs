@@ -76,23 +76,5 @@ try {
     && edr.run.pill === 'Passed' && edr.run.order === 'hello>run' && edr.run.out === 'hello, world' && edr.dry === 'Preview ready'
     && edr.left.ide === 'none' && edr.left.graph && edr.left.iconOff && edr.kept && edr.errs.length === 0;
   console.log((edOk ? 'ok   ' : 'FAIL ') + 'editor mode, files, save, run' + (edOk ? '' : '  ' + JSON.stringify(edr)));
-  // the project made in the editor is the one the graph shows, and its targets run with the same live trace
-  const gr = JSON.parse(await ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
-    await syncGraphSource('workspace');await w(1200);
-    o.src=GSRC;o.switch=getComputedStyle(document.getElementById('gsrcsec')).display;o.pipeHidden=getComputedStyle(document.getElementById('pipe')).display==='none';
-    o.buttons=[...document.querySelectorAll('#btns button')].map(b=>b.dataset.t).join(',');o.nodes=G.nodes.length;
-    ccSel.clear();ccSel.add(CC.find(c=>c.usable).id);renderCompilers();
-    const press=async t=>{[...document.querySelectorAll('#btns button')].find(b=>b.dataset.t===t).click();for(let i=0;i<80&&batching;i++)await w(250);await w(1000)};
-    await press('clean');                       // so the next run builds from scratch and the trace is deterministic
-    await press('run');
-    o.trace=[...document.querySelectorAll('#trace li:not(.hd):not(.result) b')].map(b=>b.textContent).join('>');
-    o.out=document.getElementById('log').textContent.trim().split(String.fromCharCode(10)).filter(x=>x.includes('hello')).pop();
-    o.status=document.getElementById('status').textContent;
-    document.getElementById('gs-p').click();for(let i=0;i<60&&GSRC!=='project';i++)await w(250);await w(800);o.back={src:GSRC,buttons:document.querySelectorAll('#btns button').length,pipe:!document.body.classList.contains('ws-graph')};
-    o.errs=__errs.slice();return JSON.stringify(o)})()`));
-  const grOk = gr.src === 'workspace' && gr.switch === 'block' && gr.pipeHidden && gr.buttons === 'build,hello,run,clean' && gr.nodes >= 6
-    && gr.trace === 'Rule>Compile>Rule>Run binary' && gr.out === 'hello, world' && /passed/.test(gr.status)
-    && gr.back.src === 'project' && gr.back.buttons === 9 && gr.back.pipe && gr.errs.length === 0;
-  console.log((grOk ? 'ok   ' : 'FAIL ') + 'graph shows the open project and runs it' + (grOk ? '' : '  ' + JSON.stringify(gr)));
-  done(bad || !tabsOk || !edOk || !grOk ? 1 : 0);
+  done(bad || !tabsOk || !edOk ? 1 : 0);
 } catch (e) { console.error('FAIL', e.message); done(1); }

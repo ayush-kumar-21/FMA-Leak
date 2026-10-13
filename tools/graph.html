@@ -142,13 +142,6 @@ button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1
 #info li:hover{background:var(--line2);color:var(--fg)}#info li b{font-weight:500;color:var(--faint);margin-right:4px}
 pre{margin:0;flex:1;min-height:120px;background:var(--term);color:var(--term-fg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
  font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto;white-space:pre-wrap}
-/* graph source: this project, or the project open in the editor */
-#gsrcsec{display:none}#gsrcsec.on{display:block}
-.seg{display:flex;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);gap:2px}
-.seg button{flex:1;min-width:0;display:block;padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--mute);font:600 12px -apple-system,system-ui,sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
-.seg button::after{content:none}.seg button:hover:not(.on){color:var(--fg)}.seg button.on{background:var(--accent-soft);color:var(--accent)}
-.ws-note{margin-top:8px;color:var(--faint);font-size:11.5px;line-height:1.45}
-body.ws-graph #pipe,body.ws-graph #fab-pipe,body.ws-graph .tab[data-tab=ai],body.ws-graph #t-ai{display:none!important}
 /* IDE mode: the whole window becomes an editor. The top bar (and the </> button that toggles it) stays. */
 body.ide-on #stage>svg,body.ide-on #stage>.panel,body.ide-on #stage>.fab,body.ide-on #stage>.hint,body.ide-on #legend,body.ide-on #brand p{display:none!important}
 #edbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -344,7 +337,6 @@ svg.lo text.f:not(.show){opacity:0}
  <div class="panel" id="side">
   <div class="ph"><h2>Run</h2><button class="ib" data-min="side" title="Minimize" aria-label="Minimize controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/><path d="M7 9l2.2 2L7 13"/></svg></button></div>
   <div id="sidebody">
-   <section id="gsrcsec"><h2>Graph</h2><div class="seg" id="gsrc" role="tablist" aria-label="Which project the graph shows"><button class="on" data-g="project" id="gs-p" role="tab" title="This project, the FMA-Leak research code">FMA-Leak</button><button data-g="workspace" id="gs-w" role="tab"></button></div><div class="ws-note" id="gs-note"></div></section>
    <section class="stat"><div id="status">Idle</div></section>
    <section id="ccsec"><h2>Compiler</h2>
     <div class="ccrow"><button class="ddt" id="cctrigger" aria-haspopup="listbox" aria-expanded="false"><span class="ddl"><b id="ccname">Scanning…</b><small id="ccsub">looking for compilers on this machine</small></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button><button class="ib" id="ccrefresh" title="Rescan this machine" aria-label="Rescan compilers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4M20 20v-4h-4"/></svg></button></div>
@@ -423,45 +415,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let G,svg,node,link,label,sim,sel=null,cur=null,hidden=new Set(),adj={};
 
-// ---- which project the graph shows: this one (FMA-Leak), or the project open in the editor
-let GSRC='project',WSINFO={name:'',root:'',project:''};
-const FMA_TARGETS=['test','probe','signed','oracle','check','matrix','certified','bench','reproduce'];
-function setGraph(g){
-  if(sim)sim.stop();d3.select('#graph').selectAll('*').remove();
-  G=g;adj={};hidden.clear();sel=null;cur=null;
+fetch('/graph.json').then(r=>r.json()).then(g=>{G=g;
   g.links.forEach(l=>{(adj[l.source]??=[]).push(l.target);(adj[l.target]??=[]).push(l.source)});
   g.nodes.forEach(n=>n.deg=(adj[n.id]||[]).length);
-  draw();legend();renderRunButtons();
-}
-function renderRunButtons(){
-  const el=$('btns');el.innerHTML='';
-  const mk=(t,primary)=>{const b=document.createElement('button');b.textContent='make '+t;b.dataset.t=t;if(primary)b.classList.add('primary');b.onclick=()=>run(t);el.append(b)};
-  if(GSRC==='project'){FMA_TARGETS.forEach(t=>mk(t,t==='reproduce'));return}
-  const ts=(G.targets||[]);
-  if(!ts.length){el.innerHTML='<div class="ws-note" style="margin:0">This project has no Makefile targets yet. Open the editor (the &lt;/&gt; button), create a Makefile, and its rules appear here.</div>';return}
-  ts.forEach((t,i)=>mk(t,i===0));
-}
-async function loadGraph(src){
-  let g;
-  if(src==='workspace'){const r=await api('/fs/graph');if(!r.ok){console.warn('graph:',r.data.error);return false}g=r.data}
-  else g=await (await fetch('/graph.json')).json();
-  GSRC=src;document.body.classList.toggle('ws-graph',src==='workspace');
-  document.querySelectorAll('#gsrc button').forEach(b=>b.classList.toggle('on',b.dataset.g===src));
-  $('gs-note').textContent=src==='workspace'?(g.truncated?'Showing the first 400 files. ':'')+'Run a target to watch its rules and the files they touch light up here.':'';
-  if(src==='workspace'){if(document.querySelector('.tab[data-tab=ai]').classList.contains('on'))termTab('trace');if(!$('pipe').classList.contains('min'))panel('side',false,false)}   // the pipeline panel describes FMA-Leak; it is hidden here
-  setGraph(g);return true;
-}
-// refresh what the switch offers, from the server's idea of the open workspace
-async function syncGraphSource(prefer){
-  const r=await api('/fs/state');if(!r.ok)return;
-  WSINFO={name:r.data.name,root:r.data.root,project:r.data.project};
-  const other=WSINFO.root!==WSINFO.project;
-  $('gsrcsec').classList.toggle('on',other);$('gs-w').textContent=WSINFO.name||'Open project';$('gs-w').title=WSINFO.root;
-  const want=!other?'project':(prefer||GSRC);
-  if(want!==GSRC||want==='workspace')await loadGraph(want);
-}
-document.querySelectorAll('#gsrc button').forEach(b=>b.onclick=()=>{if(!batching&&b.dataset.g!==GSRC)loadGraph(b.dataset.g)});
-loadGraph('project').then(()=>syncGraphSource());
+  draw();legend();
+  ['test','probe','signed','oracle','check','matrix','certified','bench','reproduce'].forEach(t=>{
+    const b=document.createElement('button');b.textContent='make '+t;b.dataset.t=t;if(t==='reproduce')b.classList.add('primary');
+    b.onclick=()=>run(t);$('btns').append(b)});
+});
 
 function legend(){
   const types=[...new Set(G.nodes.map(n=>n.type))];
@@ -481,9 +442,9 @@ function draw(){
     const open=id=>!$(id).classList.contains('min'),L=20,R=W-(open('side')?$('side').offsetWidth+32:open('pipe')?$('pipe').offsetWidth+32:0),T=96,B=H-(!$('term').classList.contains('min')?$('term').offsetHeight+32:56);
     const xs=G.nodes.map(n=>n.x),ys=G.nodes.map(n=>n.y); // core 90%: stray loose nodes must not set the scale
     const x0=q(xs,.05),x1=q(xs,.95),y0=q(ys,.05),y1=q(ys,.95);
-    const k=Math.min(1.25,(R-L-2*pad)/(x1-x0||1),(B-T-2*pad)/(y1-y0||1)),cx=(L+R)/2,cy=(T+B)/2;
+    const k=Math.min(2,(R-L-2*pad)/(x1-x0||1),(B-T-2*pad)/(y1-y0||1)),cx=(L+R)/2,cy=(T+B)/2;
     svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity.translate(cx-k*(x0+x1)/2,cy-k*(y0+y1)/2).scale(k))};
-  if(!draw.bound){draw.bound=true;document.addEventListener('dblclick',()=>{sel=null;focus(null);window.fitGraph&&window.fitGraph()})}
+  document.addEventListener('dblclick',()=>{sel=null;focus(null);fit()});
   link=root.append('g').attr('class','edges').selectAll('line').data(G.links).join('line');
   node=root.append('g').attr('class','nodes').selectAll('g').data(G.nodes).join('g').style('cursor','pointer')
     .call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y})
@@ -521,7 +482,7 @@ function pick(id,reveal=true){
 function glow(ids,cls,on){node.filter(d=>ids.includes(d.id)).classed(cls,on)}
 function status(txt,cls){const s=$('status');s.textContent=txt;s.className=cls||'';$('stage').dataset.run=cls||''}
 const nodeById=id=>G.nodes.find(n=>n.id===id);
-const short=cmd=>{const w=cmd.trim().split(/\s+/)[0].split('/').pop();return w==='rule'?'Rule':/gcc|clang|cc$/.test(w)?'Compile':/python|uv$/.test(w)?'Run Python':/^make$/.test(w)?'Sub-make':/\.build|^\.\//.test(cmd)?'Run binary':/^sh$/.test(w)?'Run script':w};
+const short=cmd=>{const w=cmd.trim().split(/\s+/)[0].split('/').pop();return /gcc|clang|cc$/.test(w)?'Compile':/python|uv$/.test(w)?'Run Python':/^make$/.test(w)?'Sub-make':/\.build|^\.\//.test(cmd)?'Run binary':/^sh$/.test(w)?'Run script':w};
 
 let queue=[],executed=new Set(),prev=null,nstep=0,finish=null,timer=null,running=false;
 function resetTrace(tid){
@@ -534,7 +495,7 @@ function player(){ // replay steps one at a time so the path is readable; speeds
   if(!queue.length){timer=null;if(finish)finish();return}
   const st=queue.shift(),delay=queue.length>40?50:queue.length>20?140:420;
   const li=document.createElement('li');li.className='now';
-  const names=st.nodes.map(i=>(nodeById(i)||{}).label||i.split('/').pop()).join(', ');
+  const names=st.nodes.map(i=>i.split('/').pop()).join(', ');
   li.innerHTML=`<span class=i>${++nstep}</span><div class=c><b>${esc(short(st.cmd))}</b><span title="${esc(st.cmd)}">${esc(names)}</span></div>`;
   li.onclick=()=>pick(st.nodes[0],false);
   [...$('trace').children].forEach(x=>{x.classList.remove('now');x.classList.add('done')});
@@ -587,33 +548,11 @@ async function loadCompilers(refresh){
 }
 $('ccrefresh').onclick=()=>loadCompilers(true);loadCompilers(false);
 
-// A run of the open project's own Makefile (not the FMA-Leak targets): the rules engine reports each rule and each
-// command, and the command's files light up in the graph just like the project's own runs do.
-function evSourceFor(t,ccId,onStart){
-  const subs={};let closed=false;
-  const emit=(name,data)=>(subs[name]||[]).forEach(f=>f({data}));
-  const src={set onmessage(f){(subs.message??=[]).push(f)},set onerror(f){(subs.error??=[]).push(f)},
-    addEventListener(n,f){(subs[n]??=[]).push(f)},close(){closed=true}};
-  (async()=>{
-    const mk=await api('/fs/read',{path:G.makefile||'Makefile'});
-    if(!mk.ok){emit('message',JSON.stringify('✕ '+(mk.data.error||'No Makefile in this project.')));emit('done','2');return}
-    emit('start',JSON.stringify({compiler:(CC.find(c=>c.id===ccId)||{name:'default compiler'}).name,command:'make '+t,trace:true}));
-    await ndjson('/custom/run',{rules:mk.data.content,goals:[t],cc:ccId||null,dry:false,timeout:120,label:G.makefile||'Makefile'},ev=>{
-      if(closed)return;
-      if(ev.type==='target'&&nodeById('make:'+ev.name))emit('step',JSON.stringify({cmd:'rule '+ev.name,nodes:['make:'+ev.name]}));
-      else if(ev.type==='step')emit('step',JSON.stringify({cmd:ev.cmd,nodes:(ev.nodes||[]).filter(nodeById)}));
-      else if(ev.type==='out')emit('message',JSON.stringify(ev.text));
-      else if(ev.type==='error')emit('message',JSON.stringify('✕ '+ev.message));
-      else if(ev.type==='done')emit('done',String(ev.reason?'1':ev.code));
-    });
-  })().catch(()=>emit('error',''));
-  return src;
-}
 function runOne(t,ccId){ // one make target on one compiler; resolves when its trace has finished playing
   return new Promise(resolve=>{
     const log=$('log'),tid='make:'+t,t0=performance.now(),lines=[];resetTrace(tid);
-    const es=GSRC==='workspace'?evSourceFor(t,ccId):new EventSource('/run/'+t+(ccId?'?cc='+encodeURIComponent(ccId):''));let done=false;
-    es.onmessage=e=>{const l=JSON.parse(e.data);lines.push(l);log.textContent+=l+'\n';log.scrollTop=log.scrollHeight;if(GSRC==='project')metrics(l)};
+    const es=new EventSource('/run/'+t+(ccId?'?cc='+encodeURIComponent(ccId):''));let done=false;
+    es.onmessage=e=>{const l=JSON.parse(e.data);lines.push(l);log.textContent+=l+'\n';log.scrollTop=log.scrollHeight;metrics(l)};
     es.addEventListener('start',e=>{const s=JSON.parse(e.data);log.textContent+='# compiler: '+s.compiler+'  ('+s.command+')\n';
       if(s.trace===false){const li=document.createElement('li');li.innerHTML='<span class=i>i</span><div class=c><b>Step trace unavailable</b><span>It needs MSYS2 make and sh. The run and its output are unaffected.</span></div>';$('trace').append(li)}});
     es.addEventListener('step',e=>{queue.push(JSON.parse(e.data));if(!timer)player()});
@@ -637,19 +576,19 @@ async function run(t){
   const ids=[...ccSel].filter(id=>CC.some(c=>c.id===id));const targets=ids.length?ids:[null];
   document.querySelectorAll('#btns button').forEach(b=>b.disabled=true);
   $('log').textContent='';$('cmp').innerHTML='';$('trace').innerHTML='';openTerm('trace');
-  let pass=0;const runRec={target:t,compilers:[],log:''};if(GSRC==='project')delete RES[t];
+  let pass=0;const runRec={target:t,compilers:[],log:''};delete RES[t];
   for(let i=0;i<targets.length;i++){
     const c=CC.find(x=>x.id===targets[i]),name=c?c.name:'default compiler';
     $('log').textContent+=(i?'\n':'')+'$ make '+t+'   [ '+name+' ]\n';
     status(`make ${t} · ${name}${targets.length>1?` (${i+1}/${targets.length})`:''}`,'run');
     const hd=document.createElement('li');hd.className='hd';hd.innerHTML=`<i style="background:${CCOL(i)}"></i>${esc(name)}${c?` <small>${esc(c.path)}</small>`:''}${targets.length>1?` <small>${i+1} of ${targets.length}</small>`:''}`;$('trace').append(hd);
-    const r=await runOne(t,targets[i]);pass+=r.ok;runRec.compilers.push({name,ok:r.ok,secs:+r.secs.toFixed(1),out:r.out});if(GSRC==='project')(RES[t]??={at:Date.now(),compilers:[]}).compilers.push({name,ok:r.ok,secs:r.secs,code:r.code,parsed:parseRun(r.lines)});
+    const r=await runOne(t,targets[i]);pass+=r.ok;runRec.compilers.push({name,ok:r.ok,secs:+r.secs.toFixed(1),out:r.out});(RES[t]??={at:Date.now(),compilers:[]}).compilers.push({name,ok:r.ok,secs:r.secs,code:r.code,parsed:parseRun(r.lines)});
     const li=document.createElement('li');li.className=r.ok?'ok':'bad';
     li.innerHTML=`<span class=i>${r.ok?'✓':'✕'}</span><div><b>${esc(name)}</b><span>${r.secs.toFixed(1)} s${c&&c.aliases?' · '+esc(c.path):''}${r.out.length?'<br>'+r.out.map(esc).join(' · '):''}${r.ok?'':'<br>exit '+esc(r.code)}</span></div>`;
     $('cmp').append(li);
   }
   if(targets.length>1)termTab('cmp');
-  runRec.log=$('log').textContent;if(GSRC==='project'){lastRun=runRec;resTarget=t;renderResults();saveRes();if(aiState&&aiState.ready)aiRender()}
+  runRec.log=$('log').textContent;lastRun=runRec;resTarget=t;renderResults();saveRes();if(aiState&&aiState.ready)aiRender();
   status(targets.length>1?`make ${t}: ${pass}/${targets.length} compilers passed`:(pass?`make ${t} passed`:`make ${t} failed`),pass===targets.length?'ok':'bad');
   document.querySelectorAll('#btns button').forEach(b=>b.disabled=false);batching=false;
 }
@@ -1074,7 +1013,6 @@ async function guardUnsaved(){
   return c==='no';
 }
 async function enterWorkspace(data){
-  IDE.projectChanged=true;
   IDE.ws={...IDE.ws,root:data.root,name:data.name};IDE.recents=data.recents||IDE.recents;IDE.tabs=[];IDE.active=null;IDE.tree={};IDE.open=new Set(['']);IDE.selected='';IDE.creating=IDE.renaming=null;
   ED.nodes={};ED.edges=[];ED.runPath=null;ED.diags=[];edDrawPath();$('ed-out').textContent='';$('ed-steps').innerHTML='';
   await loadDir('');activate(null);header();
@@ -1197,9 +1135,7 @@ async function ideInit(){
 function ideToggle(on){
   IDE.on=on;document.body.classList.toggle('ide-on',on);const b=$('edbtn');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
   b.title=on?'Leave editor mode':'Editor mode: edit project files and run make rules';b.setAttribute('aria-label',on?'Leave editor mode':'Enter editor mode');
-  if(on){if(!IDE.init)ideInit();else{fillCompilers();refreshTree()}}
-  else{ // back to the graph: show the project that was open in the editor (a different one is offered, and chosen if it changed)
-    syncGraphSource(IDE.projectChanged?'workspace':undefined).then(()=>{IDE.projectChanged=false;setTimeout(()=>window.fitGraph&&window.fitGraph(),60)})}
+  if(on){if(!IDE.init)ideInit();else{fillCompilers();refreshTree()}}else setTimeout(()=>window.fitGraph&&window.fitGraph(),60);
 }
 $('edbtn').onclick=()=>ideToggle(!IDE.on);
 $('ed-goals').addEventListener('input',()=>store.set('fma.ide.goals',$('ed-goals').value));
