@@ -88,13 +88,10 @@ try {
     o.trace=[...document.querySelectorAll('#trace li:not(.hd):not(.result) b')].map(b=>b.textContent).join('>');
     o.out=document.getElementById('log').textContent.trim().split(String.fromCharCode(10)).filter(x=>x.includes('hello')).pop();
     o.status=document.getElementById('status').textContent;
-    openTerm('res');await w(500);const resText=document.getElementById('res').textContent;
-    o.results={cards:[...document.querySelectorAll('#res .rcard>h3')].map(h=>h.textContent).join('|'),rules:[...document.querySelectorAll('#res .t2 tr')].map(r=>r.cells[1]&&r.cells[0].tagName==='TD'?r.cells[1].textContent:'').filter(Boolean).join(','),hasText:resText.includes('Rules that ran'),leak:/ZivSnap|pre-snap|fused/i.test(resText),output:(document.querySelector('#res pre.mini')||{}).textContent};
     document.getElementById('gs-p').click();for(let i=0;i<60&&GSRC!=='project';i++)await w(250);await w(800);o.back={src:GSRC,buttons:document.querySelectorAll('#btns button').length,pipe:!document.body.classList.contains('ws-graph')};
     o.errs=__errs.slice();return JSON.stringify(o)})()`));
   const grOk = gr.src === 'workspace' && gr.switch === 'block' && gr.pipeHidden && gr.buttons === 'build,hello,run,clean' && gr.nodes >= 6
     && gr.trace === 'Rule>Compile>Rule>Run binary' && gr.out === 'hello, world' && /passed/.test(gr.status)
-    && gr.results.cards.startsWith('Run summary · make run|Rules that ran|Output') && gr.results.rules === 'hello,run' && gr.results.hasText && !gr.results.leak && /hello, world$/.test(gr.results.output || '')
     && gr.back.src === 'project' && gr.back.buttons === 9 && gr.back.pipe && gr.errs.length === 0;
   console.log((grOk ? 'ok   ' : 'FAIL ') + 'graph shows the open project and runs it' + (grOk ? '' : '  ' + JSON.stringify(gr)));
   done(bad || !tabsOk || !edOk || !grOk ? 1 : 0);

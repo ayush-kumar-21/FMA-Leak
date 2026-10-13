@@ -34,11 +34,7 @@ and multi-compiler comparison all work. Under the hood a run goes through the sa
 so what lights up is what actually executed (a rule that is already up to date is correctly skipped).
 
 What changes in this view: the pipeline panel (it explains FMA-Leak) and the Explain with AI tab (it answers from
-FMA-Leak's documents) are hidden. **Detailed results are kept per project**, so one project's runs are never shown for
-the other (an earlier version showed FMA-Leak's stale results under a different project). For a regular project the
-tab shows: the run summary per compiler, **Rules that ran** (in order, with each rule's commands and the files they
-touched), the **Output** the commands printed, and any `label: value` lines found in it. FMA-Leak's own experiments
-keep their charts. A project's results are not saved across reloads.
+FMA-Leak's documents) are hidden, and the Detailed results charts are only recorded for FMA-Leak's own experiments.
 The graph is bounded (the first 400 files) and only the root Makefile is read.
 
 ## Safety

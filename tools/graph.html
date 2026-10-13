@@ -449,8 +449,7 @@ async function loadGraph(src){
   document.querySelectorAll('#gsrc button').forEach(b=>b.classList.toggle('on',b.dataset.g===src));
   $('gs-note').textContent=src==='workspace'?(g.truncated?'Showing the first 400 files. ':'')+'Run a target to watch its rules and the files they touch light up here.':'';
   if(src==='workspace'){if(document.querySelector('.tab[data-tab=ai]').classList.contains('on'))termTab('trace');if(!$('pipe').classList.contains('min'))panel('side',false,false)}   // the pipeline panel describes FMA-Leak; it is hidden here
-  if(src==='workspace'&&RESW_ROOT!==WSINFO.root){for(const k of Object.keys(RES_W))delete RES_W[k];resTargetW=null;RESW_ROOT=WSINFO.root}
-  setGraph(g);renderResults();return true;
+  setGraph(g);return true;
 }
 // refresh what the switch offers, from the server's idea of the open workspace
 async function syncGraphSource(prefer){
@@ -612,12 +611,12 @@ function evSourceFor(t,ccId,onStart){
 }
 function runOne(t,ccId){ // one make target on one compiler; resolves when its trace has finished playing
   return new Promise(resolve=>{
-    const log=$('log'),tid='make:'+t,t0=performance.now(),lines=[],stepsRec=[];resetTrace(tid);
+    const log=$('log'),tid='make:'+t,t0=performance.now(),lines=[];resetTrace(tid);
     const es=GSRC==='workspace'?evSourceFor(t,ccId):new EventSource('/run/'+t+(ccId?'?cc='+encodeURIComponent(ccId):''));let done=false;
     es.onmessage=e=>{const l=JSON.parse(e.data);lines.push(l);log.textContent+=l+'\n';log.scrollTop=log.scrollHeight;if(GSRC==='project')metrics(l)};
     es.addEventListener('start',e=>{const s=JSON.parse(e.data);log.textContent+='# compiler: '+s.compiler+'  ('+s.command+')\n';
       if(s.trace===false){const li=document.createElement('li');li.innerHTML='<span class=i>i</span><div class=c><b>Step trace unavailable</b><span>It needs MSYS2 make and sh. The run and its output are unaffected.</span></div>';$('trace').append(li)}});
-    es.addEventListener('step',e=>{const st=JSON.parse(e.data);stepsRec.push(st);queue.push(st);if(!timer)player()});
+    es.addEventListener('step',e=>{queue.push(JSON.parse(e.data));if(!timer)player()});
     const end=(ok,code)=>{if(done)return;done=true;es.close();
       finish=()=>{ // runs once the replay queue has drained
         node.classed('run',false);node.filter(d=>d.id===tid).select('circle').style('fill',ok?'var(--ok)':'var(--bad)');
@@ -627,7 +626,7 @@ function runOne(t,ccId){ // one make target on one compiler; resolves when its t
         li.innerHTML=`<span class=i>${ok?'✓':'✕'}</span><div class=c><b>${ok?'Output':'Failed (exit '+code+')'}</b><span>${out.length?out.map(esc).join('<br>'):(ok?'Exit 0':'See output below')}</span></div>`;
         $('trace').append(li);$('t-trace').scrollTop=1e9;
         log.textContent+=ok?'\n✔ exit 0\n':'\n✘ exit '+code+'\n';
-        finish=null;resolve({ok,code,secs:(performance.now()-t0)/1000,out,lines,steps:stepsRec})};
+        finish=null;resolve({ok,code,secs:(performance.now()-t0)/1000,out,lines})};
       if(!timer)finish()};
     es.addEventListener('done',e=>end(e.data==='0',e.data));
     es.onerror=()=>end(false,'connection lost');
@@ -638,24 +637,24 @@ async function run(t){
   const ids=[...ccSel].filter(id=>CC.some(c=>c.id===id));const targets=ids.length?ids:[null];
   document.querySelectorAll('#btns button').forEach(b=>b.disabled=true);
   $('log').textContent='';$('cmp').innerHTML='';$('trace').innerHTML='';openTerm('trace');
-  let pass=0;const runRec={target:t,compilers:[],log:''};const S=GSRC==='workspace'?RES_W:RES;delete S[t];
+  let pass=0;const runRec={target:t,compilers:[],log:''};if(GSRC==='project')delete RES[t];
   for(let i=0;i<targets.length;i++){
     const c=CC.find(x=>x.id===targets[i]),name=c?c.name:'default compiler';
     $('log').textContent+=(i?'\n':'')+'$ make '+t+'   [ '+name+' ]\n';
     status(`make ${t} · ${name}${targets.length>1?` (${i+1}/${targets.length})`:''}`,'run');
     const hd=document.createElement('li');hd.className='hd';hd.innerHTML=`<i style="background:${CCOL(i)}"></i>${esc(name)}${c?` <small>${esc(c.path)}</small>`:''}${targets.length>1?` <small>${i+1} of ${targets.length}</small>`:''}`;$('trace').append(hd);
-    const r=await runOne(t,targets[i]);pass+=r.ok;runRec.compilers.push({name,ok:r.ok,secs:+r.secs.toFixed(1),out:r.out});(S[t]??={at:Date.now(),compilers:[]}).compilers.push({name,ok:r.ok,secs:r.secs,code:r.code,parsed:parseRun(r.lines),lines:GSRC==='workspace'?r.lines:undefined,steps:GSRC==='workspace'?r.steps:undefined});
+    const r=await runOne(t,targets[i]);pass+=r.ok;runRec.compilers.push({name,ok:r.ok,secs:+r.secs.toFixed(1),out:r.out});if(GSRC==='project')(RES[t]??={at:Date.now(),compilers:[]}).compilers.push({name,ok:r.ok,secs:r.secs,code:r.code,parsed:parseRun(r.lines)});
     const li=document.createElement('li');li.className=r.ok?'ok':'bad';
     li.innerHTML=`<span class=i>${r.ok?'✓':'✕'}</span><div><b>${esc(name)}</b><span>${r.secs.toFixed(1)} s${c&&c.aliases?' · '+esc(c.path):''}${r.out.length?'<br>'+r.out.map(esc).join(' · '):''}${r.ok?'':'<br>exit '+esc(r.code)}</span></div>`;
     $('cmp').append(li);
   }
   if(targets.length>1)termTab('cmp');
-  runRec.log=$('log').textContent;if(GSRC==='project'){lastRun=runRec;resTarget=t;renderResults();saveRes();if(aiState&&aiState.ready)aiRender()}else{resTargetW=t;renderResults()}
+  runRec.log=$('log').textContent;if(GSRC==='project'){lastRun=runRec;resTarget=t;renderResults();saveRes();if(aiState&&aiState.ready)aiRender()}
   status(targets.length>1?`make ${t}: ${pass}/${targets.length} compilers passed`:(pass?`make ${t} passed`:`make ${t} failed`),pass===targets.length?'ok':'bad');
   document.querySelectorAll('#btns button').forEach(b=>b.disabled=false);batching=false;
 }
 // ---- detailed results: parse each target's real output into labelled values, then chart them
-const RES={},RES_W={};let resTarget=null,resTargetW=null,RESW_ROOT=null;   // RES: FMA-Leak's experiments (kept across reloads); RES_W: the open project's runs
+const RES={};let resTarget=null;
 const saveRes=()=>{try{const j=JSON.stringify({RES,resTarget});if(j.length<900000)localStorage.setItem('fma.res',j)}catch(e){}};
 try{const d=JSON.parse(localStorage.getItem('fma.res')||'null');if(d&&d.RES){Object.assign(RES,d.RES);resTarget=d.resTarget}}catch(e){}
 const GROUPS={
@@ -723,32 +722,10 @@ function barRows(items,{max,log,txt}){ // items:[{name,value,i,text}]
   return items.map(x=>`<div class="br"><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><span class="t"><span class="f" style="display:block;width:${w(x.value)}%;background:${CCOL(x.i)}"></span></span><span class="v">${esc(x.text)}</span></div>`).join('');
 }
 const legendOf=cs=>cs.length>1?`<div class="leg">${cs.map((c,i)=>`<span><i style="background:${CCOL(i)}"></i>${esc(c.name)}</span>`).join('')}</div>`:'';
-function rulesRan(steps){ // group a run's reported steps into rules, each with its commands and the files they touched
-  const out=[];let cur=null;
-  (steps||[]).forEach(s=>{
-    if(/^rule /.test(s.cmd)){cur={name:s.cmd.slice(5),cmds:[],files:new Set()};out.push(cur);return}
-    if(!cur){cur={name:'(before the first rule)',cmds:[],files:new Set()};out.push(cur)}
-    cur.cmds.push(s.cmd);(s.nodes||[]).forEach(f=>cur.files.add(f));
-  });
-  return out;
-}
-function workspaceCards(cs){
-  let h='';
-  cs.forEach(c=>{const rr=rulesRan(c.steps),who=cs.length>1?` · ${esc(c.name)}`:'';
-    h+=`<div class="rcard"><h3>Rules that ran${who}</h3><p class="d">make runs a rule's prerequisites first, then the rule itself. Each rule is listed in the order it ran, with the commands it executed and the project files they touched. A rule that is already up to date is skipped, so it does not appear.</p>`;
-    h+=rr.length?`<table class="t2"><tr><th>#</th><th>Rule</th><th>Commands</th><th>Files touched</th></tr>${rr.map((r,i)=>`<tr><td class="num">${i+1}</td><td><b><code>${esc(r.name)}</code></b></td><td class="what">${r.cmds.length?r.cmds.map(x=>`<code>${esc(x.length>160?x.slice(0,159)+'…':x)}</code>`).join('<br>'):'<span class="note">no commands</span>'}</td><td class="what">${[...r.files].map(f=>`<code>${esc(f)}</code>`).join('<br>')||'<span class="note">none recognised</span>'}</td></tr>`).join('')}</table>
-      <div class="note">${rr.length} rule${rr.length>1?'s':''} ran · ${rr.reduce((n,r)=>n+r.cmds.length,0)} command${rr.reduce((n,r)=>n+r.cmds.length,0)===1?'':'s'}</div>`
-      :`<div class="note">No rule ran. Everything was already up to date, or the target has no commands.</div>`;
-    h+='</div>';
-    const ls=(c.lines||[]).filter(l=>l!==undefined);
-    h+=`<div class="rcard"><h3>Output${who}</h3><p class="d">What the commands printed: make's own echo of each command, then the program's output.</p><pre class="mini" style="max-height:260px;min-height:0;white-space:pre-wrap">${esc(ls.slice(-200).join('\n')||'(nothing was printed)')}</pre>${ls.length>200?'<div class="note">Showing the last 200 lines.</div>':''}</div>`;
-  });
-  return h;
-}
 function renderResults(){
-  const WS=GSRC==='workspace',S=WS?RES_W:RES,el=$('res'),ts=Object.keys(S),want=WS?resTargetW:resTarget;
-  if(!ts.length){el.innerHTML=WS?`<div class="empty">Run one of this project's targets (the buttons in the Run panel) to see here: how long each compiler took, the rules that ran with their commands and files, and the program's output.</div>`:'<div class="empty">Run a target to see its results as bar charts and a table of every value, with what each one means.</div>';return}
-  const t=S[want]?want:ts[ts.length-1],R=S[t],cs=R.compilers;
+  const el=$('res'),ts=Object.keys(RES);
+  if(!ts.length){el.innerHTML='<div class="empty">Run a target to see its results as bar charts and a table of every value, with what each one means.</div>';return}
+  const t=RES[resTarget]?resTarget:ts[ts.length-1],R=RES[t],cs=R.compilers;
   let h=`<div class="rtabs"><span class="note" style="margin:0 4px 0 0">Run:</span>${ts.map(x=>`<button class="btn ${x===t?'on':''}" data-rt="${esc(x)}">make ${esc(x)}</button>`).join('')}</div>`;
   // 1 - summary
   h+=`<div class="rcard"><h3>Run summary · make ${esc(t)}</h3><p class="d">How long each compiler took to build and run this target, and whether it passed.</p>${legendOf(cs)}
@@ -756,8 +733,7 @@ function renderResults(){
   // 2 - metric groups; value lookup by id per compiler
   const order=[],meta={};cs.forEach(c=>c.parsed.m.forEach(x=>{if(!meta[x.id]){meta[x.id]=x;order.push(x.id)}}));
   const val=(c,id)=>c.parsed.m.find(x=>x.id===id);
-  if(WS)h+=workspaceCards(cs);
-  Object.keys(GROUPS).filter(g=>!WS||g==='other').sort((a,b)=>(a==='other')-(b==='other')).forEach(g=>{
+  Object.keys(GROUPS).sort((a,b)=>(a==='other')-(b==='other')).forEach(g=>{
     const ids=order.filter(id=>meta[id].g===g);if(!ids.length)return;
     const logMax=g==='bench'?Math.max(...ids.flatMap(id=>cs.map(c=>(val(c,id)||{}).value||0)).filter(v=>v>0)):null;
     h+=`<div class="rcard"><h3>${esc(GROUPS[g].t)}</h3><p class="d">${esc(GROUPS[g].d)}</p>${legendOf(cs)}`;
@@ -773,17 +749,17 @@ function renderResults(){
       if(kind==='ns')h+='<div class="note">log scale</div>'});
     h+='</div>'});
   // 3 - tables
-  if(!WS)cs.forEach(c=>{const T=c.parsed.T;
+  cs.forEach(c=>{const T=c.parsed.T;
     if(T.matrix.length)h+=`<div class="rcard"><h3>Which optimisation levels fuse? · ${esc(c.name)}</h3><p class="d">The floating-point instructions the compiler emitted for the privacy-critical expression at each -O level. A fused multiply-add (fmadd) means a×b+c became one instruction with one rounding instead of two.</p>
       <table class="t2"><tr><th>Architecture</th><th>Level</th><th>Instructions emitted</th><th>Fused?</th></tr>${T.matrix.map(r=>`<tr><td>${esc(r.arch)}</td><td><code>${esc(r.opt)}</code></td><td><code>${esc(r.ops)}</code></td><td><span class="cell ${r.fused?'yes':'no'}">${r.fused?'fused':'no'}</span></td></tr>`).join('')}</table></div>`;
     if(T.f5.length)h+=`<div class="rcard"><h3>Does the way the code is written matter? · ${esc(c.name)}</h3><p class="d">The same maths written three ways (A, B, C), tested on draws placed next to rounding boundaries. Whether fusing changes the intermediate value depends on how the expression is spelled, but never changes the final output.</p>
       <table class="t2"><tr><th>Variant</th><th>Pre-snap values that differ</th><th>Final outputs that differ</th></tr>${T.f5.map(r=>`<tr><td><b>${r.v}</b></td><td class="num">${nfmt(r.pa)} / ${nfmt(r.pb)}</td><td class="num">${nfmt(r.oa)} / ${nfmt(r.ob)}</td></tr>`).join('')}</table></div>`;
     if(T.eta.length)h+=`<div class="rcard"><h3>How tight is the privacy loss? · ${esc(c.name)}</h3><p class="d">The exact privacy loss above its ideal value 1/λ, measured in units of η (2⁻⁵³, one rounding step). Lower is better. "Budget" is what the original proof allows. ZivSnap stays small and flat as B grows.</p>${legendOf([{name:'Reference'},{name:'ZivSnap'},{name:'Proof budget'}])}
       ${T.eta.map(r=>`<h4>B = ${r.B}, λ = ${r.lam}</h4>${barRows([{name:'Reference',value:r.ref,i:0,text:r.ref+' η'},{name:'ZivSnap',value:r.zs,i:1,text:r.zs+' η'},{name:'Proof budget',value:r.claim,i:2,text:r.claim+' η'}],{log:true,max:Math.max(...T.eta.map(q=>q.claim))})}`).join('')}<div class="note">log scale</div></div>`});
-  // 4 - every value, with what it means (a regular project's output rarely has labelled values, so no empty card)
-  if(!(WS&&!order.length))h+=`<div class="rcard"><h3>Every value</h3><p class="d">All the numbers parsed from this run, what each one is, and the value from each compiler.</p><table class="t2"><tr><th>Value</th><th>What it is</th>${cs.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr>
+  // 4 - every value, with what it means
+  h+=`<div class="rcard"><h3>Every value</h3><p class="d">All the numbers parsed from this run, what each one is, and the value from each compiler.</p><table class="t2"><tr><th>Value</th><th>What it is</th>${cs.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr>
     ${order.map(id=>{const mt=meta[id];return `<tr><td><b>${esc(mt.label)}</b></td><td class="what">${esc(mt.desc)}</td>${cs.map(c=>{const v=val(c,id);return `<td class="num">${!v?'—':v.kind==='frac'?nfmt(v.value)+' / '+nfmt(v.total)+' ('+(100*v.value/v.total).toFixed(2)+'%)':v.kind==='ns'?nfmt(v.value)+' ns':esc(v.kind==='count'?nfmt(v.value):v.value)}</td>`}).join('')}</tr>`}).join('')||`<tr><td colspan="${2+cs.length}" class="what">This target prints no values this tab knows how to read. Its raw text is in the Output tab.</td></tr>`}</table></div>`;
-  el.innerHTML=h;el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{if(WS)resTargetW=b.dataset.rt;else resTarget=b.dataset.rt;renderResults()});
+  el.innerHTML=h;el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{resTarget=b.dataset.rt;renderResults()});
 }
 // ---- local AI (optional, opt-in). Talks only to this app's /ai/* endpoints, which talk to a local Ollama.
 const AI_TOKEN='__AI_TOKEN__';
