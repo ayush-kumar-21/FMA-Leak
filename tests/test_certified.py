@@ -12,7 +12,9 @@ exact path is checked against something it does not share code with.
 """
 import ctypes
 import math
+import os
 import platform
+import shutil
 import random
 import sys
 import time
@@ -26,10 +28,25 @@ B, LAM, LAMBDA = 800.0, 1.0, 1.0
 getcontext().prec = 60
 
 
+def _enable_dependency_lookup():
+    """Windows ctypes ignores PATH: register the MinGW bin dir (MPFR, GMP, libgcc live there)."""
+    if platform.system() != "Windows" or not hasattr(os, "add_dll_directory"):
+        return
+    cc = shutil.which("gcc") or shutil.which("clang")
+    for d in (os.environ.get("MINGW_BIN"), cc and os.path.dirname(cc),
+              r"C:\msys64\mingw64\bin", r"C:\msys64\ucrt64\bin"):
+        if d and os.path.isdir(d):
+            try:
+                os.add_dll_directory(d)
+            except OSError:
+                pass
+
+
 def load(name):
     path = ROOT / ".build" / ("libzs_%s%s" % (name, SUFFIX))
     if not path.exists():
         raise unittest.SkipTest("run `make certified` first")
+    _enable_dependency_lookup()
     lib = ctypes.CDLL(str(path))
     d, i = ctypes.c_double, ctypes.c_int
     lib.snap_mechanism_zs.restype = d
