@@ -1,4 +1,5 @@
 #include "snapping.h"
+#include "dp_bound.h"
 #include <math.h>
 #include <mpfr.h>
 
@@ -102,7 +103,8 @@ double snap_pre(double f, double B, double lambda, int S, double U){
        #5 ONE correctly-rounded add. The proof rounds #4 and #5 separately; a
        contracting compiler may fuse them, which removes a rounding and so lands
        strictly inside the (1+eta)^2 envelope (docs/12-refutation-and-pivot.md). */
-    return cf + sl * ln_cr(U);
+    /* The pass counts 3 roundings: #3 (an exact multiply by S = +-1, which it cannot know), #4 and #5. */
+    return DP_BOUND_OPS(cf + sl * ln_cr(U), 3);
 }
 
 double snap_mechanism(double f, double B, double lambda, double Lambda, int S, double U){
@@ -169,7 +171,7 @@ double snap_sum(const double *x, int n, double B, double lambda,
        it was computed, so no assumption covers this. */
     double f = 0.0;
     for (int i = 0; i < n; i++) f += x[i];
-    return snap_mechanism(f, B, lambda, Lambda, S, U);
+    return snap_mechanism(DP_BOUND(f), B, lambda, Lambda, S, U);
 }
 
 /* ---- ZivSnap -------------------------------------------------------------- */
