@@ -23,6 +23,8 @@ import math
 import re
 from collections import namedtuple
 
+from . import support
+
 Finding = namedtuple("Finding", "code fatal detail")
 
 #: |ln(smallest positive double)| = 744.44. The noise is lambda*LN(U*) and U*
@@ -62,16 +64,21 @@ def check_parameters(epsilon, sensitivity, lower, upper):
             "LAMBDA_GE_B", True,
             "Theorem 1 requires lambda < B; got lambda=%g, B=%g" % (lam, B)))
 
-    if B > reach:
+    # The exact condition (docs/74): the outer clamp must bind at the extreme atom for EVERY value
+    # f(D) in [-B, B], including f(D) = -B, where the noise has the most room left before the clamp.
+    # That needs about B < R/2, half the reach, not B < R.
+    Lam = support.lattice(lam)
+    if lam < B and not support.finite_everywhere(B, lam, Lam):
+        bmax = support.max_safe_B(lam, Lam)
         findings.append(Finding(
             "SUPPORT_MISMATCH", True,
-            "B=%g exceeds the noise reach lambda*744.44=%g, so the clamp can "
-            "never bind. The extreme output atom is then fixed by the noise and "
-            "shifts with f(D): an output reachable under one dataset can be "
-            "impossible under its neighbour, making epsilon INFINITE. "
-            "Theorem 1's stated conditions (lambda < B < 2^46*lambda) do not "
-            "exclude this. Reduce B below %g, or clamp the noise to B."
-            % (B, reach, reach)))
+            "B=%g is beyond what the clamp can hold: the noise reach is lambda*744.44=%g, and for a dataset "
+            "with f(D) near -B the extreme output atom is fixed by the noise, not the clamp, so it shifts "
+            "with f(D). An output reachable under one dataset is then impossible under its neighbour: "
+            "epsilon is INFINITE. Theorem 1's stated conditions (lambda < B < 2^46*lambda) do not exclude "
+            "this. The exact condition is reach - B > Lambda*(ceil(B/Lambda) - 1/2), here B <= %g "
+            "(%.1f * lambda), about half the reach. Reduce B, or clamp the noise to B (docs/74)."
+            % (B, reach, bmax, bmax / lam)))
 
     return findings
 

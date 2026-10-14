@@ -4,7 +4,7 @@ Two independent checks, because the project found two independent classes of
 defect:
 
   parameters -- does the mechanism's configuration void the guarantee outright?
-                (B beyond the noise reach => support mismatch => epsilon = inf)
+                (B beyond half the noise reach => support mismatch => epsilon = inf; docs/74)
   build      -- does the compiled artifact apply an error-INCREASING
                 transformation to a privacy-critical region?
 
@@ -31,9 +31,24 @@ class ParameterCheck(unittest.TestCase):
         f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-800, upper=800)
         self.assertIn("SUPPORT_MISMATCH", [x.code for x in f])
 
-    def test_does_not_flag_just_inside_the_reach(self):
-        f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-700, upper=700)
-        self.assertNotIn("SUPPORT_MISMATCH", [x.code for x in f])
+    def test_does_not_flag_inside_half_the_reach(self):
+        for half_width in (350, 372):
+            f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-half_width, upper=half_width)
+            self.assertNotIn("SUPPORT_MISMATCH", [x.code for x in f], half_width)
+
+    def test_flags_between_half_the_reach_and_the_reach(self):
+        """The earlier ceiling was the full reach (744 lambda). Datasets with f(D) near -B break it at about
+        half that: B = 373 and 700 at lambda = 1 both have a pair with different supports (docs/74)."""
+        for half_width in (373, 400, 700):
+            f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-half_width, upper=half_width)
+            self.assertIn("SUPPORT_MISMATCH", [x.code for x in f], half_width)
+
+    def test_the_ceiling_scales_with_lambda(self):
+        # epsilon 0.5 -> lambda 2, ceiling 744 = 372 * 2
+        ok = check.check_parameters(epsilon=0.5, sensitivity=1.0, lower=-744, upper=744)
+        bad = check.check_parameters(epsilon=0.5, sensitivity=1.0, lower=-746, upper=746)
+        self.assertNotIn("SUPPORT_MISMATCH", [x.code for x in ok])
+        self.assertIn("SUPPORT_MISMATCH", [x.code for x in bad])
 
     def test_flags_the_epsilon_2_case_too(self):
         f = check.check_parameters(epsilon=2.0, sensitivity=1.0, lower=-500, upper=500)

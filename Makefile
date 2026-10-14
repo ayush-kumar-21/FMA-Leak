@@ -170,7 +170,7 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean laplace dpbound llvmcheck llvm-matrix llvm-overhead
+.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean support laplace dpbound llvmcheck llvm-matrix llvm-overhead
 
 # ---- the dp-bound LLVM pass (Phase 6a) ------------------------------------------------------------
 # Needs clang and its matching LLVM development files:
@@ -212,3 +212,9 @@ laplace: | $(OUT)  ## diffprivlib's Laplace: support mismatch under libm / corre
 	@echo "== second mechanism: diffprivlib Laplace =="
 	@$(PY) -m unittest discover -s tests -p 'test_laplace.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
 	@$(PY) tools/oracle/laplace_report.py
+
+# ---- the exact support condition (Phase 6c) ------------------------------------------------------------
+support: lib variants  ## the corrected ceiling on B (infinite-epsilon theorem), checked against the oracle
+	@echo "== support theorem =="
+	@$(PY) -m unittest discover -s tests -p 'test_support.py' -q 2>&1 | tail -3
+	@$(PY) tools/oracle/support_report.py
