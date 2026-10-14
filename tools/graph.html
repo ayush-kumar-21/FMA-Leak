@@ -82,6 +82,19 @@ h1{margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em}
 section{padding:14px 20px}.stat{padding-bottom:0}
 h2{margin:0 0 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
 .btns{display:grid;gap:6px}
+.btns h4{margin:10px 0 0;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}.btns h4:first-child{margin-top:0}
+.opts{flex:none;padding:6px 20px 20px}.opts h3{margin:8px 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+.opts>p{margin:0 0 8px;font-size:11.5px;color:var(--faint)}
+.opt{border:1px solid var(--line);border-radius:10px;margin:0 0 6px;background:var(--bg,transparent)}
+.opt summary{cursor:pointer;padding:9px 12px;list-style:none;font-size:12.5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.opt summary::-webkit-details-marker{display:none}.opt summary::before{content:"B8";color:var(--faint);font-size:10px}.opt[open] summary::before{content:"BE"}
+.opt summary code{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--line2);padding:0 5px;border-radius:4px}
+.opt summary b{font-weight:600}.opt summary small{color:var(--faint);font-size:11px;margin-left:auto}
+.opt .ob{padding:0 12px 11px 28px;font-size:12px;line-height:1.45;color:var(--mute)}
+.opt .ob p{margin:0 0 6px}.opt .ob ol{margin:0 0 8px;padding-left:18px}.opt .ob li{margin:2px 0}
+.opt .ob .k{display:inline-block;min-width:62px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+.opt .ob .go{margin-top:4px;padding:4px 12px;border-radius:7px;border:1px solid var(--line);background:var(--accent-soft);color:var(--fg);font:inherit;font-size:11.5px;cursor:pointer}
+
 .cust{display:grid;gap:6px}.cust summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--fg)}
 .cust .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cust label{display:grid;gap:2px;font-size:11px;color:var(--mute)}
 .cust input,.cust select{width:100%;box-sizing:border-box;padding:6px 8px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12px}
@@ -263,6 +276,7 @@ svg.lo text.f:not(.show){opacity:0}
    <div class="step" id="s5"><b><span class="n">5</span>Is it ever less accurate?</b><span>Our rule: a rewrite is safe if it never increases rounding error. We check the fused result is never further from the exact one than the unfused result.</span><em id="m-se"></em></div>
    <div class="step" id="s6"><b><span class="n">6</span>Measure the privacy loss</b><span>The oracle computes the exact privacy loss (ε) of the compiled program using exact fractions, with no sampling, and the unit tests check it.</span><em id="m-or"></em></div>
    <div class="step" id="s7"><b><span class="n">7</span>ZivSnap, the new algorithm</b><span>Returns the exact ideal answer whatever the compiler does. A fast path with a proven error bound handles almost every draw; exact arithmetic settles the rare close calls.</span><em id="m-zs"></em></div>
+   <div class="opts"><h3>Run options in detail</h3><p>Everything under "Run on selected": what it does, what a pass looks like, how long it takes.</p><div id="optlist"></div></div>
   </div>
  </div>
  <button class="ib fab" id="fab-pipe" data-open="pipe" title="Show pipeline" aria-label="Show pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="14" r="2.2"/><path d="M6.4 15.3l4.2-6.6M14 8.2l3.4 4.2"/></svg></button>
@@ -323,9 +337,14 @@ fetch('/graph.json').then(r=>r.json()).then(g=>{G=g;
   g.links.forEach(l=>{(adj[l.source]??=[]).push(l.target);(adj[l.target]??=[]).push(l.source)});
   g.nodes.forEach(n=>n.deg=(adj[n.id]||[]).length);
   draw();legend();
-  ['test','probe','signed','oracle','check','matrix','certified','bench','reproduce'].forEach(t=>{
-    const b=document.createElement('button');b.textContent='make '+t;b.dataset.t=t;if(t==='reproduce')b.classList.add('primary');
-    b.onclick=()=>run(t);$('btns').append(b)});
+  fetch('/targets.json').then(r=>r.json()).then(list=>{let grp=null;
+    list.forEach(o=>{
+      if(o.group!==grp){grp=o.group;const h=document.createElement('h4');h.textContent=grp;$('btns').append(h)}
+      const b=document.createElement('button');b.textContent='make '+o.id;b.title=o.what;b.dataset.t=o.id;if(o.id==='reproduce')b.classList.add('primary');
+      b.onclick=()=>run(o.id);$('btns').append(b);
+      const d=document.createElement('details');d.className='opt';d.id='opt-'+o.id;
+      d.innerHTML=`<summary><code>make ${esc(o.id)}</code><b>${esc(o.title)}</b><small>${esc(o.cost)}</small></summary><div class="ob"><p>${esc(o.what)}</p><ol>${o.does.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p><span class="k">Look for</span>${esc(o.look_for)}</p>${o.needs?`<p><span class="k">Needs</span>${esc(o.needs)}</p>`:''}<button class="go">Run make ${esc(o.id)}</button></div>`;
+      d.querySelector('.go').onclick=()=>run(o.id);$('optlist').append(d)})});
 });
 
 function legend(){

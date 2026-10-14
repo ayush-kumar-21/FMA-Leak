@@ -13,9 +13,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import ai, compilers, plat
+from targets import TARGET_INFO
 PORT = int(os.environ.get("PORT", 8777))
 SKIP = {".git", ".build", "__pycache__", "node_modules"}
-TARGETS = ["test", "probe", "signed", "oracle", "check", "matrix", "certified", "bench", "reproduce"]  # whitelist
+TARGETS = list(TARGET_INFO)  # whitelist: exactly the targets described in tools/targets.py
 PHASE_OF = {"00": 0, "12": 0, "10": 1, "11": 1, "20": 2, "21": 2, "30": 3, "40": 4, "41": 4, "50": 5, "51": 5}
 
 
@@ -295,6 +296,8 @@ class H(BaseHTTPRequestHandler):
                       "text/html; charset=utf-8")
         elif self.path == "/ai/status":
             self.send(json.dumps(ai.status()), "application/json")
+        elif self.path == "/targets.json":
+            self.send(json.dumps([{"id": k, **v} for k, v in TARGET_INFO.items()]), "application/json")
         elif self.path == "/graph.json":
             self.send(json.dumps(build()), "application/json")
         elif self.path.startswith("/compilers.json"):
