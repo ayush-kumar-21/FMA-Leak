@@ -54,6 +54,17 @@ try {
     const r = await cust(vals); const ok = want.test(r.msg) && r.errs.length === 0;
     console.log((ok ? 'ok   ' : 'FAIL ') + name.padEnd(30) + r.msg + (r.errs.length ? '  JS errors: ' + r.errs.join('; ') : '')); bad += !ok;
   }
+  // 2D / 3D switch: the same graph either way, flat in 2D, deep in 3D
+  const dim = JSON.parse(await ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+    const a=V.stats();document.querySelector('#dimsw [data-d="2"]').click();await w(3500);const b=V.stats();
+    const on2=document.querySelector('#dimsw .on').dataset.d;
+    document.querySelector('#dimsw [data-d="3"]').click();await w(3500);const c=V.stats();
+    return JSON.stringify({a,b,c,on2,errs:__errs.slice()})})()`));
+  const dimOk = dim.a.dims === 3 && dim.b.dims === 2 && dim.c.dims === 3 && dim.on2 === '2'
+    && dim.b.zSpread < 1e-6 && dim.c.zSpread > 5
+    && dim.a.nodes === dim.b.nodes && dim.b.nodes === dim.c.nodes && dim.a.links === dim.c.links && dim.errs.length === 0;
+  console.log((dimOk ? 'ok   ' : 'FAIL ') + '2D/3D switch'.padEnd(30) + `${dim.a.nodes} nodes, ${dim.a.links} edges kept; z spread 3D ${dim.a.zSpread.toFixed(0)} -> 2D ${dim.b.zSpread} -> 3D ${dim.c.zSpread.toFixed(0)}` + (dim.errs.length ? '  JS errors: ' + dim.errs.join('; ') : ''));
+  bad += !dimOk;
   const tabs = JSON.parse(await ev(`(async()=>{const o={};for(const t of ['sel','trace','cmp','res','out','ai']){termTab(t);await new Promise(r=>setTimeout(r,100));o[t]=document.getElementById('t-'+t).classList.contains('on')}
     setTheme('dark',true);setTheme('light',true);panel('pipe',false);panel('side',false);return JSON.stringify({o,errs:__errs.slice()})})()`));
   const tabsOk = Object.values(tabs.o).every(Boolean) && tabs.errs.length === 0;

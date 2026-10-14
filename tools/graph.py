@@ -291,7 +291,7 @@ class H(BaseHTTPRequestHandler):
         self._stream(events())
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        if urlparse(self.path).path in ("/", "/index.html"):   # a query string (?dim=2) still serves the page
             self.send((ROOT / "tools" / "graph.html").read_text(encoding="utf-8").replace("__AI_TOKEN__", TOKEN),
                       "text/html; charset=utf-8")
         elif self.path == "/ai/status":
