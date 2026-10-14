@@ -192,6 +192,58 @@ severity bound, or explicitly downgraded to "structural but not exploitable."
 
 ---
 
+## Phase 6 — The novelty push (2026-10-16 → 10-26)
+
+Why this phase exists: the project is complete against Phases 0–5, but its
+novelty rests on one counterexample and one tool. This phase makes the compiler
+itself check the criterion, generalises the oracle beyond snapping, and turns
+the ε = ∞ counterexample into a theorem. Design: `docs/71-llvm-pass-design.md`.
+Comparison with existing work: `docs/70-comparison.md`.
+
+### 6a — The LLVM signed-error pass (10-16 → 10-21) ✅
+
+Evidence: `docs/72-llvm-pass.md`, `results/llvm_matrix.md`, `results/llvm_overhead.txt`, `make llvmcheck`.
+
+- [x] `P6:` Install `llvm-dev` matching the installed Clang (LLVM 23.1.3, upgraded together with clang); build an empty pass plugin loaded with `-fpass-plugin`, wired into `make llvmcheck`
+- [x] `P6:` `src/dp_bound.h` — the `DP_BOUND(expr)` marker (`__dp_bound` call); tag `snap_pre` and `snap_sum`; output bit-identical to before
+- [x] `P6:` Early snapshot (`registerPipelineStartEPCallback`): per tagged expression, record rounding count, libm calls, FP types, debug locations
+- [x] `P6:` Late snapshot (`registerOptimizerLastEPCallback`) + comparison; strip `__dp_bound` calls at the end
+- [x] `P6:` Verdicts: contraction → note; `reassoc` / vectorised reduction → error; `afn` libm → error; `fptrunc` double rounding → error; lost tag → error
+- [x] `P6:` Tests: one small C file per row of the verdict table, each asserting its expected verdict (and a negative control that must fail)
+- [x] `P6:` C port of diffprivlib's shift/scale path, tagged; the pass must flag it
+- [x] `P6:` Evaluation matrix: Clang × {-O0..-O3, -Ofast} × {-ffp-contract=off,on,fast}; the pass's verdicts against the oracle's table in `docs/30-criterion-validation.md`
+- [x] `P6:` Compile-time overhead of the pass, measured on `src/snapping.c`
+- [x] `P6:` Write `docs/72-llvm-pass.md` — results, every disagreement with the oracle explained
+
+**Exit criterion:** the pass agrees with the oracle on every row of the Phase 3
+table, or each disagreement is explained; zero errors on a plain `-O2` build.
+*Met:* three rows agree, three disagree in a stated way (docs/72), zero errors on every non-fast-math build.
+
+### 6b — Generalise the oracle (10-20 → 10-23)
+
+- [ ] `P6:` Pick the second mechanism: diffprivlib Laplace (inverse-CDF sampling); write its ledger rows as in `docs/11-ledger.md`
+- [ ] `P6:` Check the oracle's precondition for it — monotone in the draw, contiguous preimages — or report where it breaks
+- [ ] `P6:` Run the oracle: realized ε vs claimed, with and without contraction / correctly-rounded log
+- [ ] `P6:` Write `docs/73-second-mechanism.md` — a new defect if found, otherwise a measured clean result
+
+### 6c — The ε = ∞ theorem (10-22 → 10-24)
+
+- [ ] `P6:` State the exact condition under which the support breaks, in terms of λ, B, Λ, sensitivity (noise reach `744.44·λ`)
+- [ ] `P6:` Prove it on paper; check the condition against every point of the existing 16-value λ sweep (2/16 break)
+- [ ] `P6:` State the corrected side condition for Mironov's Theorem 1; make `tools/dp-fp-check` use the exact condition
+- [ ] `P6:` Write `docs/74-support-theorem.md`
+
+### 6d — Wrap-up (10-25 → 10-26)
+
+- [ ] `P6:` Literature check: has the support mismatch, ZivSnap's approach or a signed-error compiler pass been published? Record the result either way
+- [ ] `P6:` Update `docs/50-report.md` and `docs/70-comparison.md` with Phase 6 results (the pass becomes a measured row)
+- [ ] `P6:` `make reproduce` covers `make llvmcheck` and the new oracle runs, from a clean clone
+
+**If time runs short,** cut in this order: 6b, then 6c's tool change, then the
+compile-time measurement. 6a is the one that matters for a Compiler Design review.
+
+---
+
 ## Standing risks
 
 | Risk | Trigger | Response |
