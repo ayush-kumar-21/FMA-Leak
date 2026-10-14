@@ -15,6 +15,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 bold() { printf '\033[1m%s\033[0m\n' "$1"; }
 fail() { printf '\033[31mFAIL: %s\033[0m\n' "$1" >&2; exit 1; }
 
+# --- 0. install anything missing (Windows: run.bat does this via tools/win/setup.ps1) ---
+case "$(uname -s)" in *_NT*) ;; *) bash tools/deps.sh ;; esac
+
 # --- 1. pick a GCC that actually contracts (AppleClang masquerades as gcc) ---
 if [ -z "${GCC:-}" ]; then
   for c in gcc-16 gcc-15 gcc-14 gcc /opt/homebrew/opt/gcc/bin/gcc-16 /usr/local/opt/gcc/bin/gcc-16; do
