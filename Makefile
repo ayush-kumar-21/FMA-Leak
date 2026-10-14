@@ -170,4 +170,34 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean
+.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean dpbound llvmcheck llvm-matrix llvm-overhead
+
+# ---- the dp-bound LLVM pass (Phase 6a) ------------------------------------------------------------
+# Needs clang and its matching LLVM development files:
+#   MSYS2  pacman -S mingw-w64-x86_64-llvm mingw-w64-x86_64-clang      Debian  apt install llvm-dev clang
+#   macOS  brew install llvm
+CLANG       ?= clang
+LLVM_CONFIG ?= llvm-config
+LLVM_CXX    ?= clang++
+PLUGIN      := $(OUT)/dpbound$(SO)
+ifeq ($(EXE),.exe)
+PLUGIN_LD := $(shell $(LLVM_CONFIG) --ldflags 2>/dev/null) $(shell $(LLVM_CONFIG) --link-shared --libs 2>/dev/null)
+else ifeq ($(UNAME_S),Darwin)
+PLUGIN_LD := -undefined dynamic_lookup
+else
+PLUGIN_LD :=
+endif
+
+dpbound: | $(OUT)  ## build the dp-bound LLVM pass plugin
+	@command -v $(LLVM_CONFIG) >/dev/null 2>&1 || { echo "skipped: $(LLVM_CONFIG) not found (install LLVM development files; see the comment above)"; exit 0; }
+	@$(LLVM_CXX) -std=c++17 -shared -fPIC -O1 $(shell $(LLVM_CONFIG) --cxxflags | sed 's/-std=c++[0-9]*//') tools/llvm/DpBound.cpp -o $(PLUGIN) $(PLUGIN_LD)
+
+llvmcheck: dpbound  ## the dp-bound pass: verdict tests, one per row of its table
+	@echo "== dp-bound LLVM pass =="
+	@CLANG=$(CLANG) $(PY) -m unittest discover -s tests -p 'test_llvm_pass.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK|skipped"
+
+llvm-matrix: dpbound  ## the pass's verdicts over clang x -O level x -ffp-contract, against the oracle
+	@CLANG=$(CLANG) $(PY) tools/llvm/matrix.py
+
+llvm-overhead: dpbound  ## compile-time cost of the pass on src/snapping.c
+	@CLANG=$(CLANG) $(PY) tools/llvm/overhead.py
