@@ -51,6 +51,12 @@ if ($ver -notmatch 'True') { Fail 'MSYS2 Python is older than 3.13; run: pacman 
 & $bash -lc 'pacman -Q mingw-w64-x86_64-nodejs' *> $null
 if ($LASTEXITCODE -ne 0) { & $bash -lc 'pacman -S --needed --noconfirm mingw-w64-x86_64-nodejs' }
 
+# Optional, large (~450 MB): clang + LLVM development files for the dp-bound LLVM pass (`make llvmcheck`).
+# Set FMA_LLVM=1 before running run.bat to install them; without it that target reports a skip.
+if ($env:FMA_LLVM -eq '1') {
+    & $bash -lc 'pacman -S --needed --noconfirm mingw-w64-x86_64-clang mingw-w64-x86_64-llvm'
+}
+
 # Optional: uv enables `make app` (native window). The UI falls back to the browser without it.
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     try {

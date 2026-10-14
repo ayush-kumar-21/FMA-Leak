@@ -8,6 +8,7 @@ cost ("seconds" | "under a minute" | "minutes"), needs (optional extra requireme
 
 RUN = "Run the project"
 BUILD = "Build one piece"
+LLVM = "LLVM pass"
 
 TARGET_INFO = {
     "test": {
@@ -150,5 +151,34 @@ TARGET_INFO = {
         "look_for": "No output and no error",
         "cost": "seconds",
         "needs": "GCC on x86 (clang rejects -mfpmath=387)",
+    },
+    "llvmcheck": {
+        "group": LLVM,
+        "title": "dp-bound LLVM pass: verdict tests",
+        "what": "Builds the LLVM pass plugin and runs one test per row of its verdict table, with a negative control for each unsafe row.",
+        "does": ["Builds .build/dpbound from tools/llvm/DpBound.cpp",
+                 "Compiles each tests/llvm/*.c with the pass loaded and checks the verdict it declares",
+                 "Checks the tag is removed and the default build is byte-identical"],
+        "look_for": "Ran 5 tests ... OK",
+        "cost": "seconds",
+        "needs": "clang and LLVM development files (skipped with a message if absent)",
+    },
+    "llvm-matrix": {
+        "group": LLVM,
+        "title": "dp-bound verdict matrix",
+        "what": "The pass's verdicts on src/snapping.c across -O0..-Ofast and -ffp-contract off/on/fast.",
+        "does": ["Compiles the mechanism 15 times with the pass loaded", "Writes results/llvm_matrix.md"],
+        "look_for": "errors on any non-fast-math build: none",
+        "cost": "seconds",
+        "needs": "clang and LLVM development files",
+    },
+    "llvm-overhead": {
+        "group": LLVM,
+        "title": "dp-bound compile-time cost",
+        "what": "Times the same -O2 compile of src/snapping.c with and without the pass.",
+        "does": ["Interleaves 25 runs of each", "Writes results/llvm_overhead.txt"],
+        "look_for": "overhead of about one millisecond",
+        "cost": "seconds",
+        "needs": "clang and LLVM development files",
     },
 }
