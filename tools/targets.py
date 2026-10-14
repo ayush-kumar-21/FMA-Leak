@@ -193,4 +193,13 @@ TARGET_INFO = {
         "cost": "seconds",
         "needs": "pip install diffprivlib to include the real library (skipped otherwise)",
     },
+    "support": {
+        "group": MECH,
+        "title": "The epsilon = infinity theorem",
+        "what": "Checks the exact condition under which the snapping mechanism's support breaks against the oracle, and tabulates the corrected ceiling on B.",
+        "does": ["Builds the libraries the oracle needs", "Runs 15 tests, 5 of them against the exact oracle (the earlier table, the 16-point sweep, the new ceiling)",
+                 "Writes results/support.md: the largest safe B for each lambda"],
+        "look_for": "OK, and a ceiling of 372 times lambda against Theorem 1's 2^46 times lambda",
+        "cost": "under a minute",
+    },
 }

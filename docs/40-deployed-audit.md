@@ -95,6 +95,9 @@ m.randomise(2.0)   # -> -742.0
 **ε = ∞**. The mechanism is not ε-DP for any finite ε at those arguments, and the
 library accepts them without complaint.
 
+> **Correction (docs/74).** For a dataset at the centre of the range the condition is `B/λ > 744.44`; for datasets near
+> `−B` it is already `B/λ > 372`. The statement below is the centre-of-range case.
+
 The condition is `B/λ > 744.44` together with a grid `Λ` too fine to absorb the
 sensitivity shift — roughly `2·sensitivity/Λ` of parameter choices in that
 regime, measured at 12% for `Λ=16` in `docs/30-criterion-validation.md`. It needs

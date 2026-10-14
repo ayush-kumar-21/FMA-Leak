@@ -231,12 +231,17 @@ Evidence: `docs/73-second-mechanism.md`, `results/laplace.md`, `make laplace`.
 **Result:** the exact method does not generalise (four uniforms, no contiguous preimages); the neighbour-support test does,
 and finds 35.1% of the mass at input 0 impossible at input 1 in the real diffprivlib `Laplace` (epsilon 1).
 
-### 6c — The ε = ∞ theorem (10-22 → 10-24)
+### 6c — The ε = ∞ theorem (10-22 → 10-24) ✅
 
-- [ ] `P6:` State the exact condition under which the support breaks, in terms of λ, B, Λ, sensitivity (noise reach `744.44·λ`)
-- [ ] `P6:` Prove it on paper; check the condition against every point of the existing 16-value λ sweep (2/16 break)
-- [ ] `P6:` State the corrected side condition for Mironov's Theorem 1; make `tools/dp-fp-check` use the exact condition
-- [ ] `P6:` Write `docs/74-support-theorem.md`
+Evidence: `docs/74-support-theorem.md`, `results/support.md`, `make support`.
+
+- [x] `P6:` State the exact condition under which the support breaks, in terms of λ, B, Λ, sensitivity (noise reach `744.44·λ`)
+- [x] `P6:` Prove it on paper; check the condition against every point of the existing 16-value λ sweep (2/16 break)
+- [x] `P6:` State the corrected side condition for Mironov's Theorem 1; make `tools/dp-fp-check` use the exact condition
+- [x] `P6:` Write `docs/74-support-theorem.md`
+
+**Result:** the support is intact iff `R − B > Λ(⌈B/Λ⌉ − ½)`, i.e. about `B < R/2`, **half** the noise reach, not the reach: the
+corrected ceiling is `372λ`, against Theorem 1's stated `2^46λ` (1.9×10¹¹ larger). Matches the oracle at all 16 sweep points.
 
 ### 6d — Wrap-up (10-25 → 10-26)
 
