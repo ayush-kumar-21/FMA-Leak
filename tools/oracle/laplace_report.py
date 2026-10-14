@@ -93,7 +93,9 @@ def main():
            "Draws ordered by u1, output buckets of width 2^-8: a bucket's preimage is "
            f"{runs['median_runs']} separate runs at the median (max {runs['max_runs']}); only "
            f"{runs['single_run_buckets']} of {runs['buckets']} buckets are one contiguous run. For snapping it is always 1.", ""]
-    out = Path(__file__).resolve().parent.parent.parent / "results" / "laplace.md"
+    # Without the real library the table has no diffprivlib rows: keep it apart, never overwrite the real one.
+    name = "laplace.md" if real else "laplace-no-diffprivlib.md"
+    out = Path(__file__).resolve().parent.parent.parent / "results" / name
     out.parent.mkdir(exist_ok=True)
     out.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))

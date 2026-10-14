@@ -9,7 +9,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 CLANG = os.environ.get("CLANG", "clang")
-PLUGIN = next(p for p in (ROOT / ".build").glob("dpbound.*") if p.suffix in (".dll", ".so", ".dylib"))
+PLUGIN = next((p for p in (ROOT / ".build").glob("dpbound.*") if p.suffix in (".dll", ".so", ".dylib")), None)
+if PLUGIN is None:
+    print("skipped: no dp-bound plugin (needs clang and LLVM development files; see Makefile)")
+    raise SystemExit(0)
 N = 25
 NUL = "NUL" if os.name == "nt" else os.devnull
 SRC = str(ROOT / "src" / "snapping.c")

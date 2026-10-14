@@ -152,8 +152,13 @@ reproduce: clean
 	@$(MAKE) matrix
 	@$(MAKE) lib variants libpair sumpair certified
 	-@$(MAKE) x87pair
+	-@$(MAKE) dpbound
+	@$(MAKE) laplace-libs
 	@$(PY) -m unittest discover -s tests -p 'test_*.py' -v
 	@$(MAKE) check
+	-@$(MAKE) llvm-matrix llvm-overhead
+	@$(PY) tools/oracle/laplace_report.py | head -3
+	@$(PY) tools/oracle/support_report.py | head -3
 	@echo
 	@echo "== reproduce: all headline numbers regenerated from clean =="
 
@@ -170,7 +175,7 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean support laplace dpbound llvmcheck llvm-matrix llvm-overhead
+.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean support laplace dpbound llvmcheck llvm-matrix llvm-overhead laplace-libs
 
 # ---- the dp-bound LLVM pass (Phase 6a) ------------------------------------------------------------
 # Needs clang and its matching LLVM development files:
@@ -188,9 +193,8 @@ else
 PLUGIN_LD :=
 endif
 
-dpbound: | $(OUT)  ## build the dp-bound LLVM pass plugin
-	@command -v $(LLVM_CONFIG) >/dev/null 2>&1 || { echo "skipped: $(LLVM_CONFIG) not found (install LLVM development files; see the comment above)"; exit 0; }
-	@$(LLVM_CXX) -std=c++17 -shared -fPIC -O1 $(shell $(LLVM_CONFIG) --cxxflags | sed 's/-std=c++[0-9]*//') tools/llvm/DpBound.cpp -o $(PLUGIN) $(PLUGIN_LD)
+dpbound: | $(OUT)  ## build the dp-bound LLVM pass plugin (skips with a message when LLVM development files are absent)
+	@if command -v $(LLVM_CONFIG) >/dev/null 2>&1 && [ -f "$$($(LLVM_CONFIG) --includedir)/llvm/ADT/DenseMap.h" ]; then 	  $(LLVM_CXX) -std=c++17 -shared -fPIC -O1 $$($(LLVM_CONFIG) --cxxflags | sed 's/-std=c++[0-9]*//') tools/llvm/DpBound.cpp -o $(PLUGIN) $(PLUGIN_LD); 	else echo "skipped: no LLVM development files ($(LLVM_CONFIG) or its headers not found; see the comment above)"; fi
 
 llvmcheck: dpbound  ## the dp-bound pass: verdict tests, one per row of its table
 	@echo "== dp-bound LLVM pass =="
@@ -204,11 +208,13 @@ llvm-overhead: dpbound  ## compile-time cost of the pass on src/snapping.c
 
 # ---- the oracle's second mechanism: diffprivlib's Laplace (Phase 6b) -----------------------------------
 LAPCC = $(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -fPIC -shared src/laplace.c
-laplace: | $(OUT)  ## diffprivlib's Laplace: support mismatch under libm / correctly rounded log, contraction on / off
+laplace-libs: | $(OUT)
 	@$(LAPCC) -ffp-contract=off -o $(OUT)/liblap_libm_off$(SO) $(LIBS)
 	@$(LAPCC) -ffp-contract=fast -o $(OUT)/liblap_libm_on$(SO) $(LIBS)
 	@$(LAPCC) -DLAP_MODE=1 -ffp-contract=off -o $(OUT)/liblap_cr_off$(SO) $(LIBS)
 	@$(LAPCC) -DLAP_MODE=1 -ffp-contract=fast -o $(OUT)/liblap_cr_on$(SO) $(LIBS)
+
+laplace: laplace-libs  ## diffprivlib's Laplace: support mismatch under libm / correctly rounded log, contraction on / off
 	@echo "== second mechanism: diffprivlib Laplace =="
 	@$(PY) -m unittest discover -s tests -p 'test_laplace.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
 	@$(PY) tools/oracle/laplace_report.py

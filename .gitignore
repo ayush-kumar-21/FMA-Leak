@@ -2,6 +2,7 @@
 build/
 results/**/*.bin
 results/**/*.raw
+results/*-no-diffprivlib.md
 *.o
 *.s
 !docs/**/*.s
