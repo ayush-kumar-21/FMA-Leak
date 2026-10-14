@@ -13,6 +13,7 @@ not one to repeat in the tool that reports it.
 import ctypes
 import os
 import platform
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,7 +31,9 @@ def _enable_dependency_lookup():
     the directory is registered explicitly."""
     if platform.system() != "Windows" or not hasattr(os, "add_dll_directory"):
         return
-    for candidate in (os.environ.get("MINGW_BIN"), r"C:\msys64\mingw64\bin"):
+    cc = shutil.which("gcc") or shutil.which("clang")
+    for candidate in (os.environ.get("MINGW_BIN"), cc and os.path.dirname(cc),
+                      r"C:\msys64\mingw64\bin", r"C:\msys64\ucrt64\bin"):
         if candidate and Path(candidate).is_dir():
             try:
                 os.add_dll_directory(candidate)
