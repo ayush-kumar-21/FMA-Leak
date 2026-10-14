@@ -86,7 +86,18 @@ def system():
     return {"os": platform.system(), "arch": platform.machine(), "ram_gb": round(ram / 1e9, 1),
             "vram_gb": round(vram / 1e9, 1), "apple_silicon": apple,
             "accelerated": bool(apple or vram),
-            "disk_free_gb": round(shutil.disk_usage(os.path.expanduser("~")).free / 1e9, 1)}
+            "disk_free_gb": round(_free_bytes() / 1e9, 1)}
+
+
+def _free_bytes():
+    """Free space where models would be stored: the home directory, or the working directory when that does not
+    exist (a POSIX-style HOME seen by a native Windows Python, some CI shells)."""
+    for d in (os.path.expanduser("~"), os.getcwd()):
+        try:
+            return shutil.disk_usage(d).free
+        except OSError:
+            continue
+    return 0
 
 
 def budget_gb(sysinfo):

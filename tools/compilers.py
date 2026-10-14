@@ -48,7 +48,11 @@ _FUSED = re.compile(r"v?fn?m(?:add|sub)|fmla\b|fmadd|fmsub|\bfma\b", re.I)
 
 def _dirs(extra=()):
     """PATH first (its order decides which `gcc` wins), then known install places."""
-    out, home = [], Path.home()
+    try:
+        home = Path.home()
+    except (RuntimeError, KeyError):  # no resolvable home (some MSYS/CI shells): skip the home-relative places
+        home = Path(os.devnull).parent / "no-home"
+    out = []
     out += [d for d in os.environ.get("PATH", "").split(os.pathsep) if d]
     known = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/opt/local/bin", "/snap/bin",
              "/Library/Developer/CommandLineTools/usr/bin", str(home / ".nix-profile/bin"),
