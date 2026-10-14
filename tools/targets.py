@@ -9,6 +9,7 @@ cost ("seconds" | "under a minute" | "minutes"), needs (optional extra requireme
 RUN = "Run the project"
 BUILD = "Build one piece"
 LLVM = "LLVM pass"
+MECH = "Second mechanism"
 
 TARGET_INFO = {
     "test": {
@@ -180,5 +181,16 @@ TARGET_INFO = {
         "look_for": "overhead of about one millisecond",
         "cost": "seconds",
         "needs": "clang and LLVM development files",
+    },
+    "laplace": {
+        "group": MECH,
+        "title": "Second mechanism: diffprivlib Laplace",
+        "what": "Applies the oracle's neighbour-support test to diffprivlib's four-uniform Laplace, under libm and correctly rounded log, contraction on and off.",
+        "does": ["Builds four variants of the C port (src/laplace.c)",
+                 "Runs the soundness, negative-control and precondition tests",
+                 "Counts the outputs at input 0 that input 1 can never produce, and writes results/laplace.md"],
+        "look_for": "About a third of the mass at epsilon 1 is impossible at the neighbour",
+        "cost": "seconds",
+        "needs": "pip install diffprivlib to include the real library (skipped otherwise)",
     },
 }

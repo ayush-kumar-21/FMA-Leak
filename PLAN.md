@@ -219,12 +219,17 @@ Evidence: `docs/72-llvm-pass.md`, `results/llvm_matrix.md`, `results/llvm_overhe
 table, or each disagreement is explained; zero errors on a plain `-O2` build.
 *Met:* three rows agree, three disagree in a stated way (docs/72), zero errors on every non-fast-math build.
 
-### 6b — Generalise the oracle (10-20 → 10-23)
+### 6b — Generalise the oracle (10-20 → 10-23) ✅
 
-- [ ] `P6:` Pick the second mechanism: diffprivlib Laplace (inverse-CDF sampling); write its ledger rows as in `docs/11-ledger.md`
-- [ ] `P6:` Check the oracle's precondition for it — monotone in the draw, contiguous preimages — or report where it breaks
-- [ ] `P6:` Run the oracle: realized ε vs claimed, with and without contraction / correctly-rounded log
-- [ ] `P6:` Write `docs/73-second-mechanism.md` — a new defect if found, otherwise a measured clean result
+Evidence: `docs/73-second-mechanism.md`, `results/laplace.md`, `make laplace`.
+
+- [x] `P6:` Pick the second mechanism: diffprivlib Laplace (inverse-CDF sampling); write its ledger rows as in `docs/11-ledger.md`
+- [x] `P6:` Check the oracle's precondition for it — monotone in the draw, contiguous preimages — or report where it breaks
+- [x] `P6:` Run the oracle: realized ε vs claimed, with and without contraction / correctly-rounded log
+- [x] `P6:` Write `docs/73-second-mechanism.md` — a new defect if found, otherwise a measured clean result
+
+**Result:** the exact method does not generalise (four uniforms, no contiguous preimages); the neighbour-support test does,
+and finds 35.1% of the mass at input 0 impossible at input 1 in the real diffprivlib `Laplace` (epsilon 1).
 
 ### 6c — The ε = ∞ theorem (10-22 → 10-24)
 
