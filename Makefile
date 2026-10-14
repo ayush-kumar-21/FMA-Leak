@@ -152,10 +152,11 @@ reproduce: clean
 	@$(MAKE) matrix
 	@$(MAKE) lib variants libpair sumpair certified
 	-@$(MAKE) x87pair
-	@$(MAKE) dpbound laplace-libs
+	-@$(MAKE) dpbound
+	@$(MAKE) laplace-libs
 	@$(PY) -m unittest discover -s tests -p 'test_*.py' -v
 	@$(MAKE) check
-	@$(MAKE) llvm-matrix llvm-overhead
+	-@$(MAKE) llvm-matrix llvm-overhead
 	@$(PY) tools/oracle/laplace_report.py | head -3
 	@$(PY) tools/oracle/support_report.py | head -3
 	@echo
@@ -192,9 +193,8 @@ else
 PLUGIN_LD :=
 endif
 
-dpbound: | $(OUT)  ## build the dp-bound LLVM pass plugin
-	@command -v $(LLVM_CONFIG) >/dev/null 2>&1 || { echo "skipped: $(LLVM_CONFIG) not found (install LLVM development files; see the comment above)"; exit 0; }
-	@$(LLVM_CXX) -std=c++17 -shared -fPIC -O1 $(shell $(LLVM_CONFIG) --cxxflags | sed 's/-std=c++[0-9]*//') tools/llvm/DpBound.cpp -o $(PLUGIN) $(PLUGIN_LD)
+dpbound: | $(OUT)  ## build the dp-bound LLVM pass plugin (skips with a message when LLVM development files are absent)
+	@if command -v $(LLVM_CONFIG) >/dev/null 2>&1 && [ -f "$$($(LLVM_CONFIG) --includedir)/llvm/ADT/DenseMap.h" ]; then 	  $(LLVM_CXX) -std=c++17 -shared -fPIC -O1 $$($(LLVM_CONFIG) --cxxflags | sed 's/-std=c++[0-9]*//') tools/llvm/DpBound.cpp -o $(PLUGIN) $(PLUGIN_LD); 	else echo "skipped: no LLVM development files ($(LLVM_CONFIG) or its headers not found; see the comment above)"; fi
 
 llvmcheck: dpbound  ## the dp-bound pass: verdict tests, one per row of its table
 	@echo "== dp-bound LLVM pass =="
