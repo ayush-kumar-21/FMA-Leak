@@ -170,7 +170,7 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean dpbound llvmcheck llvm-matrix llvm-overhead
+.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean laplace dpbound llvmcheck llvm-matrix llvm-overhead
 
 # ---- the dp-bound LLVM pass (Phase 6a) ------------------------------------------------------------
 # Needs clang and its matching LLVM development files:
@@ -201,3 +201,14 @@ llvm-matrix: dpbound  ## the pass's verdicts over clang x -O level x -ffp-contra
 
 llvm-overhead: dpbound  ## compile-time cost of the pass on src/snapping.c
 	@CLANG=$(CLANG) $(PY) tools/llvm/overhead.py
+
+# ---- the oracle's second mechanism: diffprivlib's Laplace (Phase 6b) -----------------------------------
+LAPCC = $(GCC) $(ORACLE_CF) -Wall -Isrc $(BREW_CF) -fPIC -shared src/laplace.c
+laplace: | $(OUT)  ## diffprivlib's Laplace: support mismatch under libm / correctly rounded log, contraction on / off
+	@$(LAPCC) -ffp-contract=off -o $(OUT)/liblap_libm_off$(SO) $(LIBS)
+	@$(LAPCC) -ffp-contract=fast -o $(OUT)/liblap_libm_on$(SO) $(LIBS)
+	@$(LAPCC) -DLAP_MODE=1 -ffp-contract=off -o $(OUT)/liblap_cr_off$(SO) $(LIBS)
+	@$(LAPCC) -DLAP_MODE=1 -ffp-contract=fast -o $(OUT)/liblap_cr_on$(SO) $(LIBS)
+	@echo "== second mechanism: diffprivlib Laplace =="
+	@$(PY) -m unittest discover -s tests -p 'test_laplace.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
+	@$(PY) tools/oracle/laplace_report.py
