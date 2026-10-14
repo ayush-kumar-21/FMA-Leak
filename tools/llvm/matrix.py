@@ -12,7 +12,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 CLANG = os.environ.get("CLANG", "clang")
-PLUGIN = next(p for p in (ROOT / ".build").glob("dpbound.*") if p.suffix in (".dll", ".so", ".dylib"))
+PLUGIN = next((p for p in (ROOT / ".build").glob("dpbound.*") if p.suffix in (".dll", ".so", ".dylib")), None)
+if PLUGIN is None:
+    print("skipped: no dp-bound plugin (needs clang and LLVM development files; see Makefile)")
+    raise SystemExit(0)
 LINE = re.compile(r"^dp-bound (note|warn|error) \[tag (\d+) in [^\]]+\]: ([a-z-]+)", re.M)
 OPTS = ["-O0", "-O1", "-O2", "-O3", "-Ofast"]
 CONTRACT = ["off", "on", "fast"]
