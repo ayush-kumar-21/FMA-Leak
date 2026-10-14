@@ -337,7 +337,8 @@ fetch('/graph.json').then(r=>r.json()).then(g=>{G=g;
   g.links.forEach(l=>{(adj[l.source]??=[]).push(l.target);(adj[l.target]??=[]).push(l.source)});
   g.nodes.forEach(n=>n.deg=(adj[n.id]||[]).length);
   draw();legend();
-  fetch('/targets.json').then(r=>r.json()).then(list=>{let grp=null;
+  // A server started before targets.json existed answers 404: fall back to plain buttons rather than an empty panel.
+  fetch('/targets.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>['test','probe','signed','oracle','check','matrix','certified','bench','reproduce'].map(id=>({id,group:'Run the project',title:id,what:'make '+id+' (restart the server for full descriptions)',does:[],look_for:'',cost:''}))).then(list=>{let grp=null;
     list.forEach(o=>{
       if(o.group!==grp){grp=o.group;const h=document.createElement('h4');h.textContent=grp;$('btns').append(h)}
       const b=document.createElement('button');b.textContent='make '+o.id;b.title=o.what;b.dataset.t=o.id;if(o.id==='reproduce')b.classList.add('primary');
