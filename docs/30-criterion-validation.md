@@ -80,6 +80,10 @@ is not a predictor of realized ε, and should not be sold as one.
 
 ## The finding that was not predicted at all
 
+> **Superseded in part by docs/74.** The ceiling stated below (`B > 744 lambda`) is the condition for a dataset at the
+> centre of the range. For datasets near `-B` the support already breaks at about `372 lambda`. The examples below
+> remain correct as statements about the pair (1, 2).
+
 **Mironov's Theorem 1 side conditions permit parameters at which the mechanism is
 not ε-DP for any finite ε.**
 
