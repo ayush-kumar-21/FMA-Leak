@@ -146,7 +146,8 @@ rational arithmetic, fused was **never** worse than unfused.
    boundary search over exact rationals. No DP audit is binary-level *and*
    exact-atom.
 3. **A support mismatch inside Theorem 1's stated conditions.** `λ < B < 2⁴⁶λ`
-   permits `B/λ` up to 7×10¹³, while the noise cannot reach past `744.44·λ`.
+   permits `B/λ` up to 7×10¹³, while the noise cannot reach past `744.44·λ`
+   (and, corrected in docs/74, the support already breaks at about `372·λ` for datasets near `-B`).
    Beyond that the clamp never binds and the extreme atom shifts with `f(D)`.
    Measured: ~12% of parameter choices in that regime break, and it **reproduces
    in IBM diffprivlib 0.6.6** at ordinary constructor arguments. The distinguishing

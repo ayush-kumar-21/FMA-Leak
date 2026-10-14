@@ -1,7 +1,7 @@
 # FMA-Leak — Implementation Plan
 
 **Window:** 2026-09-12 → 2026-10-26 (44 days)
-**Status:** Phase 0 complete. See `docs/00-day0-findings.md`.
+**Status:** Phases 0–6 complete. See `docs/50-report.md`.
 
 ## How to resume after a break
 
@@ -243,11 +243,13 @@ Evidence: `docs/74-support-theorem.md`, `results/support.md`, `make support`.
 **Result:** the support is intact iff `R − B > Λ(⌈B/Λ⌉ − ½)`, i.e. about `B < R/2`, **half** the noise reach, not the reach: the
 corrected ceiling is `372λ`, against Theorem 1's stated `2^46λ` (1.9×10¹¹ larger). Matches the oracle at all 16 sweep points.
 
-### 6d — Wrap-up (10-25 → 10-26)
+### 6d — Wrap-up (10-25 → 10-26) ✅
 
-- [ ] `P6:` Literature check: has the support mismatch, ZivSnap's approach or a signed-error compiler pass been published? Record the result either way
-- [ ] `P6:` Update `docs/50-report.md` and `docs/70-comparison.md` with Phase 6 results (the pass becomes a measured row)
-- [ ] `P6:` `make reproduce` covers `make llvmcheck` and the new oracle runs, from a clean clone
+Evidence: `docs/70-comparison.md`, `docs/50-report.md`, `make reproduce` from a clean clone.
+
+- [x] `P6:` Literature check: has the support mismatch, ZivSnap's approach or a signed-error compiler pass been published? Record the result either way — *not found; close prior work on the Laplace and sensitivity findings (docs/70)*
+- [x] `P6:` Update `docs/50-report.md` and `docs/70-comparison.md` with Phase 6 results (the pass becomes a measured row)
+- [x] `P6:` `make reproduce` covers `make llvmcheck` and the new oracle runs, from a clean clone
 
 **If time runs short,** cut in this order: 6b, then 6c's tool change, then the
 compile-time measurement. 6a is the one that matters for a Compiler Design review.
