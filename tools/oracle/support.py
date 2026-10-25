@@ -17,8 +17,10 @@ differently from the binary the oracle measures."""
 import math
 from fractions import Fraction as F
 
-#: ln(2^-1074) as the double the mechanism computes (the draw's floor is the smallest positive double).
-LN_FLOOR = math.log(5e-324)
+#: ln(2^-1074) as the double the mechanism computes (the draw's floor is the smallest positive double). ln_cr is
+#: correctly rounded, so this is the correctly rounded value, written out: math.log(5e-324) is only as good as the
+#: platform's libm, and one ulp here would move every ceiling derived from it. tests/test_support.py checks it.
+LN_FLOOR = float.fromhex("-0x1.74385446d71c3p+9")   # -744.4400719213812
 
 
 def lattice(lam):
