@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Execution monitor</title>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('fma.theme')}catch(e){}
+ if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+ document.documentElement.dataset.theme=t})();
+</script>
+<style>
+:root{
+ color-scheme:light;
+ --bg:#ffffff;--surface:#f6f6f7;--line:#dcdce0;--line2:#ebebee;--fg:#0f172a;--mute:#64748b;--faint:#94a3b8;
+ --accent:#4f46e5;--accent-soft:#eef2ff;--ok:#059669;--ok-soft:#ecfdf5;--bad:#dc2626;--bad-soft:#fef2f2;--warn:#92400e;--warn-soft:#fef3c7;
+ --shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.05);--term:#ffffff;--term-fg:#1f2937;--hl:#fde68a;--hl-fg:#713f12;
+ --k-compile:#6366f1;--k-tests:#a78bfa;--k-run:#f59e0b;--k-submake:#0f172a;--k-script:#10b981;--k-checker:#f43f5e;--k-other:#94a3b8}
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --bg:#1f1f24;--surface:#2a2a2f;--line:#3c3c42;--line2:#34343a;--fg:#e6eaf2;--mute:#8a94a6;--faint:#667085;
+ --accent:#818cf8;--accent-soft:#1c2040;--ok:#34d399;--ok-soft:#0e2a22;--bad:#f87171;--bad-soft:#2d1416;--warn:#fbbf24;--warn-soft:#3a2a0a;
+ --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);--term:#1a1a1f;--term-fg:#cbd5e1;--hl:#4a3b0a;--hl-fg:#fde68a;--k-submake:#e6eaf2}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font:13px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+ height:100vh;display:flex;flex-direction:column;overflow:hidden}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button,select,input{font:inherit;color:inherit}
+/* header */
+header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;margin-right:auto;min-width:0}
+.brand svg{width:30px;height:30px;flex:none}.brand b{display:block;font-size:14px;font-weight:600}.brand small{display:block;color:var(--mute);font-size:12px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+select,input{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;min-width:0}
+select:focus,input:focus{outline:none;border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:12.5px;transition:border-color .15s,background .15s}
+.btn:hover:not(:disabled){border-color:var(--accent)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.sm{padding:3px 9px;font-size:11.5px}
+.ib{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--mute)}
+.ib:hover{border-color:var(--accent);color:var(--accent)}.ib svg{width:16px;height:16px}
+:root[data-theme=dark] .ic-moon,:root:not([data-theme=dark]) .ic-sun{display:none}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--mute);font-size:12px;font-weight:500}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.run{background:var(--accent-soft);color:var(--accent);border-color:transparent}.pill.run::before{animation:pulse 1s infinite}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}.pill.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+@keyframes pulse{50%{opacity:.25}}
+/* tiles */
+.tiles{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 16px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);min-width:0}
+.tile small{display:block;color:var(--faint);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.tile b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.bad b{color:var(--bad)}.tile.ok b{color:var(--ok)}.tile.click{cursor:pointer}.tile.click:hover{border-color:var(--accent)}
+/* columns */
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(360px,1.55fr) minmax(280px,.95fr);border-top:1px solid var(--line)}
+.col{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}.col:last-child{border-right:0}
+.colh{flex:none;padding:10px 14px 8px;border-bottom:1px solid var(--line2);display:grid;gap:7px}
+h2{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+.scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.fchip{padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:11.5px;cursor:pointer;color:var(--mute)}
+.fchip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+/* flow */
+.flow{padding:4px 0 24px}
+.row{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;cursor:pointer;border-left:2px solid transparent;font-size:12px;min-width:0}
+.row:hover{background:var(--line2)}.row.sel{background:var(--accent-soft);border-left-color:var(--accent)}
+.row .car{flex:none;width:16px;height:16px;border:0;background:none;padding:0;color:var(--faint);cursor:pointer;font-size:10px;line-height:16px}
+.row .car.none{visibility:hidden}
+.row .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.row.s-ok .dot{background:var(--ok)}.row.s-fail .dot{background:var(--bad)}.row.s-run .dot{background:var(--accent);animation:pulse 1s infinite}.row.s-lost .dot{background:var(--faint)}
+.row .rid{flex:none;color:var(--faint);font-size:10.5px;font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.row .kd{flex:none;width:3px;height:14px;border-radius:2px;background:var(--k-other)}
+.k-compile .kd{background:var(--k-compile)}.k-tests .kd{background:var(--k-tests)}.k-run .kd{background:var(--k-run)}.k-submake .kd{background:var(--k-submake)}
+.k-script .kd{background:var(--k-script)}.k-checker .kd{background:var(--k-checker)}
+.row .tg{flex:none;max-width:90px;padding:0 6px;border-radius:5px;background:var(--line2);color:var(--mute);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.shell .tt{color:var(--faint);font-style:italic}
+.row .gantt{flex:none;position:relative;width:54px;height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
+.row .gantt i{position:absolute;top:0;bottom:0;min-width:2px;border-radius:3px;background:var(--faint)}
+.row.s-ok .gantt i{background:var(--ok)}.row.s-fail .gantt i{background:var(--bad)}.row.s-run .gantt i{background:var(--accent)}
+.row .dur{flex:none;width:44px;text-align:right;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.empty{color:var(--faint);padding:18px 16px;font-size:12.5px;line-height:1.55}
+/* detail */
+.detail{padding:12px 16px 40px;display:grid;gap:12px;min-width:0}
+.dh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.dh h3{margin:0;font-size:14px;font-weight:600;flex:1;min-width:200px;word-break:break-word}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--line2);color:var(--mute);white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.bad{background:var(--bad-soft);color:var(--bad)}.badge.run{background:var(--accent-soft);color:var(--accent)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 12px;margin:0}
+.meta div{min-width:0}.meta dt{color:var(--faint);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.meta dd{margin:0;font-size:12px;word-break:break-all}
+pre{margin:0;background:var(--term);color:var(--term-fg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:11.5px;line-height:1.55;overflow:auto;white-space:pre-wrap;word-break:break-word}
+pre.cmd{white-space:pre-wrap}pre.out{max-height:340px}
+.card{border:1px solid var(--line);border-radius:11px;background:var(--surface);padding:11px 13px;min-width:0}
+.card h4{margin:0 0 6px;font-size:12.5px;font-weight:600}.card h4 small{color:var(--faint);font-weight:500;margin-left:6px}
+.card p{margin:4px 0;color:var(--mute);font-size:12px}
+.part{display:grid;gap:10px}.parth{display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:600}
+/* compiler pipeline */
+.pipe{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:4px 0 8px}
+.stg{position:relative;padding:6px 4px;border-radius:7px;background:var(--line2);color:var(--faint);font-size:10.5px;font-weight:600;text-align:center;line-height:1.25;cursor:default;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.stg.on{background:var(--accent-soft);color:var(--accent)}.stg.on.hot{background:var(--accent);color:#fff}
+.stages{margin:0;padding:0 0 0 2px;list-style:none;display:grid;gap:5px}
+.stages li{display:grid;grid-template-columns:118px 1fr;gap:8px;font-size:12px;color:var(--mute)}
+.stages li b{color:var(--fg);font-weight:600}.stages li .cs{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.cpt{display:inline-block;padding:0 7px;border-radius:5px;background:var(--line2);color:var(--fg);font-size:10.5px;font-weight:500}
+/* fp */
+.fpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;margin:2px 0 8px}
+.fpg div small{display:block;color:var(--faint);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}.fpg div span{font-size:12px}
+.pred{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:9px;background:var(--line2);font-size:12px}
+.pred.yes{background:var(--accent-soft)}.pred b{white-space:nowrap}
+.verd{display:grid;gap:5px;margin-top:8px}
+.vd{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-radius:9px;font-size:12px;line-height:1.45}
+.vd.safe{background:var(--ok-soft)}.vd.unsafe{background:var(--bad-soft)}.vd.note{background:var(--line2)}
+.vd .lv{flex:none;font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding-top:1px;width:48px}
+.vd.safe .lv{color:var(--ok)}.vd.unsafe .lv{color:var(--bad)}.vd.note .lv{color:var(--mute)}
+.vd a{color:var(--accent)}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{padding:5px 8px;text-align:left;color:var(--faint);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line)}
+td{padding:5px 8px;border-bottom:1px solid var(--line2);vertical-align:top}tr:last-child td{border-bottom:0}
+td code{font-size:11px;word-break:break-all}td.m{color:var(--mute)}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto}
+.on-y{color:var(--ok);font-weight:700}.on-n{color:var(--faint)}
+mark{background:var(--hl);color:var(--hl-fg);border-radius:3px;padding:0 2px}
+mark.f{background:var(--accent);color:#fff}
+/* codegen */
+.cg{display:grid;gap:8px;margin-top:8px}
+.cg3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}.cg3 h5{margin:0 0 4px;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em}
+.cg3 pre{max-height:360px;font-size:11px;white-space:pre}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}.chain code{padding:2px 7px;border-radius:6px;background:var(--line2)}
+.chain .ar{color:var(--faint)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* side */
+.stabs{display:flex;gap:2px}.stabs button{flex:1;border:0;background:transparent;padding:6px 8px;border-radius:7px;color:var(--mute);font-weight:500;font-size:12px;cursor:pointer}
+.stabs button.on{background:var(--accent-soft);color:var(--accent)}
+.spane{display:none;padding:10px 14px 30px}.spane.on{display:block}
+.crow{display:flex;gap:8px;align-items:baseline;padding:6px 8px;margin:0 -8px;border-radius:8px;cursor:pointer}
+.crow:hover{background:var(--line2)}.crow.on{background:var(--accent-soft)}
+.crow b{flex:1;font-size:12.5px;font-weight:600}.crow i{font-style:normal;color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums}
+.crow+p{margin:0 0 6px;color:var(--mute);font-size:11.5px;line-height:1.45}
+.stbar{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:11.5px;margin:3px 0}
+.stbar .t{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}.stbar .t i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.stbar span:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.form label{display:grid;gap:2px;font-size:11px;color:var(--mute)}
+.note{color:var(--faint);font-size:11.5px;line-height:1.45}
+.err{color:var(--bad);font-size:12px}
+h3.sec{margin:14px 0 6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+@media (max-width:1100px){
+ body{height:auto;overflow:auto}
+ main{display:block}.col{border-right:0;border-bottom:1px solid var(--line)}.scroll{max-height:none;overflow:visible}
+ #flowcol .scroll{max-height:60vh;overflow:auto}
+ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cg3{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+ header{padding:10px 16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 16px}
+ .pipe{grid-template-columns:repeat(4,minmax(0,1fr))}.stages li{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="/" title="Back to the project graph">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#4f46e5"/><g stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M6 22h4l3-10 4 14 3-8h6"/></g></svg>
+  <span><b>Execution monitor</b><small>What make runs, step by step, and what the compiler does at each step</small></span>
+ </a>
+ <div class="ctl">
+  <select id="tsel" aria-label="Target"></select>
+  <select id="csel" aria-label="Compiler"></select>
+  <button class="btn primary" id="go">Run</button>
+ </div>
+ <div class="ctl"><select id="rsel" aria-label="Which run to show"><option value="live">Live: follow runs as they happen</option></select></div>
+ <span class="pill" id="pill">Idle</span>
+ <button class="ib" id="theme" title="Switch theme" aria-label="Switch theme"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<section class="tiles" id="tiles"></section>
+<main>
+ <section class="col" id="flowcol">
+  <div class="colh">
+   <h2>Execution flow</h2>
+   <div class="chips" id="filters">
+    <button class="fchip on" data-f="all">All</button><button class="fchip" data-f="compile">Compiler</button><button class="fchip" data-f="tests">Tests</button>
+    <button class="fchip" data-f="fail">Failures</button><button class="fchip" data-f="shell" title="Also show the $(shell ...) calls make evaluates while reading the Makefile">+ $(shell) calls</button>
+   </div>
+   <input id="q" placeholder="Filter by command, target or file" aria-label="Filter steps">
+  </div>
+  <div class="scroll"><div class="flow" id="flow"></div></div>
+ </section>
+ <section class="col" id="detcol"><div class="scroll" id="detscroll"><div class="detail" id="detail"></div></div></section>
+ <aside class="col" id="sidecol">
+  <div class="colh"><div class="stabs" role="tablist"><button data-s="concepts" class="on">Concepts</button><button data-s="vars">Variables</button><button data-s="values">Values</button></div></div>
+  <div class="scroll">
+   <div class="spane on" id="s-concepts"></div>
+   <div class="spane" id="s-vars"></div>
+   <div class="spane" id="s-values">
+    <p class="note" style="margin-top:0">Walk one draw of <code>snap_mechanism</code> through the spec's steps with exact rational arithmetic, unfused and fused, and see what the compiler's contraction changes.</p>
+    <div class="form">
+     <label>f(D)<input id="v-f" value="1" inputmode="decimal"></label><label>B (clamp)<input id="v-B" value="1000" inputmode="decimal"></label>
+     <label>λ (noise scale)<input id="v-lam" value="10" inputmode="decimal"></label><label>S (sign)<select id="v-S"><option>1</option><option>-1</option></select></label>
+     <label style="grid-column:1/-1">U* in (0, 1)<input id="v-U" value="0.4" inputmode="decimal"></label>
+    </div>
+    <div class="acts"><button class="btn sm" id="v-walk">Walk this draw</button><button class="btn sm" id="v-find">Find a draw contraction changes</button><button class="btn sm" id="v-probe" title="Call every snapping library in .build on draws where fused and unfused differ">Compare with the built libraries</button></div>
+    <div id="v-out"></div>
+   </div>
+  </div>
+ </aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const fmtS=s=>s==null?'':s<10?s.toFixed(2)+'s':s<120?s.toFixed(1)+'s':Math.floor(s/60)+'m '+Math.round(s%60)+'s';
+const getJSON=async u=>{const r=await fetch(u);const j=await r.json().catch(()=>({error:'bad response ('+r.status+')'}));if(!r.ok&&!j.error)j.error='HTTP '+r.status;return j};
+
+// what each compiler-design concept means, in one or two sentences
+const CONCEPTS={
+ 'FP contraction':'Fusing a multiply and an add into one fused multiply-add (one rounding instead of two). Allowed by -ffp-contract; formed in IR generation (Clang) or the widening_mul pass (GCC).',
+ 'Optimisation level':'Which middle-end passes run: constant propagation, CSE, inlining, vectorisation. GCC only forms FMAs from -O2.',
+ 'Target ISA / instruction selection':'The instructions the back end may choose. Baseline x86-64 has no FMA instruction; x86-64-v3 (FMA3) does.',
+ 'Algebraic simplification':'Value-changing algebra (-ffast-math): reassociation, reciprocals. It reorders snap_sum\'s summation, which no proof assumption covers.',
+ 'Register class / excess precision':'x87 keeps intermediates in 80-bit registers. Predicted unsafe by the criterion, measured safe.',
+ 'Macro definition':'A -D macro substituted before parsing. LN_MODE / LAP_MODE select which log the build delivers through #if branches.',
+ 'Header search path':'Where #include looks for headers (-I).',
+ 'Symbol resolution':'The linker binds undefined references (mpfr_log, log, floor) to the libraries named with -l.',
+ 'Shared-library linking':'The output is a .so/.dll/.dylib the Python oracle loads and calls.',
+ 'Position-independent code':'Code that works at any load address, needed for a shared library.',
+ 'Static diagnostics':'Warnings from semantic analysis (-Wall -Wextra).',
+ 'Separate compilation':'Compile to an object file now, link later.',
+ 'Code generation':'Stop after the back end and write assembly text (-S).',
+ 'IR generation':'Write the intermediate representation itself (LLVM IR).',
+ 'Preprocessing':'Stop after the preprocessor (-E).',
+ 'Out-of-tree pass plugin':'An extra optimisation pass loaded into the compiler: the dp-bound pass checks the rounding count of tagged expressions.',
+ 'Language dialect':'-std= selects the C dialect; ISO modes change GCC\'s default contraction.',
+ 'Linker option':'An option passed straight to the linker.','Debug information':'Line and variable tables for a debugger.','Compiler dump':'An internal dump of a compiler pass.',
+ 'Recursive make':'make running make: a target delegates to another target or another directory\'s Makefile.',
+ 'Unit testing':'A test suite run against the built libraries.',
+ 'Execution of the compiled program':'Running a binary this run built, to measure what its arithmetic does.',
+ 'Signed-error criterion (checker)':'dp-fp-check: reads the assembly and flags and says which transformations keep the privacy proof.',
+};
+const STAGES=[['preprocess','Preprocess'],['parse','Parse'],['semantic','Semantic analysis'],['ir','IR generation'],['optimize','Optimise'],['codegen','Code generation'],['assemble','Assemble'],['link','Link']];
+const KIND={compile:'Compiler',tests:'Tests',run:'Runs a built program',submake:'Sub-make',script:'Script',checker:'Checker',clean:'Clean',fs:'Files',text:'Text processing',print:'Print',query:'Query',other:'Command'};
+
+// ---- state, fed by events (live or recorded) ----
+let S=null;
+function reset(){S={run:null,steps:new Map(),order:[],kids:new Map(),ends:new Map(),lines:new Map(),probes:new Map(),vars:[],done:null}}
+reset();
+const UI={sel:null,filter:'all',shell:false,q:'',concept:null,collapsed:new Set(),mode:'live',cg:{},sy:{}};
+function apply(ev){
+  switch(ev.type){
+    case 'run':reset();S.run=ev;S.vars=[{dir:'.',vars:ev.vars||[],error:ev.vars_error}];UI.sel=null;UI.collapsed=new Set();UI.cg={};UI.sy={};break;
+    case 'begin':S.steps.set(ev.id,ev);S.order.push(ev.id);if(ev.parent!=null){(S.kids.get(ev.parent)||S.kids.set(ev.parent,[]).get(ev.parent)).push(ev.id)}break;
+    case 'line':{const k=ev.step==null?0:ev.step;let a=S.lines.get(k);if(!a)S.lines.set(k,a=[]);if(a.length<3000)a.push(ev.text);break}
+    case 'end':S.ends.set(ev.id,ev);break;
+    case 'vars':S.vars.push({dir:ev.dir,vars:ev.vars||[],error:ev.error});break;
+    case 'probe':{let a=S.probes.get(ev.step);if(!a)S.probes.set(ev.step,a=[]);a.push(ev);break}
+    case 'done':S.done=ev;break;
+  }
+}
+let pend=0,lastPaint=0;
+function schedule(){if(pend)return;const wait=Math.max(0,180-(performance.now()-lastPaint));pend=setTimeout(()=>{pend=0;lastPaint=performance.now();paint()},wait)}
+function paint(){tiles();flow();detail();concepts();vars()}
+
+// ---- header controls ----
+let TARGETS=[],CCS=[],runES=null,liveES=null;
+async function boot(){
+  const [t,c]=await Promise.all([getJSON('/targets.json').catch(()=>[]),getJSON('/compilers.json').catch(()=>[])]);
+  TARGETS=Array.isArray(t)?t:[];CCS=Array.isArray(c)?c.filter(x=>x.usable):[];
+  $('tsel').innerHTML=TARGETS.map(o=>`<option value="${esc(o.id)}" title="${esc(o.what)}">make ${esc(o.id)}</option>`).join('');
+  const lastT=store.get('fma.mon.t');if(lastT&&TARGETS.some(o=>o.id===lastT))$('tsel').value=lastT;
+  $('csel').innerHTML='<option value="">default compiler</option>'+CCS.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  const lastC=store.get('fma.mon.cc');if(lastC&&CCS.some(x=>x.id===lastC))$('csel').value=lastC;
+  await refreshRuns();
+  live();
+  setTimeout(()=>{if(UI.mode==='live'&&!S.run&&RUNS.length)loadRecorded(RUNS[0].id,true)},700);   // nothing live yet: show the latest recording
+  paint();
+}
+let RUNS=[];
+async function refreshRuns(){
+  const r=await getJSON('/monitor/runs').catch(()=>[]);RUNS=Array.isArray(r)?r:[];
+  const cur=$('rsel').value;
+  $('rsel').innerHTML='<option value="live">Live: follow runs as they happen</option>'+RUNS.map(x=>{
+    const d=x.started?new Date(x.started*1000):null,when=d?d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'';
+    return `<option value="${esc(x.id)}">make ${esc(x.target)} · ${esc(when)} · ${x.finished?(x.rc===0?'passed':'exit '+esc(x.rc)):'unfinished'}${x.steps!=null?' · '+x.steps+' steps':''}</option>`}).join('');
+  $('rsel').value=[...$('rsel').options].some(o=>o.value===cur)?cur:'live';
+}
+function live(){
+  UI.mode='live';if(liveES)return;
+  liveES=new EventSource('/monitor/live');
+  liveES.onmessage=e=>{if(UI.mode!=='live')return;const ev=JSON.parse(e.data);if(UI.fallback&&ev.type==='run')UI.fallback=false;
+    if(UI.fallback)return;apply(ev);if(ev.type==='done')refreshRuns();schedule()};
+}
+async function loadRecorded(id,fallback){
+  const evs=await getJSON('/monitor/run?id='+encodeURIComponent(id));
+  if(!Array.isArray(evs)){$('detail').innerHTML=`<div class="err">${esc(evs.error||'Could not load the run.')}</div>`;return}
+  if(!fallback){UI.mode=id;if(liveES){liveES.close();liveES=null}}else UI.fallback=true;
+  reset();evs.forEach(apply);paint();
+}
+// back to live: reconnect, so the hub replays the current run from its first event
+$('rsel').onchange=()=>{const v=$('rsel').value;if(v==='live'){UI.fallback=false;if(liveES){liveES.close();liveES=null}reset();live();paint()}else loadRecorded(v,false)};
+$('go').onclick=()=>{
+  if(runES)return;const t=$('tsel').value,cc=$('csel').value;if(!t)return;
+  store.set('fma.mon.t',t);store.set('fma.mon.cc',cc);
+  if($('rsel').value!=='live'){$('rsel').value='live';$('rsel').onchange()}
+  UI.fallback=false;
+  $('go').disabled=true;pill('Starting make '+t+'…','run');
+  runES=new EventSource('/run/'+encodeURIComponent(t)+(cc?'?cc='+encodeURIComponent(cc):''));
+  const end=()=>{if(runES){runES.close();runES=null}$('go').disabled=false;setTimeout(()=>{refreshRuns();schedule()},1500)};
+  runES.addEventListener('done',end);runES.onerror=end;
+};
+function pill(t,c){const p=$('pill');p.textContent=t;p.className='pill '+(c||'')}
+
+// ---- tiles ----
+function tiles(){
+  const r=S.run,d=S.done;
+  if(!r){$('tiles').innerHTML='';pill(runES?'Starting…':'Idle',runES?'run':'');return}
+  const begins=S.order.map(i=>S.steps.get(i)),recipes=begins.filter(b=>b.kind==='recipe'),
+    compiles=begins.flatMap(b=>b.a.parts.filter(p=>p.kind==='compile')),fused=compiles.filter(p=>p.fp&&p.fp.fused===true).length,
+    ends=[...S.ends.values()],ran=ends.reduce((a,e)=>a+(e.ran||0),0),
+    tfail=ends.reduce((a,e)=>a+((e.tests||{}).fail||0)+((e.tests||{}).error||0),0)+ends.filter(e=>/^FAILED/.test(e.summary||'')).length,
+    failed=recipes.filter(b=>(S.ends.get(b.id)||{}).status==='fail'),
+    probes=[...S.probes.values()].flat(),pf=probes.filter(p=>p.verdict==='fused').length;
+  const el=d?d.t:Math.max(0,Date.now()/1000-r.started),running=!d;
+  pill(running?`make ${r.target} running · ${fmtS(el)}`:d.rc===0?`make ${r.target} passed`:`make ${r.target} ${d.rc==null?'stopped':'failed (exit '+d.rc+')'}`,running?'run':d.rc===0?'ok':'bad');
+  const T=(cls,label,big,sub,attr='')=>`<div class="tile ${cls}" ${attr}><small>${label}</small><b>${big}</b><span>${sub}</span></div>`;
+  $('tiles').innerHTML=
+    T(running?'':d.rc===0?'ok':'bad','Run',running?'running':d.rc===0?'passed':'exit '+esc(d.rc),`${fmtS(el)} · ${esc(r.compiler)}`)+
+    T('','Steps',recipes.length,`recipe lines · ${begins.length-recipes.length} $(shell) calls`)+
+    T('','Compiles',compiles.length,`${fused} with a*b+c predicted fused`)+
+    T(tfail?'bad':'','Tests',ran,tfail?`${tfail} failing`:'ran, none failing')+
+    T(failed.length?'bad click':'','Failed steps',failed.length,failed.length?'click to show them':'none',failed.length?'data-go="fail"':'')+
+    T('','Binary probes',probes.length,probes.length?`${pf} computed one rounding (fused)`:d?'no snapping library built':'after the run');
+  const g=$('tiles').querySelector('[data-go]');if(g)g.onclick=()=>setFilter('fail');
+}
+if(!window.__tick)window.__tick=setInterval(()=>{if(S.run&&!S.done)tiles()},500);
+
+// ---- flow ----
+function status(id){const e=S.ends.get(id);return !e?'run':e.status}
+function visible(b){
+  if(b.kind==='shell-fn'&&!UI.shell)return false;
+  const a=b.a,e=S.ends.get(b.id);
+  if(UI.filter==='compile'&&!a.parts.some(p=>p.kind==='compile'))return false;
+  if(UI.filter==='tests'&&!a.parts.some(p=>p.kind==='tests'||p.kind==='run'))return false;
+  if(UI.filter==='fail'&&!(e&&e.status==='fail'&&b.kind==='recipe'))return false;
+  if(UI.concept&&!(a.concepts||[]).includes(UI.concept))return false;
+  if(UI.q){const q=UI.q.toLowerCase();if(!(b.cmd.toLowerCase().includes(q)||a.title.toLowerCase().includes(q)||(b.target||'').toLowerCase().includes(q)))return false}
+  return true;
+}
+function hiddenByCollapse(b){for(let p=b.parent;p!=null;p=(S.steps.get(p)||{}).parent)if(UI.collapsed.has(p))return true;return false}
+function flow(){
+  const el=$('flow');
+  if(!S.run){el.innerHTML=`<div class="empty">No run yet. Choose a target and press <b>Run</b>, or pick a recorded run above.<br><br>Runs started from the project graph appear here too, live. From a terminal: <code>python tools/monitor.py run reproduce</code>.</div>`;return}
+  if(S.run.trace===false){el.innerHTML='<div class="empty">This run has no step trace: it needs GNU make and a POSIX sh (on Windows, MSYS2 make). Its output is in the Output section of each step.</div>';return}
+  const total=Math.max(S.done?S.done.t:Date.now()/1000-S.run.started,.001),plain=UI.filter==='all'&&!UI.q&&!UI.concept;
+  const rows=[];
+  for(const id of S.order){const b=S.steps.get(id);if(!visible(b))continue;if(plain&&hiddenByCollapse(b))continue;
+    const e=S.ends.get(id),st=status(id),kids=(S.kids.get(id)||[]).some(k=>{const c=S.steps.get(k);return c.kind==='recipe'||UI.shell});
+    const left=100*b.t/total,w=100*((e?e.dur:Math.max(0,total-b.t)))/total;
+    rows.push(`<div class="row k-${esc(b.a.kind)} s-${st} ${b.kind==='shell-fn'?'shell':''} ${UI.sel===id?'sel':''}" data-id="${id}" title="${esc(b.cmd)}">
+      <span style="flex:none;width:${(plain?b.depth:0)*14}px"></span>
+      <button class="car ${plain&&kids?'':'none'}" data-car="${id}" aria-label="Collapse or expand">${UI.collapsed.has(id)?'▸':'▾'}</button>
+      <span class="dot"></span><span class="rid">${id}</span><span class="kd" title="${esc(KIND[b.a.kind]||b.a.kind)}"></span>
+      ${b.target?`<span class="tg">${esc(b.target)}</span>`:b.kind==='shell-fn'?'<span class="tg">$(shell)</span>':''}
+      <span class="tt">${esc(b.a.title)}</span>
+      <span class="gantt"><i style="left:${Math.min(99,left).toFixed(2)}%;width:${Math.max(1.5,Math.min(100-left,w)).toFixed(2)}%"></i></span>
+      <span class="dur">${e?fmtS(e.dur):'…'}</span></div>`)}
+  el.innerHTML=rows.join('')||'<div class="empty">No step matches this filter.</div>';
+}
+$('flow').onclick=e=>{
+  const c=e.target.closest('[data-car]');
+  if(c){const id=+c.dataset.car;UI.collapsed.has(id)?UI.collapsed.delete(id):UI.collapsed.add(id);flow();return}
+  const r=e.target.closest('.row');if(r){UI.sel=+r.dataset.id;flow();detail(true)}
+};
+function setFilter(f){
+  if(f==='shell'){UI.shell=!UI.shell}else UI.filter=f;
+  document.querySelectorAll('#filters .fchip').forEach(b=>b.classList.toggle('on',b.dataset.f==='shell'?UI.shell:b.dataset.f===UI.filter));flow();
+}
+$('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b)setFilter(b.dataset.f)};
+$('q').oninput=()=>{UI.q=$('q').value.trim();flow()};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  const ids=[...document.querySelectorAll('#flow .row')].map(r=>+r.dataset.id);if(!ids.length)return;
+  const i=ids.indexOf(UI.sel),n=e.key==='ArrowDown'?Math.min(ids.length-1,i+1):Math.max(0,i<0?0:i-1);
+  e.preventDefault();UI.sel=ids[n];flow();detail(true);
+  const r=document.querySelector(`#flow .row[data-id="${UI.sel}"]`);if(r)r.scrollIntoView({block:'nearest'});
+});
+
+// ---- detail ----
+let lastDetailKey='';
+function detail(force){
+  const el=$('detail');
+  if(!S.run){el.innerHTML='<div class="empty">The selected step\'s command, process, compiler pipeline, flags, symbols and output appear here.</div>';lastDetailKey='';return}
+  const id=UI.sel;
+  if(id==null||!S.steps.has(id)){
+    const key='none:'+S.order.length+':'+!!S.done;if(!force&&key===lastDetailKey)return;lastDetailKey=key;
+    el.innerHTML=`<div class="empty"><b>Select a step</b> in the execution flow (or use the arrow keys) to see its command, its process, the compiler pipeline it ran, every flag with the compiler-design concept behind it, the symbols in play, and its output.</div>`+(S.done?runSummary():'');
+    return}
+  const b=S.steps.get(id),e=S.ends.get(id),lines=S.lines.get(id)||[],pr=S.probes.get(id)||[];
+  const key=[id,!!e,lines.length,pr.length,JSON.stringify(UI.cg[id]||null).length,JSON.stringify(UI.sy[id]||null).length].join(':');
+  if(!force&&key===lastDetailKey)return;lastDetailKey=key;
+  const st=status(id),stB=st==='ok'?'<span class="badge ok">exit 0</span>':st==='fail'?`<span class="badge bad">exit ${esc(e.rc)}</span>`:st==='lost'?'<span class="badge">no exit status</span>':'<span class="badge run">running</span>';
+  const par=b.parent!=null?S.steps.get(b.parent):null;
+  let h=`<div class="dh"><h3>${esc(b.a.title)}</h3>${stB}<span class="badge">${esc(KIND[b.a.kind]||b.a.kind)}</span>${b.kind==='shell-fn'?'<span class="badge warn">$(shell) while reading the Makefile</span>':''}</div>
+   <dl class="meta">
+    <div><dt>make target</dt><dd>${b.target?esc(b.target):b.kind==='shell-fn'?'(none: Makefile parse)':'(not reported)'}</dd></div>
+    <div><dt>make level</dt><dd>${b.level}${b.level?' (sub-make)':''}</dd></div>
+    <div><dt>process</dt><dd>sh pid ${esc(b.pid)}</dd></div>
+    <div><dt>directory</dt><dd>${esc(b.cwd)}</dd></div>
+    <div><dt>started</dt><dd>+${fmtS(b.t)}</dd></div>
+    <div><dt>duration</dt><dd>${e?fmtS(e.dur):'running'}</dd></div>
+    ${par?`<div><dt>inside step</dt><dd><a href="#" data-goto="${par.id}">#${par.id} ${esc(par.a.title)}</a></dd></div>`:''}
+   </dl>
+   <pre class="cmd">${esc(b.cmd)}</pre>`;
+  const parts=b.a.parts||[];
+  if(parts.length>1)h+=`<div class="note">This recipe line runs ${parts.length} commands: ${parts.map(p=>esc(KIND[p.kind]||p.kind)).join(' → ')}.</div>`;
+  parts.forEach((p,i)=>{h+=partView(b,p,i,parts.length)});
+  if(pr.length)h+=probeView(pr,b);
+  if(e&&(e.ran!=null||(e.test_list||[]).length||e.checks))h+=testsView(e);
+  h+=`<div class="card"><h4>Output <small>${lines.length} line${lines.length===1?'':'s'}${e&&e.nlines>lines.length?' (first '+lines.length+' of '+e.nlines+')':''}</small></h4>${lines.length?`<pre class="out">${esc(lines.join('\n'))}</pre>`:'<p>This step printed nothing.</p>'}</div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('[data-goto]').forEach(a=>a.onclick=ev=>{ev.preventDefault();UI.sel=+a.dataset.goto;flow();detail(true)});
+  el.querySelectorAll('[data-cg]').forEach(btn=>btn.onclick=()=>loadCodegen(id,el.querySelector('#cgfn')?el.querySelector('#cgfn').value:''));
+  el.querySelectorAll('[data-sy]').forEach(btn=>btn.onclick=()=>loadSymbols(id));
+  el.querySelectorAll('[data-concept]').forEach(x=>x.onclick=()=>{setConcept(x.dataset.concept)});
+}
+function runSummary(){
+  const s=S.done.summary||{},c=Object.entries(s.concepts||{}).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  return `<div class="card"><h4>This run</h4><p>${s.recipes} recipe lines and ${s.shell_fns} <code>$(shell)</code> calls, ${s.compiles} compiler invocations, ${s.ran||0} tests ran${(s.failed||[]).length?`, <b style="color:var(--bad)">${s.failed.length} failed step(s)</b>`:''}. Exit ${esc(S.done.rc)} after ${fmtS(S.done.t)}.</p>
+   ${c.length?`<p>Most-applied concepts: ${c.map(([k,v])=>`<span class="cpt" data-concept="${esc(k)}" style="cursor:pointer">${esc(k)} · ${v}</span>`).join(' ')}</p>`:''}
+   ${(s.monitor_errors||[]).length?`<p class="err">Monitor errors (the run itself was unaffected): ${esc(s.monitor_errors.join('; '))}</p>`:''}</div>`;
+}
+function partView(b,p,i,n){
+  const hd=n>1?`<div class="parth"><span class="badge">${i+1} / ${n}</span>${esc(p.title)}</div>`:'';
+  if(p.kind==='compile')return `<div class="part">${hd}${compileView(b,p)}</div>`;
+  if(p.kind==='submake')return `<div class="part">${hd}<div class="card"><h4>Recursive make</h4><p>Runs <code>make ${esc(p.targets.join(' ')||'(default goal)')}</code>${p.dir?` in <code>${esc(p.dir)}</code>`:''}${p.overrides.length?` with <code>${esc(p.overrides.join(' '))}</code>`:''}. Its recipe lines are the indented steps below this one, at make level ${b.level+1}.</p></div></div>`;
+  if(p.kind==='tests')return `<div class="part">${hd}<div class="card"><h4>Unit tests <small>${esc(p.dir)}/${esc(p.pattern)}</small></h4><p>${p.files.length?`${p.files.length} test file(s): `+p.files.map(f=>`<code>${esc(f)}</code>`).join(' '):'No file matches the pattern.'}</p></div></div>`;
+  if(p.kind==='script'||p.kind==='checker')return `<div class="part">${hd}<div class="card"><h4>${p.kind==='checker'?'dp-fp-check: the signed-error criterion':'Script'} <small>${esc(p.script||'')}</small></h4>${p.desc?`<p>${esc(p.desc)}</p>`:''}${(p.args||[]).length?`<p>Arguments: <code>${esc(p.args.join(' '))}</code></p>`:''}</div></div>`;
+  if(p.kind==='run')return `<div class="part">${hd}<div class="card"><h4>Runs a program this build produced</h4><p><code>${esc(p.program)}</code>${(p.writes||[]).length?` → writes <code>${esc(p.writes.join(', '))}</code>`:''}. Its numbers are the arithmetic the compiler actually emitted.</p></div></div>`;
+  return n>1?`<div class="part">${hd}</div>`:'';
+}
+function compileView(b,p){
+  const fp=p.fp,act=p.stages.filter(s=>s.active);
+  const flagByStage={};p.flags.forEach(f=>{if(f.concept)(flagByStage[f.stage]??=new Set()).add(f.concept)});
+  let h=`<div class="card"><h4>Compiler pipeline <small>${esc(p.tool)} (${esc(p.family)}) · ${act.length?act[0].label+' → '+act[act.length-1].label:'nothing to do'}</small></h4>
+   <div class="pipe">${p.stages.map(s=>`<div class="stg ${s.active?'on':''} ${s.active&&flagByStage[s.id]?'hot':''}" title="${esc(s.detail)}">${esc(s.label)}</div>`).join('')}</div>
+   <ul class="stages">${act.map(s=>`<li><b>${esc(s.label)}</b><div>${esc(s.detail)}${flagByStage[s.id]?`<div class="cs">${[...flagByStage[s.id]].map(c=>`<span class="cpt" data-concept="${esc(c)}" title="${esc(CONCEPTS[c]||'')}" style="cursor:pointer">${esc(c)}</span>`).join('')}</div>`:''}</div></li>`).join('')}</ul></div>`;
+  if(p.sources.length){
+    const yes=fp.fused===true,no=fp.fused===false;
+    h+=`<div class="card"><h4>Floating-point semantics <small>what these flags allow</small></h4>
+     <div class="fpg"><div><small>Optimisation</small><span>${esc(fp.opt)}</span></div><div><small>Contraction</small><span><code>${esc(fp.contract||'?')}</code> · ${esc(fp.contract_src)}</span></div>
+      <div><small>Target FMA unit</small><span>${fp.target_fma===true?'yes':fp.target_fma===false?'no':'depends on the CPU'}${fp.march?' · '+esc(fp.march):''}</span></div>
+      <div><small>Fast-math</small><span>${fp.fast_math?'<b style="color:var(--bad)">on</b>':'off'}</span></div><div><small>FP registers</small><span>${fp.x87?'x87, 80-bit':'SSE / AdvSIMD, 64-bit'}${fp.excess?' · excess '+esc(fp.excess):''}</span></div></div>
+     <div class="pred ${yes?'yes':''}"><b>${yes?'a*b+c fused':no?'a*b+c not fused':'Undetermined'}</b><span>${esc(fp.why)} <i class="note">(prediction; the IR & assembly button shows what was emitted)</i></span></div>
+     ${p.verdicts.length?`<div class="verd">${p.verdicts.map(v=>`<div class="vd ${esc(v.level)}"><span class="lv">${esc(v.level)}</span><span>${esc(v.text)} <span class="note">See <code>${esc(v.ref)}</code>.</span></span></div>`).join('')}</div>`:''}</div>`;
+  }
+  h+=`<div class="card"><h4>Flags and the concept behind each <small>${p.flags.length} flag${p.flags.length===1?'':'s'}</small></h4><div class="tw"><table><tr><th>Flag</th><th>Stage</th><th>Concept</th><th>Effect here</th></tr>
+   ${p.flags.map(f=>`<tr><td><code>${esc(f.flag)}</code></td><td class="m">${esc((STAGES.find(s=>s[0]===f.stage)||['',''])[1])}</td><td>${f.concept?`<span class="cpt" data-concept="${esc(f.concept)}" style="cursor:pointer">${esc(f.concept)}</span>`:''}</td><td class="m">${esc(f.meaning)}</td></tr>`).join('')||'<tr><td colspan="4" class="m">No flags: every compiler default applies.</td></tr>'}</table></div>
+   <p>Inputs: ${[...p.sources,...p.inputs].map(x=>`<code>${esc(x)}</code>`).join(' ')||'none'} → output <code>${esc(p.output||'(default)')}</code>${p.libs.length?` · links ${p.libs.map(l=>'<code>-l'+esc(l)+'</code>').join(' ')}`:''}</p></div>`;
+  (p.symbols||[]).forEach(s=>{h+=symbolsView(s)});
+  const fns=[...new Set((p.symbols||[]).flatMap(s=>(s.functions||[]).map(f=>f.name)))],pick=fns.includes('snap_pre')?'snap_pre':(p.symbols||[]).flatMap(s=>s.fp_exprs||[]).map(x=>x.function)[0]||fns[0];
+  const out=p.output||'',linked=/\.(dll|so|dylib|exe)$/.test(out)||(p.stop==='link'&&out);
+  h+=`<div class="card"><h4>What the compiler really emitted</h4><p>Compile this step's source again with exactly its flags and show one function as source, ${p.family==='clang'?'LLVM IR':'GIMPLE'} and assembly.</p>
+   <div class="acts">${p.sources.some(s=>/\.(c|cc|cpp|cxx)$/i.test(s))?`<select id="cgfn" aria-label="Function">${fns.map(f=>`<option ${f===pick?'selected':''}>${esc(f)}</option>`).join('')}</select><button class="btn sm" data-cg="1">Show IR &amp; assembly</button>`:'<span class="note">No C source in this step.</span>'}
+   ${linked?'<button class="btn sm" data-sy="1">Show linked symbols</button>':''}</div>
+   ${cgView(UI.cg[b.id])}${syView(UI.sy[b.id])}</div>`;
+  return h;
+}
+function symbolsView(s){
+  if(s.error)return `<div class="card"><h4>Symbols · ${esc(s.file)}</h4><p class="err">${esc(s.error)}</p></div>`;
+  const ex=s.functions.filter(f=>!f.static),st=s.functions.filter(f=>f.static);
+  return `<div class="card"><h4>Symbols in play · <code>${esc(s.file)}</code></h4>
+   ${s.macros.length?`<h3 class="sec">Macros this build depends on</h3><div class="tw"><table><tr><th>Macro</th><th>Source default</th><th>This build</th><th>Meaning</th></tr>${s.macros.map(m=>`<tr><td><code>${esc(m.name)}</code></td><td class="num">${m.value==null?'—':`<code>${esc(m.value)}</code>`}${m.line?` <span class="note">line ${m.line}</span>`:''}</td><td class="num"><code>${esc(m.effective)}</code>${m.overridden?' <span class="badge warn">-D</span>':''}</td><td class="m">${esc(m.meaning)}</td></tr>`).join('')}</table></div>`:''}
+   ${s.conditionals.length?`<h3 class="sec">Conditional compilation: which branches are compiled</h3><div class="tw"><table><tr><th>Line</th><th>Directive</th><th>Compiled</th></tr>${s.conditionals.map(c=>`<tr><td class="num">${c.line}</td><td><code>${esc(c.directive)}</code></td><td>${c.active?'<span class="on-y">yes</span>':'<span class="on-n">no</span>'}</td></tr>`).join('')}</table></div>`:''}
+   <h3 class="sec">Functions defined (symbol table)</h3><p>${ex.map(f=>`<code title="${esc(f.signature)} · line ${f.line}">${esc(f.name)}</code>`).join(' ')}${st.length?`<br><span class="note">internal linkage (static):</span> ${st.map(f=>`<code title="${esc(f.signature)}">${esc(f.name)}</code>`).join(' ')}`:''}</p>
+   ${s.fp_exprs.length?`<h3 class="sec">Multiply-add expressions a compiler may contract</h3><div class="tw"><table><tr><th>Line</th><th>Function</th><th>Source</th></tr>${s.fp_exprs.map(x=>`<tr><td class="num">${x.line}</td><td><code>${esc(x.function)}</code></td><td><code>${esc(x.text)}</code></td></tr>`).join('')}</table></div>`:''}</div>`;
+}
+const HL={asm:/\b(v?fn?m(?:add|sub)\w*)\b|\b(v?mul[sp]d|v?(?:add|sub)[sp]d|fmul[a-z]*|fadd[a-z]*|fsub[a-z]*)\b/g,
+  ir:/(@llvm\.fmuladd\.\w+|@llvm\.fma\.\w+|\.FN?M[AS])|(\bfmul\b|\bfadd\b|\bfsub\b|\breassoc\b|\bcontract\b|\bfast\b)/g};
+function hl(text,rx){return esc(text).replace(rx,(m,a,b)=>a?`<mark class="f">${a}</mark>`:`<mark>${b}</mark>`)}
+function cgView(r){
+  if(!r)return '';if(r.loading)return '<p class="note">Compiling…</p>';if(r.error)return `<p class="err">${esc(r.error)}</p>`;
+  const v=r.verdict||{},src=(r.src_lines||[]).map(l=>{const hot=(r.fp_exprs||[]).some(x=>x.line===l.n);return `${String(l.n).padStart(4)}  ${hot?'<mark>'+esc(l.text)+'</mark>':esc(l.text)}`}).join('\n');
+  const irHot=(r.ir||'').split('\n').find(l=>/fmuladd|@llvm\.fma|\.FMA/.test(l)),asmHot=(r.asm||'').split('\n').find(l=>/\bv?fn?m(add|sub)/.test(l));
+  return `<div class="cg"><div class="vd ${v.fused?'safe':'note'}"><span class="lv">${v.fused?'fused':'not fused'}</span><span>${esc(v.text||'')}</span></div>
+   ${irHot||asmHot?`<div class="chain"><span class="note">Transformation:</span>${(r.fp_exprs||[])[0]?`<code>${esc(r.fp_exprs[0].text.slice(0,60))}</code><span class="ar">→</span>`:''}${irHot?`<code>${esc(irHot.trim().slice(0,70))}</code><span class="ar">→</span>`:''}${asmHot?`<code>${esc(asmHot.trim().split('#')[0])}</code>`:'<code>separate multiply and add</code>'}</div>`:''}
+   ${(r.errors||[]).map(x=>`<p class="err">${esc(x)}</p>`).join('')}
+   <div class="cg3"><div><h5>Source · ${esc(r.source)}</h5><pre>${src||'(not found)'}</pre></div><div><h5>${esc(r.ir_kind)}</h5><pre>${hl(r.ir||'(empty)',HL.ir)}</pre></div><div><h5>Assembly</h5><pre>${hl(r.asm||'(empty)',HL.asm)}</pre></div></div>
+   <p class="note">Re-emitted with: <code>${esc(r.command)}</code></p></div>`;
+}
+function syView(r){
+  if(!r)return '';if(r.loading)return '<p class="note">Reading the symbol table…</p>';if(r.error)return `<p class="err">${esc(r.error)}</p>`;
+  return `<div class="cg"><h3 class="sec">Linked symbols · <code>${esc(r.file)}</code> <span class="note">(${esc(r.tool)}, ${r.total} external symbols)</span></h3>
+   <p>Defined here and exported: ${r.defined.map(n=>`<code>${esc(n)}</code>`).join(' ')||'none of the project\'s functions'}${r.missing.length?`<br><span class="note">Not exported (inlined or internal):</span> ${r.missing.map(n=>`<code>${esc(n)}</code>`).join(' ')}`:''}</p>
+   ${r.static.length?`<p class="note">${esc(r.note)} ${r.static.map(n=>`<code>${esc(n)}</code>`).join(' ')}</p>`:''}
+   ${Object.entries(r.imports).map(([g,ns])=>`<p><b>Resolved from ${esc(g)}</b> (${ns.length}): ${ns.slice(0,40).map(n=>`<code>${esc(n)}</code>`).join(' ')}${ns.length>40?' …':''}</p>`).join('')}
+   ${r.dlls.length?`<p class="note">Import libraries: ${r.dlls.map(esc).join(', ')}</p>`:''}</div>`;
+}
+async function loadCodegen(id,fn){
+  const rid=S.run.run;UI.cg[id]={loading:true};detail(true);
+  UI.cg[id]=await getJSON(`/monitor/codegen?run=${encodeURIComponent(rid)}&step=${id}${fn?'&fn='+encodeURIComponent(fn):''}`).catch(e=>({error:String(e)}));
+  if(UI.sel===id)detail(true);
+}
+async function loadSymbols(id){
+  UI.sy[id]={loading:true};detail(true);
+  UI.sy[id]=await getJSON(`/monitor/symbols?run=${encodeURIComponent(S.run.run)}&step=${id}`).catch(e=>({error:String(e)}));
+  if(UI.sel===id)detail(true);
+}
+function probeView(pr,b){
+  const fpx=(b.a.parts.find(p=>p.kind==='compile')||{}).fp||{};
+  return `<div class="card"><h4>The built binary's values <small>called after the run on draws where one and two roundings differ</small></h4>
+   ${pr.map(p=>p.error?`<p class="err">${esc(p.lib)}: ${esc(p.error)}</p>`:p.skipped?`<p class="note">${esc(p.lib)}: ${esc(p.skipped)}</p>`:`
+   <p><code>${esc(p.lib)}</code>: <code>snap_pre</code> returned the <b>${p.verdict==='fused'?'one-rounding (fused)':p.verdict==='unfused'?'two-rounding (unfused)':esc(p.verdict)}</b> value on ${p.draws.filter(d=>d.matches===p.verdict).length} of ${p.draws.length} draws${fpx.x87?' <span class="note">(x87: computed in 80-bit registers; it matches the fused value on these draws)</span>':''}${fpx.fused!=null&&p.verdict!=='mixed'?((fpx.fused===(p.verdict==='fused'))?' · <span class="on-y">matches the prediction</span>':fpx.x87?'':' · <b style="color:var(--bad)">differs from the prediction</b>'):''}.</p>
+   <div class="tw"><table><tr><th>U*</th><th>LN(U*) from the binary</th><th>snap_pre (binary)</th><th>unfused</th><th>fused</th></tr>
+   ${p.draws.map(d=>`<tr><td class="num">${esc(d.U.toPrecision(12))}</td><td class="num"><code>${esc(d.ln.repr)}</code>${d.ln_cr?'':' <span class="badge warn">not CR</span>'}</td><td class="num"><code>${esc(d.pre.hex)}</code></td><td class="num"><code ${d.matches==='unfused'?'style="font-weight:700"':''}>${esc(d.unfused.hex)}</code></td><td class="num"><code ${d.matches==='fused'?'style="font-weight:700"':''}>${esc(d.fused.hex)}</code></td></tr>`).join('')}</table></div>`).join('')}
+   <p class="note">Parameters f=${esc(pr[0].params&&pr[0].params.f)}, B=${esc(pr[0].params&&pr[0].params.B)}, λ=${esc(pr[0].params&&pr[0].params.lambda)}. The published (snapped) output was identical either way on every draw shown.</p></div>`;
+}
+function testsView(e){
+  const tl=e.test_list||[],bad=tl.filter(t=>t[1]!=='ok'&&t[1]!=='skip'),t=e.tests||{};
+  return `<div class="card"><h4>Test results <small>${e.ran!=null?esc(e.ran)+' ran · '+esc(e.summary||''):''}${e.checks?` · C test: ${e.checks.checks} checks, ${e.checks.failures} failures`:''}</small></h4>
+   ${tl.length?`<p>${Object.entries(t).map(([k,v])=>`<span class="badge ${k==='ok'?'ok':k==='skip'?'':'bad'}">${esc(k)} ${v}</span>`).join(' ')}</p>
+   <div class="tw" style="max-height:260px;overflow:auto"><table><tr><th>Test</th><th>Result</th></tr>${[...bad,...tl.filter(x=>!bad.includes(x))].map(x=>`<tr><td><code>${esc(x[0])}</code></td><td>${x[1]==='ok'?'<span class="on-y">ok</span>':x[1]==='skip'?'<span class="on-n">skipped</span>':`<b style="color:var(--bad)">${esc(x[1])}</b>`}</td></tr>`).join('')}</table></div>`
+   :'<p>Quiet mode: only the totals were printed.</p>'}</div>`;
+}
+
+// ---- side: concepts, variables, values ----
+function setConcept(c){UI.concept=UI.concept===c?null:c;concepts(true);flow();
+  document.querySelector('.stabs [data-s="concepts"]').click()}
+let lastConceptKey='';
+function concepts(force){
+  const el=$('s-concepts');
+  if(!S.run){el.innerHTML='<p class="note">The compiler-design concepts a run applies, and how many steps applied each, appear here.</p>';lastConceptKey='';return}
+  const key=S.order.length+':'+UI.concept+':'+!!S.done;if(!force&&key===lastConceptKey)return;lastConceptKey=key;
+  const cnt={},stage={};let compiles=0;
+  for(const id of S.order){const b=S.steps.get(id);(b.a.concepts||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1);
+    b.a.parts.forEach(p=>{if(p.kind!=='compile')return;compiles++;p.stages.forEach(s=>{if(s.active)stage[s.id]=(stage[s.id]||0)+1})})}
+  const mx=Math.max(1,...Object.values(stage));
+  el.innerHTML=`<h3 class="sec" style="margin-top:0">Compiler stages exercised</h3>${compiles?STAGES.map(([k,l])=>`<div class="stbar"><span>${esc(l)}</span><span class="t"><i style="width:${100*(stage[k]||0)/mx}%"></i></span><span>${stage[k]||0}</span></div>`).join('')+`<p class="note">${compiles} compiler invocation${compiles===1?'':'s'}; a bar counts those that ran the stage.</p>`:'<p class="note">No compiler ran yet.</p>'}
+   <h3 class="sec">Concepts applied <span class="note" style="text-transform:none;letter-spacing:0;font-weight:400">click one to show only its steps</span></h3>
+   ${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<div class="crow ${UI.concept===c?'on':''}" data-c="${esc(c)}"><b>${esc(c)}</b><i>${n} step${n===1?'':'s'}</i></div><p>${esc(CONCEPTS[c]||'')}</p>`).join('')||'<p class="note">None yet.</p>'}`;
+  el.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>setConcept(x.dataset.c));
+}
+let lastVarKey='',varQ='';
+function vars(force){
+  const el=$('s-vars');
+  if(!S.run){el.innerHTML='<p class="note">The Makefile variables this run used, with their expanded values and where each was set.</p>';lastVarKey='';return}
+  const key=S.vars.length+':'+varQ;if(!force&&key===lastVarKey)return;lastVarKey=key;
+  const q=varQ.toLowerCase();
+  const hasQ=document.activeElement&&document.activeElement.id==='varq';
+  el.innerHTML=`<input id="varq" placeholder="Filter variables" value="${esc(varQ)}" style="width:100%;margin-bottom:8px">`+S.vars.map(g=>{
+    const vs=g.vars.filter(v=>!q||v.name.toLowerCase().includes(q)||String(v.value).toLowerCase().includes(q));
+    return `<h3 class="sec">${g.dir==='.'?'Makefile':esc(g.dir)+'/Makefile'} <span class="note" style="text-transform:none;letter-spacing:0">${g.vars.length} variables</span></h3>${g.error?`<p class="err">${esc(g.error)}</p>`:''}
+     <div class="tw"><table><tr><th>Variable</th><th>Value</th></tr>${vs.map(v=>`<tr title="${esc(v.flavor)}: ${esc(v.raw)}"><td><code>${esc(v.name)}</code><br><span class="note">${esc(v.origin)}</span></td><td><code>${esc(v.value)||'<span class=note>(empty)</span>'}</code>${v.raw!==v.value&&v.raw?`<br><span class="note">defined as <code>${esc(v.raw)}</code></span>`:''}</td></tr>`).join('')||'<tr><td colspan="2" class="m">No match.</td></tr>'}</table></div>`}).join('');
+  const inp=$('varq');inp.oninput=()=>{varQ=inp.value;vars();const n=$('varq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  if(hasQ){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
+}
+document.querySelectorAll('.stabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.stabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.spane').forEach(p=>p.classList.toggle('on',p.id==='s-'+b.dataset.s));store.set('fma.mon.side',b.dataset.s)});
+{const s=store.get('fma.mon.side');const b=s&&document.querySelector(`.stabs [data-s="${s}"]`);if(b)b.click()}
+
+const vq=()=>`f=${encodeURIComponent($('v-f').value)}&B=${encodeURIComponent($('v-B').value)}&lam=${encodeURIComponent($('v-lam').value)}&S=${encodeURIComponent($('v-S').value)}`;
+async function walk(find){
+  const out=$('v-out');out.innerHTML='<p class="note">Computing…</p>';
+  const r=await getJSON(`/monitor/values?${vq()}&U=${encodeURIComponent($('v-U').value)}${find?'&find=1&seed='+(1+Math.floor(Math.random()*1e6)):''}`).catch(e=>({error:String(e)}));
+  if(r.error){out.innerHTML=`<p class="err">${esc(r.error)}</p>`;return}
+  if(r.found)$('v-U').value=String(r.inputs.U);
+  const c=r.contraction,cell=v=>v?`<code title="${esc(v.hex)}">${esc(v.repr)}</code>`:'<span class="note">—</span>';
+  out.innerHTML=`${r.found?`<p class="note">Draw ${r.found.draw} of seed ${r.found.seed}: U* = ${esc(r.inputs.U)}</p>`:''}
+   <div class="tw"><table><tr><th>Step</th><th>Value</th><th>Rounding</th></tr>${r.rows.map(x=>`<tr><td><b>${esc(x.n)}</b> <code>${esc(x.op)}</code><br><span class="note">${esc(x.concept)}</span></td>
+    <td class="num">${x.value?cell(x.value):`<span class="note">unfused</span> ${cell(x.unfused)}<br><span class="note">fused&nbsp;&nbsp;</span> ${x.fused?cell(x.fused):'<span class="note">not formed: the multiply is fused into #5</span>'}${x.differs?' <span class="badge warn">differs</span>':''}`}${x.note?`<br><span class="note">${esc(x.note)}</span>`:''}${x.exact?`<br><span class="note">exact ${esc(x.exact)}</span>`:''}</td><td class="m">${esc(x.rounding)}</td></tr>`).join('')}</table></div>
+   <div class="vd ${c.fused_not_worse?'safe':'unsafe'}" style="margin-top:8px"><span class="lv">${c.fused_not_worse?'safe':'worse'}</span><span>Exact <code>cf + sl·L</code> = ${esc(c.exact)}. Unfused error <b>${c.err_unfused_ulps.toFixed(3)}</b> ulp, fused error <b>${c.err_fused_ulps.toFixed(3)}</b> ulp: the fused result is ${c.fused_strictly_better?'strictly closer':'no further'} from exact${c.pre_differs?'':' (here both are the same double)'}. Published output ${c.out_differs?'<b>differs</b>':'is identical'}.</span></div>
+   ${r.param_flags.length?`<p class="err">Outside Theorem 1's range: ${esc(r.param_flags.join('; '))}</p>`:''}`;
+}
+$('v-walk').onclick=()=>walk(false);$('v-find').onclick=()=>walk(true);
+$('v-probe').onclick=async()=>{
+  const out=$('v-out');out.innerHTML='<p class="note">Loading each library in a separate process and calling it…</p>';
+  const r=await getJSON('/monitor/probe?'+vq()).catch(e=>({error:String(e)}));
+  if(r.error&&!(r.libs||[]).length){out.innerHTML=`<p class="err">${esc(r.error)}</p>`;return}
+  out.innerHTML=`<div class="tw"><table><tr><th>Library</th><th>snap_pre computed</th></tr>${r.libs.map(l=>`<tr><td><code>${esc(l.lib.split(/[\\/]/).pop())}</code></td><td>${l.error?`<span class="err">${esc(l.error)}</span>`:l.skipped?`<span class="note">${esc(l.skipped)}</span>`:`<b>${l.verdict==='fused'?(/x87/.test(l.lib)?'the one-rounding value':'one rounding (fused)'):l.verdict==='unfused'?'two roundings (unfused)':esc(l.verdict)}</b> <span class="note">${l.draws.filter(d=>d.matches===l.verdict).length}/${l.draws.length} draws${/x87/.test(l.lib)?' · x87 does not fuse: it computes in 80-bit registers, which lands on the same value here':''}</span>`}</td></tr>`).join('')}</table></div>
+   <p class="note">Draws chosen so the two differ, at f=${esc(r.params.f)}, B=${esc(r.params.B)}, λ=${esc(r.params.lambda)}. Each library's own LN(U*) is used, so a non-correctly-rounded log does not blur the comparison.</p>`;
+};
+
+// ---- theme ----
+function setTheme(t,save){document.documentElement.dataset.theme=t;if(save)store.set('fma.theme',t);$('theme').title='Switch to '+(t==='dark'?'light':'dark')+' theme'}
+$('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{if(!store.get('fma.theme'))setTheme(e.matches?'dark':'light',false)});
+boot();
+</script>
+</body>
+</html>

@@ -26,10 +26,12 @@ def make_program():
 
 @functools.lru_cache(maxsize=8)
 def make_is_msys(make):
-    """MSYS make runs recipes through a POSIX sh and understands POSIX paths; mingw32-make does not."""
+    """MSYS make runs recipes through a POSIX sh and understands POSIX paths; mingw32-make does not. Current MSYS2
+    builds report "Built for x86_64-pc-cygwin" rather than "...-msys", so either name counts."""
     try:
         r = subprocess.run([make, "--version"], capture_output=True, text=True, errors="replace", timeout=10)
-        return "msys" in (r.stdout + r.stderr).lower()
+        out = (r.stdout + r.stderr).lower()
+        return "msys" in out or "cygwin" in out
     except (OSError, subprocess.TimeoutExpired):
         return False
 

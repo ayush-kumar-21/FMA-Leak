@@ -108,20 +108,18 @@ certified: lib | $(OUT)  ## ZivSnap: compiler-invariance of the certified mechan
 	@$(ZS) -DSNAP_INJECT_LOG_ULPS=8 -DSNAP_INJECT_Y_ULPS=1 -o $(OUT)/libzs_p$(SO) $(LIBS)
 	@$(ZS) -DSNAP_INJECT_LOG_ULPS=-8 -DSNAP_INJECT_Y_ULPS=-1 -o $(OUT)/libzs_m$(SO) $(LIBS)
 	@echo "== ZivSnap: certified snapping =="
-	@$(PY) -m unittest discover -s tests -p 'test_certified.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
-	@$(PY) -m unittest discover -s tests -p 'test_ideal_epsilon.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
+	@$(PY) -m unittest discover -s tests -p 'test_certified.py' -v 2>&1 | grep -E "^  |ok$$|FAIL|ERROR|^Ran|^OK"
+	@$(PY) -m unittest discover -s tests -p 'test_ideal_epsilon.py' -v 2>&1 | grep -E "^  |ok$$|FAIL|ERROR|^Ran|^OK"
 
 rag-eval:  ## plain vs grounded model on tests/rag_questions.json (needs a running Ollama + a model; RAG_ARGS=--set=...)
 	@$(PY) tests/eval_rag.py $(RAG_ARGS)
 
-# The thesis gate: is the fused result ever worse than the unfused one? Needs Python >= 3.13 (math.fma);
-# `uv` fetches a matching interpreter when the default one is older.
-SIGNED_RUN = $(if $(shell command -v uv 2>/dev/null),uv run --python '>=3.13',$(PY))
 ui-smoke:  ## click through the real page in headless Chrome (needs the server: `make graph`, Chrome, Node >= 22)
 	@node tools/ui-smoke.mjs $(SMOKE_ARGS)
 
+# The thesis gate: is the fused result ever worse than the unfused one? Exact rationals throughout, so any Python 3.
 signed:  ## signed-error check: fused vs unfused against exact rational arithmetic
-	@$(SIGNED_RUN) experiments/00_probe/signed_error.py
+	@$(PY) experiments/00_probe/signed_error.py
 
 bench: | $(OUT)  ## cost per draw: reference vs uncertified vs ZivSnap (C, ns)
 	@$(GCC) -O2 -Wall -Isrc $(BREW_CF) tools/bench_zs.c src/snapping.c -o $(OUT)/bench_zs$(EXE) $(LIBS)
@@ -162,8 +160,14 @@ reproduce: clean
 	@echo
 	@echo "== reproduce: all headline numbers regenerated from clean =="
 
-graph:  ## live project graph + runner at http://localhost:8777
+graph:  ## live project graph + runner at http://localhost:8777 (execution monitor at /monitor)
 	@$(PY) tools/graph.py
+
+# The execution monitor: every recipe line of a target with its process, make level, compiler stages, flags and
+# the concept behind each, macros and #if branches, test results, and what the built libraries compute.
+# Recorded in .monitor/runs/; `python tools/monitor.py show` replays the latest. MONITOR_ARGS=--output prints output.
+monitor:  ## run a target under the execution monitor: make monitor T=reproduce [GCC=clang]
+	@$(PY) tools/monitor.py run $(or $(T),test) $(if $(filter command line,$(origin GCC)),GCC=$(GCC)) $(MONITOR_ARGS)
 
 compilers:  ## list every C compiler on this machine and what each can do
 	@$(PY) tools/compilers.py
@@ -175,7 +179,7 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean support laplace dpbound llvmcheck llvm-matrix llvm-overhead laplace-libs
+.PHONY: graph monitor app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean support laplace dpbound llvmcheck llvm-matrix llvm-overhead laplace-libs
 
 # ---- the dp-bound LLVM pass (Phase 6a) ------------------------------------------------------------
 # Needs clang and its matching LLVM development files:
@@ -198,7 +202,7 @@ dpbound: | $(OUT)  ## build the dp-bound LLVM pass plugin (skips with a message 
 
 llvmcheck: dpbound  ## the dp-bound pass: verdict tests, one per row of its table
 	@echo "== dp-bound LLVM pass =="
-	@CLANG=$(CLANG) $(PY) -m unittest discover -s tests -p 'test_llvm_pass.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK|skipped"
+	@CLANG=$(CLANG) $(PY) -m unittest discover -s tests -p 'test_llvm_pass.py' -v 2>&1 | grep -E "^  |ok$$|FAIL|ERROR|^Ran|^OK|skipped"
 
 llvm-matrix: dpbound  ## the pass's verdicts over clang x -O level x -ffp-contract, against the oracle
 	@CLANG=$(CLANG) $(PY) tools/llvm/matrix.py
@@ -216,7 +220,7 @@ laplace-libs: | $(OUT)
 
 laplace: laplace-libs  ## diffprivlib's Laplace: support mismatch under libm / correctly rounded log, contraction on / off
 	@echo "== second mechanism: diffprivlib Laplace =="
-	@$(PY) -m unittest discover -s tests -p 'test_laplace.py' -v 2>&1 | grep -E "^  |ok$|FAIL|ERROR|^Ran|^OK"
+	@$(PY) -m unittest discover -s tests -p 'test_laplace.py' -v 2>&1 | grep -E "^  |ok$$|FAIL|ERROR|^Ran|^OK"
 	@$(PY) tools/oracle/laplace_report.py
 
 # ---- the exact support condition (Phase 6c) ------------------------------------------------------------

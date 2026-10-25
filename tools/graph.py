@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import ai, compilers, plat
+import ai, compilers, monitor, plat
 from targets import TARGET_INFO
 PORT = int(os.environ.get("PORT", 8777))
 SKIP = {".git", ".build", "__pycache__", "node_modules"}
@@ -153,9 +153,6 @@ def find_gcc():
     return None
 
 
-MARK = "@@TRACE@@ "
-
-
 def tracer():
     """cmd -> ids of the graph nodes that recipe line touches, matched by file name."""
     ids = [n["id"] for n in build()["nodes"] if n["type"] not in ("target", "phase")]
@@ -181,6 +178,7 @@ def tracer():
 TOKEN = secrets.token_urlsafe(24)
 _cc_cache, _cc_lock = None, threading.Lock()
 RUN_LOCK = threading.Lock()   # runs share .build/ (the Python tests load libraries from it), so one at a time
+HUB = monitor.LiveHub()       # every run's monitor events, for /monitor/live viewers
 
 
 def get_compilers(refresh=False):
@@ -201,6 +199,23 @@ def cc_env(cc):
     if lib:
         env["LIBRARY_PATH"] = os.pathsep.join(lib + [os.environ.get("LIBRARY_PATH", "")]).rstrip(os.pathsep)
     return env
+
+
+def start_monitor(target, cc, chosen, cmd, ts, tagged):
+    """A Monitor for one /run, recording to .monitor/runs/ and publishing to /monitor/live viewers."""
+    run_id = monitor.new_run_id(target)
+    try:
+        rec = monitor.Recorder(run_id)
+    except OSError:
+        rec = None                                   # a read-only checkout still runs; it just keeps no history
+
+    def sink(ev):
+        HUB.publish(ev)
+        if rec:
+            rec.write(ev)
+    return monitor.Monitor(target, compiler=cc["name"] if cc else "default (%s)" % (chosen or "gcc"),
+                           command=" ".join(cmd), tagged=tagged if ts else None, sink=sink, run_id=run_id,
+                           cc_id=cc["id"] if cc else None)
 
 
 class H(BaseHTTPRequestHandler):
@@ -315,33 +330,123 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream"); self.send_header("Cache-Control", "no-cache")
             self.end_headers()
-            # SHELL=trace-shell makes make report every recipe line it executes, in order
+            # SHELL=trace-shell makes make report every recipe line it executes, in order, tagged with its target
             chosen = (cc.get("make_command") or cc["command"]) if cc else (plat.make_var(GCC) if GCC else None)
             make = plat.make_program()
             ts = plat.trace_shell(ROOT, make)        # None where it cannot work (Windows without MSYS make)
-            cmd = [make, t] + (["SHELL=" + ts] if ts else []) + (["GCC=" + chosen] if chosen else [])
+            tagged = bool(ts) and monitor.make_tags_targets(make)
+            overrides = ["GCC=" + chosen] if chosen else []
+            cmd = monitor.make_command(make, t, ts, tagged, overrides)
             match = tracer()
-            RUN_LOCK.acquire()
             # PYTHONUTF8: a Python run by make would otherwise write ε and ✔ in the Windows code page and crash
-            p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                 encoding="utf-8", errors="replace",
-                                 env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", **(cc_env(cc) if cc else {})})
-            self.wfile.write(("event: start\ndata: %s\n\n" % json.dumps(
-                {"compiler": cc["name"] if cc else "default", "command": chosen or "make default", "trace": ts is not None})).encode())
+            env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", **(cc_env(cc) if cc else {})}
+            RUN_LOCK.acquire()
+            p, mon = None, None
             try:
+                mon = start_monitor(t, cc, chosen, cmd, ts, tagged)
+                mon.start(monitor.make_vars(make, ROOT, overrides, env=env))
+                p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                     encoding="utf-8", errors="replace", env=env)
+                self.wfile.write(("event: start\ndata: %s\n\n" % json.dumps(
+                    {"compiler": cc["name"] if cc else "default", "command": chosen or "make default", "trace": ts is not None,
+                     "run": mon.run_id})).encode())
                 for line in p.stdout:
-                    line = line.rstrip("\n")
-                    if line.startswith(MARK):
-                        nodes = match(line[len(MARK):])
-                        if nodes:
-                            step = {"cmd": line[len(MARK):], "nodes": nodes}
-                            self.wfile.write(("event: step\ndata: %s\n\n" % json.dumps(step)).encode()); self.wfile.flush()
-                        continue
-                    self.wfile.write(("data: %s\n\n" % json.dumps(line)).encode()); self.wfile.flush()
+                    for ev in mon.feed(line):
+                        if ev["type"] == "line":
+                            self.wfile.write(("data: %s\n\n" % json.dumps(ev["text"])).encode()); self.wfile.flush()
+                        elif ev["type"] == "begin" and ev["kind"] == "recipe":
+                            nodes = match(ev["cmd"])
+                            if nodes:
+                                step = {"cmd": ev["cmd"], "nodes": nodes}
+                                self.wfile.write(("event: step\ndata: %s\n\n" % json.dumps(step)).encode()); self.wfile.flush()
                 code = p.wait()
                 self.wfile.write(("event: done\ndata: %d\n\n" % code).encode()); self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError):
-                p.kill()
+                # still holding RUN_LOCK: probes load the libraries this run built, which no build may overwrite meanwhile
+                try:
+                    mon.after_run(make, env)
+                finally:
+                    mon.finish(code)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                if p:
+                    p.kill()
+            finally:
+                if mon and not mon.done:
+                    mon.finish(None)
+                RUN_LOCK.release()
+        elif urlparse(self.path).path.startswith("/monitor"):
+            self._monitor(urlparse(self.path))
+        else:
+            self.send_error(404)
+
+    def _json(self, obj, code=200):
+        b = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+    def _monitor(self, u):
+        """The execution monitor page and its data. Read-only, except /monitor/codegen and /monitor/probe, which run
+        the compiler and the built libraries exactly as a recorded step or `make` would."""
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        path = u.path.rstrip("/") or "/monitor"
+        if path == "/monitor":
+            self.send((ROOT / "tools" / "monitor.html").read_text(encoding="utf-8"), "text/html; charset=utf-8")
+        elif path == "/monitor/live":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream"); self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            try:
+                for ev in HUB.follow():
+                    self.wfile.write(b": keepalive\n\n" if ev is None else ("data: %s\n\n" % json.dumps(ev)).encode())
+                    self.wfile.flush()
+            except OSError:          # the viewer went away
+                pass
+        elif path == "/monitor/runs":
+            self._json(monitor.list_runs())
+        elif path == "/monitor/run":
+            try:
+                self._json(monitor.load_run(q.get("id", "")))
+            except (ValueError, OSError):
+                self._json({"error": "no such run"}, 404)
+        elif path in ("/monitor/codegen", "/monitor/symbols"):
+            try:
+                evs = monitor.load_run(q.get("run", ""))
+                b = monitor.find_step(evs, int(q.get("step", "")))
+            except (ValueError, OSError, KeyError):
+                self._json({"error": "no such run or step"}, 404); return
+            if path == "/monitor/symbols":
+                self._json(monitor.step_symbols(b)); return
+            run = evs[0] if evs and evs[0].get("type") == "run" else {}
+            cc = next((c for c in get_compilers() if c["id"] == run.get("cc_id")), None) if run.get("cc_id") else None
+            self._json(monitor.codegen(b["cmd"], monitor.step_cwd(b), q.get("fn") or None,
+                                       env={**os.environ, **(cc_env(cc) if cc else {})}))
+        elif path == "/monitor/values":
+            try:
+                f, B, lam = float(q.get("f", 1)), float(q.get("B", 1000)), float(q.get("lam", 10))
+                S, U, seed = int(q.get("S", 1)), float(q.get("U", 0.4)), int(q.get("seed", 1))
+            except ValueError:
+                self._json({"error": "every field needs a number"}, 400); return
+            found = None
+            if q.get("find"):
+                us, tries = monitor.find_witnesses(f, B, lam, S, n=1, seed=seed) if not monitor.validate(f, B, lam, S, 0.5) else ([], 0)
+                if not us:
+                    self._json({"error": "no draw in %d tries changes the pre-snap value (with lambda a power of two and S = +-1, "
+                                         "sl*L is exact and contraction cannot change anything)" % tries}); return
+                U, found = us[0], {"draw": tries, "seed": seed}
+            r = monitor.walk(f, B, lam, S, U)
+            r["found"] = found
+            self._json(r)
+        elif path == "/monitor/probe":
+            try:
+                params = {"f": float(q.get("f", 1)), "B": float(q.get("B", 1000)), "lam": float(q.get("lam", 10)), "S": int(q.get("S", 1))}
+            except ValueError:
+                self._json({"error": "every field needs a number"}, 400); return
+            if monitor.validate(params["f"], params["B"], params["lam"], params["S"], 0.5):
+                self._json({"error": monitor.validate(params["f"], params["B"], params["lam"], params["S"], 0.5)}, 400); return
+            if not RUN_LOCK.acquire(timeout=2):      # a build may be rewriting these libraries right now
+                self._json({"error": "a run is in progress; probe again when it finishes"}, 409); return
+            try:
+                libs = monitor.snapping_libraries()
+                self._json(monitor.run_probe(libs, **params) if libs else {"error": "no libraries in .build yet: run make lib or make oracle", "libs": []})
             finally:
                 RUN_LOCK.release()
         else:
