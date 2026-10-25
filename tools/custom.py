@@ -152,6 +152,7 @@ def run(req, make="make", gcc=None, env=None):
     lam_ok = lam < B and B < lam * 2 ** 46
 
     out = Path(tempfile.mkdtemp(prefix="fma-custom-"))
+    mech = None
     try:
         emit(type="step", nodes=NODES["build"])
         t0 = time.time()
@@ -204,6 +205,8 @@ def run(req, make="make", gcc=None, env=None):
         emit(**result)
         return 0
     finally:
+        if mech is not None:
+            mech.close()           # a loaded DLL cannot be deleted on Windows
         shutil.rmtree(out, ignore_errors=True)
 
 
