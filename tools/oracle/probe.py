@@ -83,6 +83,21 @@ class Mechanism:
         variants where it is deliberately not correctly rounded."""
         return self._lib.ln_cr(u)
 
+    def close(self):
+        """Unload the library. Needed before deleting it: Windows refuses to delete a loaded DLL. The object
+        must not be used afterwards, so every handle to the library's functions is dropped first."""
+        lib = self.__dict__.pop("_lib", None)
+        self.__dict__.pop("_fn", None)                 # zivsnap's bound entry point
+        if lib is None:
+            return
+        import _ctypes
+        handle = lib._handle
+        del lib
+        if platform.system() == "Windows":
+            _ctypes.FreeLibrary(handle)
+        else:
+            _ctypes.dlclose(handle)
+
     def __repr__(self):
         return "Mechanism(%s)" % self.path
 

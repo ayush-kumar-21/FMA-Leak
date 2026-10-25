@@ -1,5 +1,5 @@
 """Custom run: validation, the ClampSnap mechanism, and the HTTP gate."""
-import contextlib, io, json, os, shutil, sys, unittest, urllib.error, urllib.request
+import contextlib, io, json, os, shutil, sys, tempfile, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -56,6 +56,15 @@ class Measured(unittest.TestCase):
         self.assertFalse(r["measured"])
         self.assertIn("clamp", r["reason"])
         self.assertTrue(run(lower=-1e6, upper=1e6, mechanism="clamp")["measured"])
+
+    def test_leaves_no_temporary_directory(self):
+        """Each run builds into a fresh temp directory and deletes it. On Windows a DLL cannot be deleted while
+        it is loaded, so without unloading it first every run left a directory and a DLL behind."""
+        tmp = Path(tempfile.gettempdir())
+        before = set(tmp.glob("fma-custom-*"))
+        r = run(epsilon=0.1, lower=-100.0, upper=100.0, mechanism="zivsnap")
+        self.assertTrue(r["measured"])
+        self.assertEqual(set(tmp.glob("fma-custom-*")) - before, set())
 
     def test_fast_math_is_flagged(self):
         r = run(lower=-8.0, upper=8.0, fast_math=True)

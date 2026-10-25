@@ -71,7 +71,7 @@ int main(int argc, char **argv){
     /* What the slow path costs when it does fire: draws within a few thousand ulps
        of a rounding tie, where certification must fail. */
     {
-        double u0 = exp(-0.87), f0 = 0.37;           /* tie at y = -0.5: -0.5 = 0.37 + (-1)*ln U */
+        double u0 = exp(-0.87), f0 = 0.37;           /* tie at y = -0.5 = 0.37 + S*lambda*ln U, S = +1, lambda = 1 (the default) */
         enum { NB = 20001 };
         double *nb = malloc(NB * sizeof *nb);
         double lo = u0, hi = u0; nb[0] = u0; int n = 1;

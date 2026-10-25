@@ -36,8 +36,11 @@ def main(argv=None):
     if args.epsilon is not None:
         if args.lower is None or args.upper is None:
             p.error("--epsilon needs --lower and --upper")
-        findings += check.check_parameters(args.epsilon, args.sensitivity,
-                                           args.lower, args.upper)
+        try:
+            findings += check.check_parameters(args.epsilon, args.sensitivity,
+                                               args.lower, args.upper)
+        except ValueError as e:
+            p.error(str(e))
     if args.asm:
         findings += check.check_build_asm(args.asm.read_text(encoding="utf-8", errors="replace"))
     if args.source:

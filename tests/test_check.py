@@ -11,6 +11,7 @@ defect:
 The parameter check is the one that catches a real epsilon = infinity, so it
 runs first and its findings outrank anything the build check reports.
 """
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -63,6 +64,25 @@ class ParameterCheck(unittest.TestCase):
         f = check.check_parameters(epsilon=1.0, sensitivity=1.0, lower=-0.5, upper=0.5)
         self.assertIn("LAMBDA_GE_B", [x.code for x in f])
 
+    def test_refuses_what_is_not_a_configuration(self):
+        """A zero or negative epsilon or sensitivity, a non-finite value, or an empty range is a usage error,
+        not a configuration to judge: before, epsilon=0 raised ZeroDivisionError and NaN produced no finding."""
+        nan, inf = float("nan"), float("inf")
+        for bad in (dict(epsilon=0), dict(epsilon=-1), dict(epsilon=nan), dict(epsilon=inf), dict(sensitivity=0),
+                    dict(sensitivity=-1), dict(sensitivity=nan), dict(lower=nan), dict(upper=inf),
+                    dict(lower=100, upper=100), dict(lower=100, upper=-100)):
+            args = {**dict(epsilon=0.1, sensitivity=1.0, lower=-100, upper=100), **bad}
+            with self.assertRaises(ValueError, msg=str(bad)):
+                check.check_parameters(**args)
+
+    def test_the_cli_reports_a_usage_error_not_a_traceback(self):
+        cli = Path(__file__).resolve().parents[1] / "tools" / "dp-fp-check"
+        r = subprocess.run([sys.executable, str(cli), "--epsilon", "0", "--lower", "-1", "--upper", "1"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("epsilon must be", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
     def test_finding_carries_the_numbers_that_justify_it(self):
         f = [x for x in check.check_parameters(epsilon=1.0, sensitivity=1.0,
                                                lower=-800, upper=800)
@@ -98,6 +118,23 @@ class BuildCheck(unittest.TestCase):
     def test_arm64_scalar_float_is_not_x87(self):
         f = check.check_build_asm("\tfmul\td0, d1, d2\n\tfadd\td0, d0, d3\n")
         self.assertEqual(f, [])
+
+    def test_arm64_vector_float_is_not_x87(self):
+        """A vectorised sum on arm64 (snap_sum under -ffast-math) uses fadd/fmul on v registers."""
+        f = check.check_build_asm("\tfadd\tv0.2d, v0.2d, v1.2d\n\tfmul\tv2.4s, v3.4s, v4.4s\n\tfadd\tq0, q1, q2\n")
+        self.assertEqual(f, [])
+
+    def test_x87_popping_forms_are_flagged(self):
+        for op in ("faddp\t%st, %st(1)", "fmulp\t%st, %st(1)", "fsubrp\t%st, %st(1)", "fdivp\t%st, %st(1)"):
+            f = check.check_build_asm("\t%s\n" % op)
+            self.assertIn("X87_EXCESS_PRECISION", [x.code for x in f], op)
+
+    def test_x87_finding_matches_what_was_measured(self):
+        """docs/30: x87 is unsafe where it double-rounds ONE result and safe where it removes an intermediate
+        rounding, as in snap_pre. Assembly cannot say which, so it stays fatal, but must not claim the first."""
+        d = next(x for x in check.check_build_asm("\tfldl\t8(%esp)\n") if x.code == "X87_EXCESS_PRECISION").detail
+        self.assertIn("docs/30", d)
+        self.assertNotIn("the unsafe direction", d)
 
     def test_fast_math_flag_is_flagged(self):
         f = check.check_flags(["-O2", "-ffast-math"])

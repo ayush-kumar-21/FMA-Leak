@@ -29,5 +29,21 @@ class RunOptions(unittest.TestCase):
         self.assertEqual(graph.TARGETS, list(TARGET_INFO))
 
 
+class PhaseLinks(unittest.TestCase):
+    def test_every_phase_with_evidence_docs_has_them_linked(self):
+        """PLAN.md's Phase 6 cites docs/70-74 as its evidence; the graph had no Phase 6 entries, so its node
+        showed no documents. Every phase that has docs must get them, and every mapped doc must exist."""
+        import graph
+        g = graph.build()
+        linked = {(l["source"], l["target"]) for l in g["links"] if l["why"] == "documents"}
+        for n in (70, 71, 72, 73, 74):
+            doc = next(ROOT.glob("docs/%d-*.md" % n)).relative_to(ROOT).as_posix()
+            self.assertIn((doc, "phase:6"), linked, doc)
+        phases = {int(i) for i in re.findall(r"^## Phase (\d)", (ROOT / "PLAN.md").read_text(encoding="utf-8"), re.M)}
+        self.assertEqual(phases - {p for _, p in ((a, int(b[6:])) for a, b in linked)}, set())
+        for prefix in graph.PHASE_OF:
+            self.assertTrue(list(ROOT.glob("docs/%s-*.md" % prefix)), "docs/%s-*.md does not exist" % prefix)
+
+
 if __name__ == "__main__":
     unittest.main()

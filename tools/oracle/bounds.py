@@ -4,8 +4,9 @@ Nothing here touches a compiled artifact -- it is the paper arithmetic that
 deployed libraries invert to choose lambda. Keeping it exact matters because the
 whole point is a factor of 2^65 hiding inside a formula that looks fine in f64.
 """
-import math
 from fractions import Fraction as F
+
+from .support import LN_FLOOR
 
 #: Mironov's eta: the LARGEST value with 1 (+) eta == 1, i.e. 2^-53.
 #: This is HALF C's DBL_EPSILON (2^-52). Using DBL_EPSILON doubles the
@@ -60,4 +61,4 @@ def noise_reach(lam):
     can never bind. The extreme output atom is then fixed by the noise rather
     than by B -- and it shifts with f(D), which is how a support mismatch opens.
     """
-    return lam * abs(math.log(5e-324))
+    return lam * -LN_FLOOR

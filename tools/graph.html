@@ -86,7 +86,7 @@ h2{margin:0 0 12px;font-size:11px;font-weight:600;text-transform:uppercase;lette
 .opts>p{margin:0 0 8px;font-size:11.5px;color:var(--faint)}
 .opt{border:1px solid var(--line);border-radius:10px;margin:0 0 6px;background:var(--bg,transparent)}
 .opt summary{cursor:pointer;padding:9px 12px;list-style:none;font-size:12.5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.opt summary::-webkit-details-marker{display:none}.opt summary::before{content:"B8";color:var(--faint);font-size:10px}.opt[open] summary::before{content:"BE"}
+.opt summary::-webkit-details-marker{display:none}.opt summary::before{content:"\25B8";color:var(--faint);font-size:10px}.opt[open] summary::before{content:"\25BE"}
 .opt summary code{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--line2);padding:0 5px;border-radius:4px}
 .opt summary b{font-weight:600}.opt summary small{color:var(--faint);font-size:11px;margin-left:auto}
 .opt .ob{padding:0 12px 11px 28px;font-size:12px;line-height:1.45;color:var(--mute)}
@@ -566,7 +566,7 @@ $('ccrefresh').onclick=()=>loadCompilers(true);loadCompilers(false);
 function runOne(t,ccId){ // one make target on one compiler; resolves when its trace has finished playing
   return new Promise(resolve=>{
     const log=$('log'),tid='make:'+t,t0=performance.now(),lines=[];resetTrace(tid);
-    const es=new EventSource('/run/'+t+(ccId?'?cc='+encodeURIComponent(ccId):''));let done=false;
+    const es=new EventSource('/run/'+t+'?t='+encodeURIComponent(AI_TOKEN)+(ccId?'&cc='+encodeURIComponent(ccId):''));let done=false;
     es.onmessage=e=>{const l=JSON.parse(e.data);lines.push(l);log.textContent+=l+'\n';log.scrollTop=log.scrollHeight;metrics(l)};
     es.addEventListener('start',e=>{const s=JSON.parse(e.data);log.textContent+='# compiler: '+s.compiler+'  ('+s.command+')\n';
       if(s.trace===false){const li=document.createElement('li');li.innerHTML='<span class=i>i</span><div class=c><b>Step trace unavailable</b><span>It needs MSYS2 make and sh. The run and its output are unaffected.</span></div>';$('trace').append(li)}});

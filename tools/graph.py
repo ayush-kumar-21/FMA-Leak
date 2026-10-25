@@ -17,7 +17,8 @@ from targets import TARGET_INFO
 PORT = int(os.environ.get("PORT", 8777))
 SKIP = {".git", ".build", "__pycache__", "node_modules"}
 TARGETS = list(TARGET_INFO)  # whitelist: exactly the targets described in tools/targets.py
-PHASE_OF = {"00": 0, "12": 0, "10": 1, "11": 1, "20": 2, "21": 2, "30": 3, "40": 4, "41": 4, "50": 5, "51": 5}
+PHASE_OF = {"00": 0, "12": 0, "10": 1, "11": 1, "20": 2, "21": 2, "30": 3, "40": 4, "41": 4, "50": 5, "51": 5,
+            "70": 6, "71": 6, "72": 6, "73": 6, "74": 6}   # the docs PLAN.md cites as each phase's evidence
 
 
 def kind(rel):
@@ -228,8 +229,14 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
     def _local_host(self):
-        # blocks DNS-rebinding: the Host header must name this machine
-        return (self.headers.get("Host") or "").split(":")[0] in ("127.0.0.1", "localhost", "[::1]")
+        # blocks DNS-rebinding: the Host header must name this machine ("[::1]:8777" is IPv6 with a port)
+        host = (self.headers.get("Host") or "").strip()
+        host = host[1:host.find("]")] if host.startswith("[") and "]" in host else host.split(":")[0]
+        return host.lower() in ("127.0.0.1", "localhost", "::1")
+
+    def _has_token(self, q):
+        """The per-launch token, as ?t= (an EventSource cannot send headers). Only the pages we serve carry it."""
+        return secrets.compare_digest((q.get("t") or [""])[0], TOKEN)
 
     def _stream(self, events):
         self.send_response(200)
@@ -306,6 +313,11 @@ class H(BaseHTTPRequestHandler):
         self._stream(events())
 
     def do_GET(self):
+        # Any page open in the browser can make a GET to localhost, and after DNS rebinding read the reply. The
+        # Host check stops the reading; the token (below) stops other pages starting make, the compiler or a
+        # built library at all.
+        if not self._local_host():
+            self.send_error(403); return
         if urlparse(self.path).path in ("/", "/index.html"):   # a query string (?dim=2) still serves the page
             self.send((ROOT / "tools" / "graph.html").read_text(encoding="utf-8").replace("__AI_TOKEN__", TOKEN),
                       "text/html; charset=utf-8")
@@ -323,6 +335,8 @@ class H(BaseHTTPRequestHandler):
             t, q = u.path[5:], parse_qs(u.query)
             if t not in TARGETS:
                 self.send_error(404); return
+            if not self._has_token(q):
+                self.send_error(403); return
             cc_id = (q.get("cc") or [None])[0]
             cc = next((c for c in get_compilers() if c["id"] == cc_id), None) if cc_id else None
             if cc_id and cc is None:       # only compilers that discovery found can be run
@@ -388,8 +402,11 @@ class H(BaseHTTPRequestHandler):
         the compiler and the built libraries exactly as a recorded step or `make` would."""
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         path = u.path.rstrip("/") or "/monitor"
+        if path in ("/monitor/codegen", "/monitor/probe") and not self._has_token(parse_qs(u.query)):
+            self.send_error(403); return
         if path == "/monitor":
-            self.send((ROOT / "tools" / "monitor.html").read_text(encoding="utf-8"), "text/html; charset=utf-8")
+            self.send((ROOT / "tools" / "monitor.html").read_text(encoding="utf-8").replace("__AI_TOKEN__", TOKEN),
+                      "text/html; charset=utf-8")
         elif path == "/monitor/live":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream"); self.send_header("Cache-Control", "no-cache")

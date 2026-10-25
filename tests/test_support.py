@@ -16,6 +16,28 @@ class TheCondition(unittest.TestCase):
     def test_the_noise_reach_is_744_lambda(self):
         self.assertAlmostEqual(S.noise_reach(1.0), 744.4400719213812, places=9)
 
+    def test_the_floor_is_the_correctly_rounded_log_whatever_the_libm(self):
+        """The mechanism takes LN(2^-1074) from ln_cr, which is correctly rounded. The oracle, the checker and
+        the bound arithmetic must use that same double, not whatever this platform's math.log returns: with a
+        libm that is one ulp off here, every ceiling they report would move with it."""
+        import importlib
+        from decimal import Decimal, localcontext
+        from fractions import Fraction
+        from unittest import mock
+        from oracle import bounds, check
+        with localcontext() as ctx:
+            ctx.prec = 60
+            cr = float(Fraction(Decimal(5e-324).ln()))
+        self.assertEqual(S.LN_FLOOR, cr)
+        try:
+            with mock.patch("math.log", lambda *a: -700.0):          # a libm that is badly wrong
+                for m in (S, check, bounds):
+                    importlib.reload(m)
+                self.assertEqual((S.LN_FLOOR, check.NOISE_REACH, bounds.noise_reach(1.0)), (cr, -cr, -cr))
+        finally:
+            for m in (S, check, bounds):
+                importlib.reload(m)
+
     def test_snap_ties_go_to_plus_infinity(self):
         self.assertEqual(S.snap(0.5, 1.0), 1.0)
         self.assertEqual(S.snap(-0.5, 1.0), 0.0)

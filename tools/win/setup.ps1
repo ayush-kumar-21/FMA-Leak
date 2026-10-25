@@ -1,5 +1,5 @@
 # Installs everything the project needs on Windows, only what is missing:
-#   MSYS2 (via winget), then inside it: make, GCC, MPFR/GMP, Python 3.13+.
+#   MSYS2 (via winget), then inside it: make, GCC, MPFR/GMP, Python 3.11+.
 #   uv (optional, only for the native-window UI) is installed best-effort.
 # Idempotent: re-running with everything present changes nothing.
 $ErrorActionPreference = 'Continue'  # native stderr must not abort; failures exit explicitly
@@ -43,9 +43,9 @@ if ($missing.Count) {
     Write-Host 'MSYS2 packages: all present.'
 }
 
-# Python must be >= 3.13 (math.fma).
-$ver = & $bash -lc "python -c 'import sys;print(sys.version_info >= (3,13))'"
-if ($ver -notmatch 'True') { Fail 'MSYS2 Python is older than 3.13; run: pacman -Syu in an MSYS2 shell, then re-run.' }
+# Python must be >= 3.11 (the oldest the whole test suite is verified on).
+$ver = & $bash -lc "python -c 'import sys;print(sys.version_info >= (3,11))'"
+if ($ver -notmatch 'True') { Fail 'MSYS2 Python is older than 3.11; run: pacman -Syu in an MSYS2 shell, then re-run.' }
 
 # Optional: Node (only for the UI smoke test), best-effort.
 & $bash -lc 'pacman -Q mingw-w64-x86_64-nodejs' *> $null

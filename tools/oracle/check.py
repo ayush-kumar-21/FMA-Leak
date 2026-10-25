@@ -29,16 +29,16 @@ Finding = namedtuple("Finding", "code fatal detail")
 
 #: |ln(smallest positive double)| = 744.44. The noise is lambda*LN(U*) and U*
 #: cannot be below 2^-1074, so the noise can never reach past lambda times this.
-NOISE_REACH = abs(math.log(5e-324))
+NOISE_REACH = -support.LN_FLOOR
 
 #: Fused multiply-add mnemonics across x86-64 and arm64.
 _FUSED = re.compile(r"\b(v?fn?m(?:add|sub)[a-z0-9]*)\b", re.I)
 
-#: x87 stack ops. Word-anchored so `vfmadd132sd` and `vaddsd` do not match; the
-#: lookahead skips arm64 scalar float ops (`fmul d0, d1, d2`), which share
-#: mnemonics but take d/s/h registers.
+#: x87 stack ops, including the popping and reversed forms (faddp, fsubrp, fdivrp). Word-anchored so
+#: `vfmadd132sd` and `vaddsd` do not match; the lookahead skips arm64 float ops (`fmul d0, d1, d2`,
+#: `fadd v0.2d, ...`), which share mnemonics but take d/s/h scalar or v/q vector registers.
 _X87 = re.compile(
-    r"\bf(?:ld|st|stp|mul|add|sub|div|ild|istp?)[lsqt]?\b(?!\s+[dsh]\d)", re.I)
+    r"\bf(?:ld|st|stp|mul|add|sub|subr|div|divr|ild|istp?)[lsqt]?p?\b(?!\s+[dshvq]\d)", re.I)
 
 _UNSAFE_FLAGS = {
     "-ffast-math": ("FAST_MATH", "reassociation and finite-math assumptions"),
@@ -54,6 +54,13 @@ def check_parameters(epsilon, sensitivity, lower, upper):
     `lower`/`upper` are the data bounds; `B` is the symmetric bound after
     scaling to sensitivity 1, matching diffprivlib's `_scale_bound`.
     """
+    for name, v in (("epsilon", epsilon), ("sensitivity", sensitivity), ("lower", lower), ("upper", upper)):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise ValueError("%s must be a finite number, got %r" % (name, v))
+    if not epsilon > 0 or not sensitivity > 0:
+        raise ValueError("epsilon must be positive and sensitivity must be positive")
+    if not lower < upper:
+        raise ValueError("lower must be less than upper")
     findings = []
     lam = 1.0 / epsilon
     B = (upper - lower) / (2.0 * sensitivity)
@@ -89,9 +96,11 @@ def check_build_asm(asm):
     if _X87.search(asm):
         findings.append(Finding(
             "X87_EXCESS_PRECISION", True,
-            "x87 stack arithmetic evaluates at 80-bit precision and rounds "
-            "again on spill. That is a double rounding, which INCREASES "
-            "per-operation error -- the unsafe direction."))
+            "x87 stack arithmetic keeps intermediates at 80-bit precision. Where that rounds ONE result twice "
+            "(80 bits, then 64 on a spill) it is a double rounding, which can increase error; where it removes "
+            "an intermediate rounding from a multi-operation expression, as in snap_pre, it was measured safe "
+            "(docs/30-criterion-validation.md). Assembly alone cannot tell the two apart, so this stays fatal "
+            "until the region is checked."))
     if _FUSED.search(asm):
         findings.append(Finding(
             "CONTRACTION", False,

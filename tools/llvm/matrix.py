@@ -13,9 +13,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 CLANG = os.environ.get("CLANG", "clang")
 PLUGIN = next((p for p in (ROOT / ".build").glob("dpbound.*") if p.suffix in (".dll", ".so", ".dylib")), None)
-if PLUGIN is None:
-    print("skipped: no dp-bound plugin (needs clang and LLVM development files; see Makefile)")
-    raise SystemExit(0)
 LINE = re.compile(r"^dp-bound (note|warn|error) \[tag (\d+) in [^\]]+\]: ([a-z-]+)", re.M)
 OPTS = ["-O0", "-O1", "-O2", "-O3", "-Ofast"]
 CONTRACT = ["off", "on", "fast"]
@@ -35,12 +32,20 @@ def run(opt, contract):
            str(ROOT / "src" / "snapping.c"), "-o", "NUL" if os.name == "nt" else os.devnull]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     seen = {name: set() for name in TAGS.values()}
-    for kind, tag, why in LINE.findall(r.stderr):
+    found = LINE.findall(r.stderr)
+    for kind, tag, why in found:
         seen[TAGS.get(int(tag), "snap_pre" if int(tag) < 150 else "snap_sum")].add(f"{kind}:{why}")
+    # The pass's own errors fail the compile on purpose. Any other failure means nothing was checked, which
+    # must not read as "clean".
+    if r.returncode != 0 and not any(kind == "error" for kind, _, _ in found):
+        for s in seen.values():
+            s.add("failed:compile")
     return seen
 
 
 def cell(s):
+    if "failed:compile" in s:
+        return "compile failed"
     if not s:
         return "clean"
     if "error:reassociation" in s:  # a chain was found at one inlined site; a lone 'inert' note at another is noise
@@ -50,6 +55,9 @@ def cell(s):
 
 
 def main():
+    if PLUGIN is None:
+        print("skipped: no dp-bound plugin (needs clang and LLVM development files; see Makefile)")
+        return 0
     tags()
     rows, table = [], {}
     for opt in OPTS:
@@ -69,7 +77,7 @@ def main():
     # The disagreement check the plan asks for: does the pass call every plain, flag-free build safe?
     plain = [table[(o, c)] for o in ("-O0", "-O1", "-O2", "-O3") for c in CONTRACT]
     bad = [(o, c) for o in ("-O0", "-O1", "-O2", "-O3") for c in CONTRACT
-           if any(v.split(":")[0] == "error" for s in table[(o, c)].values() for v in s)]
+           if any(v.split(":")[0] in ("error", "failed") for s in table[(o, c)].values() for v in s)]
     print("errors on any non-fast-math build:", bad or "none")
     return 1 if bad else 0
 

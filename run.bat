@@ -1,6 +1,6 @@
 @echo off
 rem Runs the whole project on Windows (tests, probes, oracle, ZivSnap, checker; then the UI).
-rem Installs anything missing first (MSYS2, make, GCC, MPFR, Python 3.13+), then runs run.sh
+rem Installs anything missing first (MSYS2, make, GCC, MPFR, Python 3.11+), then runs run.sh
 rem inside the MSYS2 MinGW64 shell, which is the environment the Makefiles are written for.
 rem   run.bat            checks, then the live UI
 rem   run.bat --no-ui    checks only
