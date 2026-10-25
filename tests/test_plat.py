@@ -51,6 +51,16 @@ class TraceShell(unittest.TestCase):
         with w, wh, mock.patch.object(plat, "make_is_msys", lambda m: False):
             self.assertIsNone(plat.trace_shell(ROOT, "mingw32-make"))
 
+    def test_msys_make_is_recognised_by_either_build_name(self):
+        """Current MSYS2 make says 'Built for x86_64-pc-cygwin'; older ones '...-msys'. mingw32-make says neither."""
+        for banner, want in (("GNU Make 4.4.1\nBuilt for x86_64-pc-cygwin\n", True), ("GNU Make 4.3\nBuilt for x86_64-pc-msys\n", True),
+                             ("GNU Make 4.4\nBuilt for x86_64-w64-mingw32\n", False)):
+            plat.make_is_msys.cache_clear()
+            run = lambda *a, **k: mock.Mock(stdout=banner, stderr="")
+            with mock.patch.object(plat.subprocess, "run", run):
+                self.assertEqual(plat.make_is_msys("make-" + banner.split()[-1]), want, banner)
+        plat.make_is_msys.cache_clear()
+
     def test_windows_with_msys_make_gets_a_posix_path(self):
         w, wh = as_windows(sh="C:/msys64/usr/bin/sh.exe")
         with w, wh, mock.patch.object(plat, "make_is_msys", lambda m: True), \
