@@ -42,7 +42,6 @@ TARGET_INFO = {
                  "Counts draws where the fused result is further from exact (it should be none)"],
         "look_for": "0 draws where fused is worse than unfused",
         "cost": "seconds",
-        "needs": "Python 3.13+ (math.fma)",
     },
     "oracle": {
         "group": RUN,

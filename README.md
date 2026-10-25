@@ -152,7 +152,7 @@ inert (day 0's original F3 was, and reported a meaningless zero), and F5 fails i
 the three source spellings stop disagreeing. On a target with no FMA unit both
 guards report "not applicable" and pass, rather than failing spuriously.
 
-Requires a compiler that contracts and `math.fma` (Python ≥ 3.13). GCC and Clang
+Requires a compiler that contracts. GCC and Clang
 both work, and every number in `docs/` reproduces bit-identically under either —
 pass `GCC=clang` to any target. Note the two differ on *when* they contract:
 GCC from `-O2`, Clang from `-O0`. on macOS use real GCC rather than AppleClang
