@@ -899,7 +899,7 @@ class Monitor:
         self.run_id = run_id or new_run_id(target, wall())
         self.wall0, self.t0 = wall(), clock()
         self.steps, self.state, self.stack, self.events = {}, {}, [], []
-        self.base_level, self.n, self.done = None, 0, False
+        self.n, self.done = 0, False
         self.errors = []
 
     def _t(self):
@@ -936,13 +936,14 @@ class Monitor:
 
     def _begin(self, mk):
         self.n += 1
-        if self.base_level is None:
-            self.base_level = mk["level"] or 0
         parent = self.stack[-1] if self.stack else None
         cwd_native = native_path(mk["cwd"])
         kind = "recipe" if (mk["target"] or not self.tagged) else "shell-fn"
+        # make level from the structure, not $MAKELEVEL: under an outer make (make monitor, or the tests inside make
+        # reproduce) the inherited value shifts $(shell) calls and recipe lines by different amounts
+        level = 0 if not parent else parent["level"] + any(p["kind"] == "submake" for p in parent["a"]["parts"])
         st = {"type": "begin", "id": self.n, "parent": parent["id"] if parent else None, "depth": len(self.stack),
-              "pid": mk["pid"], "level": max(0, (mk["level"] or 0) - self.base_level), "target": mk["target"] or None,
+              "pid": mk["pid"], "level": level, "target": mk["target"] or None,
               "kind": kind, "cwd": rel(cwd_native), "cmd": mk["cmd"], "t": self._t(),
               "a": analyze(mk["cmd"], cwd_native, self.family_of)}
         self.steps[st["id"]] = st

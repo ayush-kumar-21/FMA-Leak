@@ -374,6 +374,17 @@ class Stream(unittest.TestCase):
         self.assertGreaterEqual(s["concepts"]["FP contraction"], 1)
         self.assertEqual([e["type"] for e in evs][0], "run")
 
+    def test_make_level_comes_from_the_nesting_not_the_environment(self):
+        """Under an outer make, Linux GNU make reports $(shell) calls and recipe lines with MAKELEVEL values that
+        shift by different amounts (seen in CI: an inner recipe came out 2 levels down). Levels must not depend on it."""
+        m, evs = self.mon()
+        m.start()
+        feed(m, B(1, 1, "", "uname -s"), E(1, 0), B(2, 2, "a", "echo x"), E(2, 0),
+             B(3, 2, "b", "make -C sub inner"), B(4, 2, "", "uname -s"), E(4, 0), B(5, 4, "inner", "echo y"),
+             B(6, 9, "inner", "make -C deeper x"), B(7, 3, "x", "true"), E(7, 0), E(6, 0), E(5, 0), E(3, 0))
+        self.assertEqual([(e["id"], e["level"]) for e in evs if e["type"] == "begin"],
+                         [(1, 0), (2, 0), (3, 0), (4, 1), (5, 1), (6, 1), (7, 2)])
+
     def test_durations_come_from_the_clock(self):
         m, evs = self.mon()
         m.start()
@@ -723,6 +734,7 @@ def _compiler(name):
 
 
 X86 = platform.machine().lower() in ("x86_64", "amd64")
+ARM = platform.machine().lower() in ("arm64", "aarch64")
 
 
 @unittest.skipUnless(X86 and sys.platform != "darwin", "x86-64 GCC/clang only (the table is x86's; macOS gcc is clang)")
@@ -789,6 +801,13 @@ class LiveMake(unittest.TestCase):
             self.skipTest("needs GNU make >= 3.82 and a POSIX sh (MSYS2 make on Windows)")
 
     def test_targets_nesting_shell_calls_status_and_tests(self):
+        self.check_run(None)
+
+    def test_the_same_under_an_outer_make(self):
+        """`make reproduce` runs this suite, so the traced make inherits MAKELEVEL=1 (and MAKEFLAGS) from it."""
+        self.check_run({**os.environ, "MAKELEVEL": "1", "MAKEFLAGS": ""})
+
+    def check_run(self, env):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "sub").mkdir()
             (Path(d) / "Makefile").write_text(TOP, encoding="utf-8", newline="\n")
@@ -798,7 +817,7 @@ class LiveMake(unittest.TestCase):
             mon.start()
             # one merged stream, as the server and the CLI read it: markers (stderr) stay in order with the output
             p = subprocess.run(M.make_command(self.make, "all", self.ts, True), cwd=d, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=120)
+                               stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=120, env=env)
             for line in p.stdout.splitlines():
                 mon.feed(line)
             mon.finish(p.returncode)
@@ -833,7 +852,7 @@ class LiveProbe(unittest.TestCase):
         on, off = ROOT / ".build" / ("libsnap_on" + so), ROOT / ".build" / ("libsnap_off" + so)
         if not (on.exists() and off.exists()):
             self.skipTest("build them with make libpair")
-        if not (X86 or platform.machine().lower() in ("arm64", "aarch64")):
+        if not (X86 or ARM):
             self.skipTest("unknown architecture")
         r = M.run_probe([str(on), str(off), str(ROOT / ".build" / ("missing" + so))])
         got = {Path(l["lib"]).name: l for l in r["libs"]}
@@ -865,7 +884,7 @@ class Server(unittest.TestCase):
         rec = M.Recorder("20260101-000000-lib")
         for ev in ({"type": "run", "run": "20260101-000000-lib", "target": "lib", "cc_id": None, "started": 1.0},
                    {"type": "begin", "id": 1, "cwd": ".", "kind": "recipe",
-                    "cmd": "%s -O2 -march=x86-64-v3 -Isrc -fPIC -shared src/snapping.c -o .build/never-built.so -lmpfr" % cc.replace("\\", "/"),
+                    "cmd": "%s -O2 %s-Isrc -fPIC -shared src/snapping.c -o .build/never-built.so -lmpfr" % (cc.replace("\\", "/"), "-march=x86-64-v3 " if X86 else ""),
                     "a": M.analyze("gcc -O2 -fPIC -shared src/snapping.c -o .build/never-built.so", str(ROOT), family_of=GCC_)},
                    {"type": "done", "rc": 0, "t": 1.0, "summary": {"steps": 1}}):
             rec.write(ev)
@@ -931,7 +950,7 @@ class Server(unittest.TestCase):
         if any("mpfr.h" in e for e in r.get("errors", [])):
             self.skipTest("MPFR headers not installed")
         self.assertEqual((r["fn"], r["errors"]), ("snap_pre", []))
-        if X86:
+        if X86 or ARM:                                  # both have an FMA instruction under these flags
             self.assertTrue(r["verdict"]["fused"])
 
     def test_live_stream_replays_the_current_run(self):
