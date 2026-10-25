@@ -896,13 +896,34 @@ class Server(unittest.TestCase):
         cls.patch.stop()
         cls.tmp.cleanup()
 
-    def get(self, path):
+    def get(self, path, token=False, host=None):
+        """token=True sends the per-launch token the served pages carry; host overrides the Host header."""
+        if token:
+            path += ("&" if "?" in path else "?") + "t=" + self.graph.TOKEN
+        req = urllib.request.Request(self.base + path, headers={"Host": host} if host else {})
         try:
-            with urllib.request.urlopen(self.base + path, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 return r.status, r.read().decode("utf-8")
         except urllib.error.HTTPError as e:
             with e:
                 return e.code, e.read().decode("utf-8")
+
+    def test_only_this_machine_and_its_own_pages_can_use_the_server(self):
+        """Any page open in the browser can send a GET to localhost, and a DNS-rebinding page can read the
+        reply. So every request must name this machine in Host, and the endpoints that run processes
+        (make, the compiler, the built libraries) also need the per-launch token only the served pages have."""
+        for path in ("/", "/graph.json", "/monitor", "/monitor/runs", "/monitor/values?U=0.4"):
+            self.assertEqual(self.get(path, host="evil.example:8777")[0], 403, path)
+            self.assertEqual(self.get(path)[0], 200, path)
+        self.assertEqual(self.get("/monitor/values?U=0.4", host="localhost:8777")[0], 200)
+        self.assertEqual(self.get("/monitor/values?U=0.4", host="[::1]:8777")[0], 200)
+        for path in ("/run/lib", "/monitor/codegen?run=20260101-000000-lib&step=1", "/monitor/probe"):
+            self.assertEqual(self.get(path)[0], 403, path)
+            self.assertEqual(self.get(path + ("&" if "?" in path else "?") + "t=wrong")[0], 403, path)
+        for page in ("/", "/monitor"):                  # the pages that make those requests carry the token
+            body = self.get(page)[1]
+            self.assertIn(self.graph.TOKEN, body, page)
+            self.assertNotIn("__AI_TOKEN__", body, page)
 
     def test_page(self):
         code, body = self.get("/monitor")
@@ -931,22 +952,22 @@ class Server(unittest.TestCase):
         self.assertIn("error", json.loads(self.get("/monitor/values?U=2")[1]))
 
     def test_probe_refuses_bad_parameters_and_waits_for_a_run(self):
-        self.assertEqual(self.get("/monitor/probe?lam=-1")[0], 400)
+        self.assertEqual(self.get("/monitor/probe?lam=-1", token=True)[0], 400)
         busy = threading.Lock()
         busy.acquire()                                  # as if a make run held .build/
         with mock.patch.object(self.graph, "RUN_LOCK", busy):
-            code, body = self.get("/monitor/probe")
+            code, body = self.get("/monitor/probe", token=True)
         self.assertEqual(code, 409)
         self.assertIn("in progress", json.loads(body)["error"])
 
     def test_symbols_and_codegen(self):
         code, body = self.get("/monitor/symbols?run=20260101-000000-lib&step=1")
         self.assertIn("no longer exists", json.loads(body)["error"])
-        self.assertEqual(self.get("/monitor/codegen?run=20260101-000000-lib&step=9")[0], 404)
-        self.assertEqual(self.get("/monitor/codegen?run=../x&step=1")[0], 404)
+        self.assertEqual(self.get("/monitor/codegen?run=20260101-000000-lib&step=9", token=True)[0], 404)
+        self.assertEqual(self.get("/monitor/codegen?run=../x&step=1", token=True)[0], 404)
         if not (shutil.which("clang") or shutil.which("gcc")):
-            return
-        r = json.loads(self.get("/monitor/codegen?run=20260101-000000-lib&step=1&fn=snap_pre")[1])
+            self.skipTest("no C compiler")
+        r = json.loads(self.get("/monitor/codegen?run=20260101-000000-lib&step=1&fn=snap_pre", token=True)[1])
         if any("mpfr.h" in e for e in r.get("errors", [])):
             self.skipTest("MPFR headers not installed")
         self.assertEqual((r["fn"], r["errors"]), ("snap_pre", []))

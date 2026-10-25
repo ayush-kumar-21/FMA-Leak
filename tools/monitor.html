@@ -208,6 +208,7 @@ h3.sec{margin:14px 0 6px;font-size:11px;font-weight:600;text-transform:uppercase
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const TOKEN=encodeURIComponent('__AI_TOKEN__');   // filled in by the server; runs, codegen and probes need it
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const fmtS=s=>s==null?'':s<10?s.toFixed(2)+'s':s<120?s.toFixed(1)+'s':Math.floor(s/60)+'m '+Math.round(s%60)+'s';
@@ -304,7 +305,7 @@ $('go').onclick=()=>{
   if($('rsel').value!=='live'){$('rsel').value='live';$('rsel').onchange()}
   UI.fallback=false;
   $('go').disabled=true;pill('Starting make '+t+'…','run');
-  runES=new EventSource('/run/'+encodeURIComponent(t)+(cc?'?cc='+encodeURIComponent(cc):''));
+  runES=new EventSource('/run/'+encodeURIComponent(t)+'?t='+TOKEN+(cc?'&cc='+encodeURIComponent(cc):''));
   const end=()=>{if(runES){runES.close();runES=null}$('go').disabled=false;setTimeout(()=>{refreshRuns();schedule()},1500)};
   runES.addEventListener('done',end);runES.onerror=end;
 };
@@ -498,7 +499,7 @@ function syView(r){
 }
 async function loadCodegen(id,fn){
   const rid=S.run.run;UI.cg[id]={loading:true};detail(true);
-  UI.cg[id]=await getJSON(`/monitor/codegen?run=${encodeURIComponent(rid)}&step=${id}${fn?'&fn='+encodeURIComponent(fn):''}`).catch(e=>({error:String(e)}));
+  UI.cg[id]=await getJSON(`/monitor/codegen?t=${TOKEN}&run=${encodeURIComponent(rid)}&step=${id}${fn?'&fn='+encodeURIComponent(fn):''}`).catch(e=>({error:String(e)}));
   if(UI.sel===id)detail(true);
 }
 async function loadSymbols(id){
@@ -575,7 +576,7 @@ async function walk(find){
 $('v-walk').onclick=()=>walk(false);$('v-find').onclick=()=>walk(true);
 $('v-probe').onclick=async()=>{
   const out=$('v-out');out.innerHTML='<p class="note">Loading each library in a separate process and calling it…</p>';
-  const r=await getJSON('/monitor/probe?'+vq()).catch(e=>({error:String(e)}));
+  const r=await getJSON('/monitor/probe?t='+TOKEN+'&'+vq()).catch(e=>({error:String(e)}));
   if(r.error&&!(r.libs||[]).length){out.innerHTML=`<p class="err">${esc(r.error)}</p>`;return}
   out.innerHTML=`<div class="tw"><table><tr><th>Library</th><th>snap_pre computed</th></tr>${r.libs.map(l=>`<tr><td><code>${esc(l.lib.split(/[\\/]/).pop())}</code></td><td>${l.error?`<span class="err">${esc(l.error)}</span>`:l.skipped?`<span class="note">${esc(l.skipped)}</span>`:`<b>${l.verdict==='fused'?(/x87/.test(l.lib)?'the one-rounding value':'one rounding (fused)'):l.verdict==='unfused'?'two roundings (unfused)':esc(l.verdict)}</b> <span class="note">${l.draws.filter(d=>d.matches===l.verdict).length}/${l.draws.length} draws${/x87/.test(l.lib)?' · x87 does not fuse: it computes in 80-bit registers, which lands on the same value here':''}</span>`}</td></tr>`).join('')}</table></div>
    <p class="note">Draws chosen so the two differ, at f=${esc(r.params.f)}, B=${esc(r.params.B)}, λ=${esc(r.params.lambda)}. Each library's own LN(U*) is used, so a non-correctly-rounded log does not blur the comparison.</p>`;
