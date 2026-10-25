@@ -87,5 +87,33 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(strip(a).replace("untagged.c", "snapping.c"), strip(b).replace("untagged.c", "snapping.c"))
 
 
+class Matrix(unittest.TestCase):
+    """tools/llvm/matrix.py turns compiler stderr into table cells. No compiler needed: subprocess is faked."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "tools" / "llvm"))
+        import importlib
+        import matrix
+        self.m = importlib.reload(matrix)          # must import even when the plugin is not built
+        self.m.tags()
+
+    def cells(self, rc, stderr):
+        from unittest import mock
+        with mock.patch.object(self.m.subprocess, "run", lambda *a, **k: mock.Mock(returncode=rc, stderr=stderr)):
+            return {k: self.m.cell(v) for k, v in self.m.run("-O2", "on").items()}
+
+    def test_a_compile_that_fails_is_not_reported_clean(self):
+        """Before: no dp-bound line in stderr meant 'clean', so a build that did not compile at all was
+        tabulated as a safe verdict."""
+        self.assertEqual(set(self.cells(1, "snapping.c:1:10: fatal error: 'mpfr.h' file not found\n").values()),
+                         {"compile failed"})
+
+    def test_a_clean_compile_and_a_pass_error_are_read_as_before(self):
+        self.assertEqual(set(self.cells(0, "").values()), {"clean"})
+        pre = next(n for n, name in self.m.TAGS.items() if name == "snap_pre")
+        c = self.cells(1, "dp-bound error [tag %d in snap_pre:%d]: reassociation: chain\n" % (pre, pre))
+        self.assertEqual(c["snap_pre"], "error:reassociation")
+
+
 if __name__ == "__main__":
     unittest.main()
