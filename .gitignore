@@ -9,3 +9,4 @@ results/*-no-diffprivlib.md
 .DS_Store
 __pycache__/
 *.pyc
+.monitor/

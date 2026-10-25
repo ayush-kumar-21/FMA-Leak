@@ -49,6 +49,15 @@ their output. You get: a step-by-step execution trace over the graph; a **Detail
 charts and a table of every value and what it means; **compiler discovery** (every C compiler on the machine,
 run the same target on several and compare); a light/dark theme; a terminal you can drag taller.
 
+**Execution monitor** (`/monitor` on the same server, or `make monitor T=reproduce` in a terminal) shows what a run
+actually executes, step by step: every recipe line and `$(shell)` call with its make target, make level, process
+and timing; for each compiler invocation the pipeline stages it runs, every flag with the compiler-design concept
+behind it (contraction, target ISA, optimisation level, excess precision, symbol resolution ...), the macros and
+`#if` branches it compiles, the predicted fate of `a*b+c` with the project's verdict, and on demand the function as
+source, LLVM IR / GIMPLE and assembly plus the linked symbol table; the Makefile variables; per-test results; an
+exact walk of one draw through the mechanism's spec steps, fused and unfused; and, after the run, which libraries
+really computed one rounding or two. Runs are recorded in `.monitor/runs/` (`python tools/monitor.py show`).
+
 An optional **Explain with AI** tab answers questions about the project with a local model through Ollama, from
 the project's own documents, with citations and mechanical checks. It is off until you ask, it installs nothing
 without a confirmation showing the exact command, and its accuracy has been measured and is limited:

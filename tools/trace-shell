@@ -1,6 +1,14 @@
 #!/bin/sh
-# SHELL for make under the graph runner: report each recipe line it is about to
-# run (on stderr, so $(shell ...) captures stay clean), then run it unchanged.
+# SHELL for make under the graph runner and the execution monitor (tools/monitor.py). Reports each recipe line
+# before it runs and its exit status after, on stderr so $(shell ...) captures stay clean, and runs it unchanged.
+# The runner passes .SHELLFLAGS='--mon-target=$@ -c', so each line arrives tagged with its target; a
+# $(shell ...) call arrives with an empty one. A make without .SHELLFLAGS (GNU make 3.81) sends no tag.
+# Fields are tab-separated: B pid makelevel target cwd command / E pid status.
+target=
+case "$1" in --mon-target=*) target=${1#--mon-target=}; shift;; esac
 for a; do last=$a; done
-printf '@@TRACE@@ %s\n' "$(printf %s "$last" | tr '\n' ' ')" >&2
-exec /bin/sh "$@"
+printf '@@MON@@\tB\t%s\t%s\t%s\t%s\t%s\n' "$$" "${MAKELEVEL:-0}" "$target" "$PWD" "$(printf %s "$last" | tr '\n\t' '  ')" >&2
+/bin/sh "$@"
+rc=$?
+printf '@@MON@@\tE\t%s\t%s\n' "$$" "$rc" >&2
+exit $rc

@@ -160,8 +160,14 @@ reproduce: clean
 	@echo
 	@echo "== reproduce: all headline numbers regenerated from clean =="
 
-graph:  ## live project graph + runner at http://localhost:8777
+graph:  ## live project graph + runner at http://localhost:8777 (execution monitor at /monitor)
 	@$(PY) tools/graph.py
+
+# The execution monitor: every recipe line of a target with its process, make level, compiler stages, flags and
+# the concept behind each, macros and #if branches, test results, and what the built libraries compute.
+# Recorded in .monitor/runs/; `python tools/monitor.py show` replays the latest. MONITOR_ARGS=--output prints output.
+monitor:  ## run a target under the execution monitor: make monitor T=reproduce [GCC=clang]
+	@$(PY) tools/monitor.py run $(or $(T),test) $(if $(filter command line,$(origin GCC)),GCC=$(GCC)) $(MONITOR_ARGS)
 
 compilers:  ## list every C compiler on this machine and what each can do
 	@$(PY) tools/compilers.py
@@ -173,7 +179,7 @@ clean:
 	@rm -rf $(OUT)
 	@$(MAKE) -C experiments/00_probe clean
 
-.PHONY: graph app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean support laplace dpbound llvmcheck llvm-matrix llvm-overhead laplace-libs
+.PHONY: graph monitor app compilers certified bench all test probe lib libpair variants sumpair x87pair oracle check matrix reproduce clean support laplace dpbound llvmcheck llvm-matrix llvm-overhead laplace-libs
 
 # ---- the dp-bound LLVM pass (Phase 6a) ------------------------------------------------------------
 # Needs clang and its matching LLVM development files:
